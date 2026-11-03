@@ -61,7 +61,7 @@ interface Node {
   isFree: boolean
   allowCreation: boolean
   priceModifier: number
-  nodeType: 'MINECRAFT' | 'CODING'
+  nodeType: 'MINECRAFT' | 'CODING' | 'ALL'
   _count: { servers: number }
 }
 
@@ -173,7 +173,7 @@ export default function AdminPage() {
   const [showNewPlan, setShowNewPlan] = useState(false)
   const [editingNode, setEditingNode] = useState<Node | null>(null)
   const [selectedCountryCode, setSelectedCountryCode] = useState<string>('')
-  const [selectedNodeType, setSelectedNodeType] = useState<'MINECRAFT' | 'CODING'>('MINECRAFT')
+  const [selectedNodeType, setSelectedNodeType] = useState<'MINECRAFT' | 'CODING' | 'ALL'>('MINECRAFT')
   
   // SMTP state
   const [smtpSettings, setSmtpSettings] = useState({
@@ -1645,6 +1645,15 @@ export default function AdminPage() {
                       </div>
                       {node.countryCode && (
                         <span className="text-xs font-medium bg-blue-500/20 text-blue-400 px-2 py-1 rounded">{node.countryCode.toUpperCase()}</span>
+                      )}
+                      {node.nodeType === 'ALL' && (
+                        <span className="text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-1 rounded hidden sm:inline">Minecraft + Coding</span>
+                      )}
+                      {node.nodeType === 'MINECRAFT' && (
+                        <span className="text-xs font-medium bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded hidden sm:inline">Minecraft</span>
+                      )}
+                      {node.nodeType === 'CODING' && (
+                        <span className="text-xs font-medium bg-blue-500/10 text-blue-400 px-2 py-1 rounded hidden sm:inline">Coding</span>
                       )}
                       <span className="text-xs text-muted-foreground bg-accent px-2 py-1 rounded">{node._count.servers}</span>
                       <button 
@@ -3723,29 +3732,50 @@ export default function AdminPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">Узел для</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs text-muted-foreground">Узел для (можно выбрать оба)</label>
+                  {selectedNodeType === 'ALL' && (
+                    <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                      Универсальный
+                    </span>
+                  )}
+                </div>
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setSelectedNodeType('MINECRAFT')}
-                    className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                      selectedNodeType === 'MINECRAFT'
+                    onClick={() => {
+                      if (selectedNodeType === 'CODING') setSelectedNodeType('ALL')
+                      else if (selectedNodeType === 'ALL') setSelectedNodeType('CODING')
+                      else setSelectedNodeType('MINECRAFT')
+                    }}
+                    className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
+                      selectedNodeType === 'MINECRAFT' || selectedNodeType === 'ALL'
                         ? 'bg-emerald-500/20 text-emerald-400 border-2 border-emerald-500'
                         : 'bg-accent border-2 border-border text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    Minecraft
+                    <span>Minecraft</span>
+                    {(selectedNodeType === 'MINECRAFT' || selectedNodeType === 'ALL') && (
+                      <span className="text-xs">✓</span>
+                    )}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSelectedNodeType('CODING')}
-                    className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                      selectedNodeType === 'CODING'
+                    onClick={() => {
+                      if (selectedNodeType === 'MINECRAFT') setSelectedNodeType('ALL')
+                      else if (selectedNodeType === 'ALL') setSelectedNodeType('MINECRAFT')
+                      else setSelectedNodeType('CODING')
+                    }}
+                    className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
+                      selectedNodeType === 'CODING' || selectedNodeType === 'ALL'
                         ? 'bg-blue-500/20 text-blue-400 border-2 border-blue-500'
                         : 'bg-accent border-2 border-border text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    Coding
+                    <span>Coding</span>
+                    {(selectedNodeType === 'CODING' || selectedNodeType === 'ALL') && (
+                      <span className="text-xs">✓</span>
+                    )}
                   </button>
                 </div>
               </div>

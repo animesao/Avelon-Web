@@ -12,7 +12,7 @@ interface NodeOption {
   isActive?: boolean
   isFree?: boolean
   priceModifier?: number
-  nodeType?: 'MINECRAFT' | 'CODING'
+  nodeType?: 'MINECRAFT' | 'CODING' | 'ALL'
   _count?: { servers: number }
 }
 
@@ -55,6 +55,8 @@ const getCountryFlag = (countryCode: string | null) => {
 // Функция для получения иконки типа ноды
 const getNodeTypeIcon = (nodeType: string | undefined) => {
   switch (nodeType) {
+    case 'ALL':
+      return <div className="size-3 bg-gradient-to-r from-green-500 to-blue-500 rounded-full" title="Minecraft + Coding" />
     case 'MINECRAFT':
       return <div className="size-3 bg-green-500 rounded-full" />
     case 'CODING':
@@ -75,7 +77,7 @@ export function NodeSelect({
   filterByType
 }: NodeSelectProps) {
   const filteredOptions = filterByType 
-    ? options.filter(node => node.nodeType === filterByType)
+    ? options.filter(node => node.nodeType === filterByType || node.nodeType === 'ALL')
     : options
 
   const selectOptions = filteredOptions

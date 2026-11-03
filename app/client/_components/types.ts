@@ -116,7 +116,7 @@ export interface Node {
   disk?: number | null
   _count?: { servers: number }
   hasAllocations?: boolean
-  nodeType?: 'MINECRAFT' | 'CODING'
+  nodeType?: 'MINECRAFT' | 'CODING' | 'ALL'
 }
 
 export interface VdsOsImage {

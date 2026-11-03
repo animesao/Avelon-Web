@@ -377,6 +377,7 @@ enum transaction_method {
 enum pterodactylnode_nodeType {
   MINECRAFT
   CODING
+  ALL
 }
 
 enum vds_server_status {

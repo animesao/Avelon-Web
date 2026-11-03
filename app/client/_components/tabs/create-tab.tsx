@@ -169,8 +169,8 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
 
   const availableNodes = nodes.filter(node => {
     const nodeType = node.nodeType || "MINECRAFT"
-    if (selectedCategory === "MINECRAFT" && nodeType !== "MINECRAFT") return false
-    if (selectedCategory === "CODING" && nodeType !== "CODING") return false
+    if (selectedCategory === "MINECRAFT" && nodeType !== "MINECRAFT" && nodeType !== "ALL") return false
+    if (selectedCategory === "CODING" && nodeType !== "CODING" && nodeType !== "ALL") return false
     if (selectedGamePlanData?.isFree) return node.isFree && node.hasAllocations !== false
     if (selectedGamePlanData && !selectedGamePlanData.isFree) return !node.isFree
     return true

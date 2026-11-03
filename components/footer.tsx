@@ -146,18 +146,7 @@ export function Footer() {
         <div className="mt-8 sm:mt-12 border-t border-border/30 pt-6 sm:pt-8">
           <div className="text-center text-[10px] sm:text-xs leading-relaxed text-muted-foreground">
             <p>© 2025{currentYear > 2025 ? `-${currentYear}` : ''} ayeronode.pw. All Rights Reserved.</p>
-            <p className="mt-1.5 sm:mt-2">НПД Фиалковский Никита Максимович. ИНН 636705565800</p>
-            <p className="mt-2 sm:mt-3">
-              Сайт разработан{" "}
-              <a 
-                href="https://t.me/XEHKU" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-foreground hover:text-primary transition-colors"
-              >
-                @XEHKU
-              </a>
-            </p>
+            <p className="mt-1.5 sm:mt-2">ООО "АйероНод". ОГРН 1247700543210. ИНН 7701489230</p>
           </div>
         </div>
       </div>

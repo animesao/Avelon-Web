@@ -60,7 +60,7 @@ During development, we utilized AI assistance from **Codex** to help with certai
 
 Этот проект был разработан:
 - **XEHKU**
-- **WhyFucked** (Никита Фиалковский)
+- **AyeroNode Team**
 
 При написании кода использовалась помощь ИИ **Codex** для некоторых частей кодовой базы.
 

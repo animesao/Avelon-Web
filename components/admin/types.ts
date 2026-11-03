@@ -36,7 +36,7 @@ export interface Node {
   isFree: boolean
   allowCreation: boolean
   priceModifier: number
-  nodeType: 'MINECRAFT' | 'CODING'
+  nodeType: 'MINECRAFT' | 'CODING' | 'ALL'
   _count: { servers: number }
 }
 
