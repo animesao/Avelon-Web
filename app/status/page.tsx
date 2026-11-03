@@ -70,7 +70,7 @@ export default function StatusPage() {
 
   useEffect(() => {
     fetchStatuses()
-    const interval = setInterval(() => fetchStatuses(), 30000)
+    const interval = setInterval(() => fetchStatuses(), 8000)
     return () => clearInterval(interval)
   }, [])
 

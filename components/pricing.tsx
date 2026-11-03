@@ -75,10 +75,15 @@ export function Pricing() {
 
   const [dbPlans, setDbPlans] = useState<any[]>([])
   const [plansLoading, setPlansLoading] = useState(true)
+  const [globalDiscount, setGlobalDiscount] = useState<number>(0)
 
   useEffect(() => {
     checkAuth()
     loadDbPlans()
+    fetch('/api/settings/global-discount')
+      .then(r => r.json())
+      .then(d => setGlobalDiscount(d.discount || 0))
+      .catch(() => {})
   }, [])
 
   const loadDbPlans = async () => {
@@ -338,13 +343,23 @@ export function Pricing() {
       <div className="max-w-[1320px] mx-auto">
         {/* Header */}
         <div className="flex flex-col gap-4 mb-6 sm:mb-8">
-          <div>
-            <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl md:text-3xl mb-1 sm:mb-2">
-              Тарифы
-            </h2>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Выберите подходящий тариф для вашего сервера
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 mb-1 sm:mb-2">
+                <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl md:text-3xl">
+                  Тарифы
+                </h2>
+                {globalDiscount > 0 && (
+                  <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-red-500/15 text-red-400 border border-red-500/30 flex items-center gap-1.5 animate-pulse">
+                    <span>🔥</span>
+                    <span>Скидка -{globalDiscount}%</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-sm sm:text-base text-muted-foreground">
+                Выберите подходящий тариф для вашего сервера
+              </p>
+            </div>
           </div>
           
           {/* Service and Currency Selection */}
@@ -520,9 +535,24 @@ export function Pricing() {
 
                 {/* Price */}
                 <div className="border-y border-border/30 bg-muted/30 px-4 sm:px-5 py-2.5 sm:py-3">
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-heading text-xl sm:text-2xl font-bold text-foreground transition-all duration-300">{formatPrice(plan.price)}</span>
-                    <span className="text-[10px] sm:text-xs text-muted-foreground">/мес</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-heading text-xl sm:text-2xl font-bold text-foreground transition-all duration-300">
+                        {formatPrice(globalDiscount > 0 ? Math.round(plan.price * (1 - globalDiscount / 100)) : plan.price)}
+                      </span>
+                      {globalDiscount > 0 && (
+                        <span className="text-xs text-muted-foreground line-through font-mono">
+                          {formatPrice(plan.price)}
+                        </span>
+                      )}
+                      <span className="text-[10px] sm:text-xs text-muted-foreground">/мес</span>
+                    </div>
+
+                    {globalDiscount > 0 && (
+                      <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white shadow-sm shadow-red-500/20">
+                        -{globalDiscount}%
+                      </span>
+                    )}
                   </div>
                 </div>
 

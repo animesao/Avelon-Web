@@ -264,6 +264,7 @@ export default function AdminPage() {
       if (data.success) {
         notify.success(`Синхронизировано: ${data.synced.eggs.total} ядер, ${data.synced.nodes.total} нод`)
         loadEggs(); loadNodes()
+        fetch('/api/admin/status/sync', { method: 'POST' }).then(() => loadServiceStatuses()).catch(() => {})
       } else notify.error('Ошибка: ' + (data.error || 'Unknown'))
     } catch (e) { notify.error('Ошибка синхронизации: ' + e) }
     setSyncing(false)
@@ -280,6 +281,21 @@ export default function AdminPage() {
   const initServiceStatuses = async () => { try { await fetch('/api/admin/status/init', { method: 'POST' }); await loadServiceStatuses() } catch {} }
   const checkAllStatuses = async () => { setCheckingStatuses(true); try { const r = await fetch('/api/admin/status/check', { method: 'POST' }); if (r.ok) { await loadServiceStatuses(); notify.success('Статусы проверены') } } catch { notify.error('Ошибка проверки') } setCheckingStatuses(false) }
   const syncStatuses = async () => { setSyncingStatuses(true); try { const r = await fetch('/api/admin/status/sync', { method: 'POST' }); if (r.ok) { const d = await r.json(); await loadServiceStatuses(); notify.success(`Синхронизировано: ${d.count} статусов`) } else { notify.error('Ошибка синхронизации') } } catch { notify.error('Ошибка синхронизации') } setSyncingStatuses(false) }
+
+  // Автосинхронизация и проверка статусов каждые 8 секунд при открытой вкладке "Статус"
+  useEffect(() => {
+    if (activeTab !== "status") return
+    loadServiceStatuses()
+
+    const interval = setInterval(async () => {
+      try {
+        await fetch('/api/admin/status/check', { method: 'POST' })
+        await loadServiceStatuses()
+      } catch {}
+    }, 8000)
+
+    return () => clearInterval(interval)
+  }, [activeTab])
 
   // VMManager functions
   const checkVmManager = async () => {
@@ -2243,7 +2259,11 @@ export default function AdminPage() {
                 <h1 className="font-heading text-2xl font-bold text-foreground">Статус сервисов</h1>
                 <p className="text-sm text-muted-foreground">Мониторинг доступности • Перетаскивайте для изменения порядка</p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground bg-accent/40 px-2.5 py-2 rounded-xl border border-border/40">
+                  <span className="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  Автообновление: 8с
+                </span>
                 <button onClick={() => setShowNewStatus(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm hover:bg-accent transition-colors">
                   <Plus className="size-4" />
                   Добавить

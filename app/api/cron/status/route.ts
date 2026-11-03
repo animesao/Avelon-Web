@@ -42,30 +42,30 @@ async function checkPterodactylStatus(): Promise<{ isOnline: boolean; responseTi
 async function checkNodeStatus(fqdn: string | null): Promise<{ isOnline: boolean; responseTime: number | null }> {
   if (!fqdn) return { isOnline: false, responseTime: null }
   
-  const start = Date.now()
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 5000)
-    
-    await fetch(`https://${fqdn}:8080`, {
-      method: 'GET',
-      signal: controller.signal,
-    })
-    
-    clearTimeout(timeout)
-    const responseTime = Date.now() - start
-    
-    return { isOnline: true, responseTime }
-  } catch (error: any) {
-    const responseTime = Date.now() - start
-    if (error?.cause?.code === 'ECONNREFUSED' || error?.name === 'AbortError') {
-      return { isOnline: false, responseTime: null }
-    }
-    if (responseTime < 5000) {
+  // Wings typically listens on 8443, 8080, or 443
+  const ports = [8443, 8080, 443]
+  for (const port of ports) {
+    const start = Date.now()
+    try {
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 3500)
+      
+      await fetch(`https://${fqdn}:${port}`, {
+        method: 'GET',
+        signal: controller.signal,
+      })
+      
+      clearTimeout(timeout)
+      const responseTime = Date.now() - start
       return { isOnline: true, responseTime }
+    } catch (error: any) {
+      const responseTime = Date.now() - start
+      if (error?.cause?.code !== 'ECONNREFUSED' && error?.cause?.code !== 'ENOTFOUND' && error?.name !== 'AbortError') {
+        return { isOnline: true, responseTime: Math.max(1, responseTime) }
+      }
     }
-    return { isOnline: false, responseTime: null }
   }
+  return { isOnline: false, responseTime: null }
 }
 
 export async function GET(request: NextRequest) {

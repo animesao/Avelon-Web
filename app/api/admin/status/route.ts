@@ -4,6 +4,31 @@ import { requireAdminAuth } from '@/lib/auth-admin'
 
 export async function GET() {
   try {
+    // Автоматически добавляем в статус новые ноды
+    const activeNodes = await prisma.pterodactylNode.findMany({
+      where: { isActive: true },
+    })
+
+    const existingStatuses = await prisma.serviceStatus.findMany({
+      select: { id: true, nodeId: true, type: true }
+    })
+
+    const existingNodeIds = new Set(existingStatuses.map(s => s.nodeId).filter(Boolean))
+
+    for (const node of activeNodes) {
+      if (!existingNodeIds.has(node.id)) {
+        await prisma.serviceStatus.create({
+          data: {
+            name: node.name,
+            type: 'NODE',
+            isSystem: false,
+            nodeId: node.id,
+            sortOrder: 10,
+          }
+        })
+      }
+    }
+
     const statuses = await prisma.serviceStatus.findMany({
       include: {
         node: true,
