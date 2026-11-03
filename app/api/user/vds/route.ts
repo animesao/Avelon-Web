@@ -35,6 +35,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  // Если VMManager6 не настроен, возвращаем пустой список серверов
+  if (!process.env.VMMANAGER6_EMAIL || !process.env.VMMANAGER6_PASSWORD) {
+    return NextResponse.json({
+      servers: [],
+      count: 0,
+      panelBaseUrl: VMMANAGER_PANEL_URL
+    })
+  }
+
   try {
     const vmAPI = getVMManager6API()
     const allRentals = getVMManager6Rentals(auth.userId)

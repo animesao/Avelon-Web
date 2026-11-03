@@ -20,6 +20,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>("dashboard")
   const [searchQuery, setSearchQuery] = useState("")
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -62,24 +63,25 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <AdminHeader 
+      <AdminSidebar 
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
+        mobileOpen={mobileMenuOpen}
+        setMobileOpen={setMobileMenuOpen}
       />
       
-      {/* Optional sidebar for larger screens */}
-      {/* <AdminSidebar activeTab={activeTab} setActiveTab={setActiveTab} /> */}
-      
-      <main className="max-w-7xl mx-auto px-4 pt-24 pb-12">
-        {children({ 
-          activeTab, 
-          setActiveTab, 
-          searchQuery, 
-          setSearchQuery,
-          isAuthorized 
-        })}
+      <main className="flex-1 lg:pl-64 min-w-0 min-h-screen pt-16 lg:pt-0 pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {children({ 
+            activeTab, 
+            setActiveTab, 
+            searchQuery, 
+            setSearchQuery,
+            isAuthorized 
+          })}
+        </div>
       </main>
     </div>
   )

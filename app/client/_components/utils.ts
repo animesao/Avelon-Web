@@ -14,6 +14,16 @@ export const formatBytes = (mb: number) => {
   return `${mb} МБ`
 }
 
+export const formatUsedBytes = (bytes: number): string => {
+  if (!bytes || bytes <= 0) return '0 МБ'
+  const mb = bytes / (1024 * 1024)
+  if (mb >= 1024) {
+    const gb = mb / 1024
+    return `${gb.toFixed(2)} ГБ`
+  }
+  return `${mb.toFixed(1)} МБ`
+}
+
 export const calculateRefund = (server: ServerData) => {
   if (!server.expiresAt) return 0
   const now = new Date()

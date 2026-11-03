@@ -15,8 +15,17 @@ const onest = Onest({ subsets: ["latin", "cyrillic"], variable: "--font-onest" }
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" })
 
 export const metadata: Metadata = {
-  title: "Avelon",
+  title: "AyeroNode",
   description: "Быстрый и надёжный хостинг для ваших проектов",
+  icons: {
+    icon: [
+      { url: "/logo.png", sizes: "any" },
+      { url: "/icon.png", sizes: "128x128", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
 }
 
 export default function RootLayout({

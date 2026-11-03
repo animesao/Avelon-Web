@@ -21,6 +21,10 @@ export async function GET(request: NextRequest) {
 
     // Если в БД пусто, синхронизируем с VMManager
     if (dbImages.length === 0) {
+      if (!process.env.VMMANAGER6_EMAIL || !process.env.VMMANAGER6_PASSWORD) {
+        return NextResponse.json([])
+      }
+
       const vm = getVmManager()
       const vmImages = await vm.getOsImages()
       

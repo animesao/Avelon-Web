@@ -1,0 +1,273 @@
+"use client"
+
+import { useState, useEffect, useRef } from "react"
+import Link from "next/link"
+import {
+  Bell,
+  CheckCircle2,
+  AlertTriangle,
+  AlertCircle,
+  Info,
+  Wrench,
+  X,
+  ExternalLink,
+  CheckCheck,
+} from "lucide-react"
+
+export interface SystemNotification {
+  id: string
+  title: string
+  message: string
+  type: "INFO" | "WARNING" | "SUCCESS" | "ERROR" | "MAINTENANCE"
+  showOnHome: boolean
+  showOnClient: boolean
+  showOnAdmin: boolean
+  linkText?: string | null
+  linkUrl?: string | null
+  dismissible: boolean
+  isActive: boolean
+  startsAt: string
+  expiresAt?: string | null
+  createdAt: string
+}
+
+const typeStyles = {
+  INFO: {
+    icon: Info,
+    color: "text-blue-400 bg-blue-500/10 border-blue-500/20",
+    badge: "Инфо",
+  },
+  SUCCESS: {
+    icon: CheckCircle2,
+    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+    badge: "Успех",
+  },
+  WARNING: {
+    icon: AlertTriangle,
+    color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+    badge: "Внимание",
+  },
+  ERROR: {
+    icon: AlertCircle,
+    color: "text-red-400 bg-red-500/10 border-red-500/20",
+    badge: "Ошибка",
+  },
+  MAINTENANCE: {
+    icon: Wrench,
+    color: "text-purple-400 bg-purple-500/10 border-purple-500/20",
+    badge: "Работы",
+  },
+}
+
+export function NotificationsDropdown() {
+  const [open, setOpen] = useState(false)
+  const [notifications, setNotifications] = useState<SystemNotification[]>([])
+  const [readIds, setReadIds] = useState<string[]>([])
+  const [loading, setLoading] = useState(true)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // Читаем прочитанные ID из localStorage
+    try {
+      const stored = localStorage.getItem("ayeronode_read_notifications")
+      if (stored) {
+        setReadIds(JSON.parse(stored))
+      }
+    } catch {}
+
+    loadNotifications()
+
+    // Периодический опрос раз в 45 сек
+    const interval = setInterval(loadNotifications, 45000)
+    return () => clearInterval(interval)
+  }, [])
+
+  // Закрытие по клику вне компонента
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    if (open) {
+      document.addEventListener("mousedown", handleClickOutside)
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [open])
+
+  const loadNotifications = async () => {
+    try {
+      const res = await fetch("/api/notifications")
+      if (res.ok) {
+        const data = await res.json()
+        if (Array.isArray(data)) {
+          setNotifications(data)
+        }
+      }
+    } catch (error) {
+      console.error("[Notifications] Load error:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const unreadNotifications = notifications.filter((n) => !readIds.includes(n.id))
+  const unreadCount = unreadNotifications.length
+
+  const markAsRead = (id: string) => {
+    const next = Array.from(new Set([...readIds, id]))
+    setReadIds(next)
+    try {
+      localStorage.setItem("ayeronode_read_notifications", JSON.stringify(next))
+    } catch {}
+  }
+
+  const markAllAsRead = () => {
+    const allIds = notifications.map((n) => n.id)
+    const next = Array.from(new Set([...readIds, ...allIds]))
+    setReadIds(next)
+    try {
+      localStorage.setItem("ayeronode_read_notifications", JSON.stringify(next))
+    } catch {}
+  }
+
+  return (
+    <div className="relative" ref={containerRef}>
+      {/* Кнопка колокольчика */}
+      <button
+        onClick={() => setOpen(!open)}
+        className="relative size-9 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95"
+        title="Уведомления"
+        aria-label="Уведомления"
+      >
+        <Bell className="size-4" />
+        {unreadCount > 0 && (
+          <span className="absolute top-1.5 right-1.5 flex size-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
+          </span>
+        )}
+      </button>
+
+      {/* Выпадающее окно уведомлений */}
+      {open && (
+        <div className="absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 mt-3 w-80 sm:w-96 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          {/* Шапка дропдауна */}
+          <div className="p-3.5 border-b border-border/50 flex items-center justify-between bg-card/50">
+            <div className="flex items-center gap-2">
+              <span className="font-heading font-semibold text-sm text-foreground">Уведомления</span>
+              {unreadCount > 0 ? (
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold">
+                  {unreadCount} новых
+                </span>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">Все прочитаны</span>
+              )}
+            </div>
+
+            {unreadCount > 0 && (
+              <button
+                onClick={markAllAsRead}
+                className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                title="Отметить все прочитанными"
+              >
+                <CheckCheck className="size-3.5" />
+                <span>Прочитать все</span>
+              </button>
+            )}
+          </div>
+
+          {/* Список уведомлений */}
+          <div className="max-h-96 overflow-y-auto p-2 space-y-1.5 [scrollbar-width:thin]">
+            {loading ? (
+              <div className="p-8 text-center text-xs text-muted-foreground">Загрузка...</div>
+            ) : notifications.length === 0 ? (
+              <div className="p-8 text-center space-y-2">
+                <div className="size-10 mx-auto rounded-full bg-muted/20 border border-border/40 flex items-center justify-center text-muted-foreground">
+                  <Bell className="size-5 opacity-40" />
+                </div>
+                <p className="text-xs text-muted-foreground">Уведомлений пока нет</p>
+                <p className="text-[10px] text-muted-foreground/60">Здесь будут отображаться новости, важные события и технические работы</p>
+              </div>
+            ) : (
+              notifications.map((item) => {
+                const config = typeStyles[item.type] || typeStyles.INFO
+                const IconComponent = config.icon
+                const isRead = readIds.includes(item.id)
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`p-3 rounded-xl border transition-all relative ${
+                      isRead
+                        ? "bg-muted/10 border-border/30 opacity-70 hover:opacity-100"
+                        : "bg-muted/30 border-border/60 shadow-sm"
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      {/* Иконка типа */}
+                      <div className={`size-7 rounded-lg border flex items-center justify-center shrink-0 ${config.color}`}>
+                        <IconComponent className="size-3.5" />
+                      </div>
+
+                      {/* Текст уведомления */}
+                      <div className="flex-1 min-w-0 pr-4">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <span className="font-heading font-semibold text-xs text-foreground truncate">
+                            {item.title}
+                          </span>
+                          {!isRead && (
+                            <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
+                          )}
+                        </div>
+
+                        <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">
+                          {item.message}
+                        </p>
+
+                        {/* Кнопка-ссылка если есть */}
+                        {item.linkUrl && (
+                          <div className="mt-2">
+                            <Link
+                              href={item.linkUrl}
+                              onClick={() => {
+                                markAsRead(item.id)
+                                setOpen(false)
+                              }}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                            >
+                              <span>{item.linkText || "Подробнее"}</span>
+                              <ExternalLink className="size-3" />
+                            </Link>
+                          </div>
+                        )}
+
+                        <p className="text-[10px] text-muted-foreground/50 mt-1.5 font-mono">
+                          {new Date(item.createdAt).toLocaleDateString("ru-RU", {
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      </div>
+
+                      {/* Кнопка закрытия / отметки прочитанным */}
+                      <button
+                        onClick={() => markAsRead(item.id)}
+                        className="absolute right-2.5 top-2.5 size-5 rounded-md flex items-center justify-center text-muted-foreground/60 hover:text-foreground hover:bg-accent transition-colors"
+                        title={isRead ? "Убрать" : "Отметить прочитанным"}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

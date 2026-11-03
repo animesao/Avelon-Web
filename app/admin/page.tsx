@@ -11,15 +11,18 @@ import {
   CheckCircle, XCircle, Plus, Trash2, Edit, Save, X, Eye, EyeOff,
   Globe, Cpu, HardDrive, MemoryStick, Link2, Unlink, Home, Search,
   Zap, Shield, LogOut, Wallet, AlertCircle,
-  Activity, Cloud, Mail, FileText, BarChart3, Heart, Target
+  Activity, Cloud, Mail, FileText, BarChart3, Heart, Target,
+  Menu, Bell
 } from "lucide-react"
+import { AdminSidebar } from "./_components/admin-sidebar"
+import { AdminNotificationsTab } from "./_components/admin-notifications-tab"
 import { SettingsTab } from "@/components/admin/settings-tab"
 import { CustomSelect } from "@/components/admin/custom-select"
 import { StatusSelect } from "@/components/ui/status-select"
 import { AdminLogsTable } from "./_components/admin-logs-table"
 import { ServiceManager } from "./_components/service-manager"
 
-type Tab = "dashboard" | "users" | "servers" | "plans" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "settings"
+type Tab = "dashboard" | "users" | "servers" | "plans" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "notifications" | "settings"
 
 interface User {
   id: string
@@ -148,6 +151,7 @@ export default function AdminPage() {
   const [eggs, setEggs] = useState<Egg[]>([])
   const [nodes, setNodes] = useState<Node[]>([])
   const [searchQuery, setSearchQuery] = useState("")
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [promos, setPromos] = useState<PromoCode[]>([])
   const [showNewPromo, setShowNewPromo] = useState(false)
   const [editingPromo, setEditingPromo] = useState<PromoCode | null>(null)
@@ -228,6 +232,7 @@ export default function AdminPage() {
     { id: "status" as Tab, icon: Activity, label: "Статус" },
     { id: "smtp" as Tab, icon: Mail, label: "SMTP" },
     { id: "logs" as Tab, icon: FileText, label: "Логи" },
+    { id: "notifications" as Tab, icon: Bell, label: "Уведомления" },
     { id: "settings" as Tab, icon: Settings, label: "Настройки" },
   ]
 
@@ -592,6 +597,93 @@ export default function AdminPage() {
     setSmtpTesting(false)
   }
 
+  const [planCategoryFilter, setPlanCategoryFilter] = useState<string>("ALL")
+  const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([
+    { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
+    { key: "CODING", name: "Coding", visible: true, order: 2 },
+    { key: "VDS", name: "VDS", visible: true, order: 3 },
+    { key: "DEDICATED", name: "Дедики", visible: true, order: 4 },
+    { key: "DOMAIN", name: "Домены", visible: true, order: 5 },
+    { key: "STORAGEBOX", name: "StorageBox", visible: true, order: 6 },
+  ])
+  const [showCategoryModal, setShowCategoryModal] = useState(false)
+  const [editingCategoryList, setEditingCategoryList] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([])
+  const [newCatName, setNewCatName] = useState('')
+  const [newCatKey, setNewCatKey] = useState('')
+
+  const loadCategoriesConfig = async () => {
+    try {
+      const res = await fetch('/api/admin/settings')
+      if (res.ok) {
+        const settings = await res.json()
+        const catSetting = settings.find((s: { key: string }) => s.key === 'planCategories')
+        if (catSetting && catSetting.value) {
+          const parsed = JSON.parse(catSetting.value)
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setCategoriesConfig(parsed)
+          }
+        }
+      }
+    } catch {}
+  }
+
+  const saveCategoriesConfig = async (newConfig: Array<{ key: string; name: string; visible: boolean; order: number }>) => {
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'planCategories', value: JSON.stringify(newConfig) })
+      })
+      if (res.ok) {
+        setCategoriesConfig(newConfig)
+        setShowCategoryModal(false)
+        notify.success('Категории успешно сохранены')
+      } else {
+        notify.error('Ошибка сохранения категорий')
+      }
+    } catch {
+      notify.error('Ошибка сети')
+    }
+  }
+
+  const togglePlanActive = async (plan: Plan) => {
+    try {
+      const res = await fetch('/api/admin/plans', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: plan.id, isActive: !plan.isActive }),
+      })
+      if (res.ok) {
+        notify.success(plan.isActive ? 'Тариф скрыт' : 'Тариф включён')
+        loadPlans()
+      } else {
+        const d = await res.json()
+        notify.error(d.error || 'Ошибка изменения статуса тарифа')
+      }
+    } catch {
+      notify.error('Ошибка сети')
+    }
+  }
+
+  const toggleNodeActive = async (node: Node) => {
+    try {
+      const res = await fetch('/api/admin/nodes', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: node.id, isActive: !node.isActive }),
+      })
+      if (res.ok) {
+        notify.success(node.isActive ? 'Локация/узел скрыт' : 'Локация/узел включён')
+        loadNodes()
+      } else {
+        const d = await res.json()
+        notify.error(d.error || 'Ошибка изменения статуса ноды')
+      }
+    } catch {
+      notify.error('Ошибка сети')
+    }
+  }
+
   const refreshAllData = async () => {
     try {
       const results = await Promise.all([loadUsers(), loadServers(), loadPlans(), loadEggs(), loadNodes()])
@@ -622,7 +714,7 @@ export default function AdminPage() {
           return
         }
         setIsAuthorized(true)
-        checkPterodactyl(); loadUsers(); loadPlans(); loadServers(); loadEggs(); loadNodes(); loadPromos(); loadGlobalDiscount(); initServiceStatuses(); loadSmtpSettings(); checkVmManager(); loadVmHosts(); loadVmRentals(); loadVmNodes(); loadVmOsImages(); loadVmClusters(); loadVmPresets(); loadVmIpPools(); loadVdsCurrentCores(); loadDiscordWebhook()
+        checkPterodactyl(); loadUsers(); loadPlans(); loadCategoriesConfig(); loadServers(); loadEggs(); loadNodes(); loadPromos(); loadGlobalDiscount(); initServiceStatuses(); loadSmtpSettings(); checkVmManager(); loadVmHosts(); loadVmRentals(); loadVmNodes(); loadVmOsImages(); loadVmClusters(); loadVmPresets(); loadVmIpPools(); loadVdsCurrentCores(); loadDiscordWebhook()
       } catch {
         setIsAuthorized(false)
         router.push('/client')
@@ -829,50 +921,49 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <nav className="fixed top-4 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-top-4 duration-500">
-        <div className="flex items-center gap-1 rounded-2xl border border-border bg-background/80 px-2 py-2 shadow-lg backdrop-blur-md">
-          <Link href="/" className="flex items-center gap-2 px-3 hover:scale-105 transition-transform duration-200">
+      {/* Мобильная верхняя панель (скрыта на экранах >= lg) */}
+      <div className="lg:hidden fixed top-0 inset-x-0 h-14 border-b border-border/60 bg-background/85 backdrop-blur-md z-30 px-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setMobileMenuOpen(true)}
+            className="size-9 rounded-xl border border-border/60 bg-accent/50 flex items-center justify-center text-foreground hover:bg-accent cursor-pointer"
+            title="Открыть меню"
+          >
+            <Menu className="size-4" />
+          </button>
+          <Link href="/" className="flex items-center gap-2">
             <Logo className="size-6 text-foreground" />
-            <span className="font-heading font-bold text-foreground hidden sm:block">Avelon</span>
+            <span className="font-heading font-bold text-sm text-foreground">AyeroNode</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[9px] font-semibold uppercase">
+              Admin
+            </span>
           </Link>
-          
-          <div className="h-6 w-px bg-border mx-1" />
-          
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm transition-all duration-200 hover:scale-[1.02] ${
-                activeTab === item.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground"
-              }`}
-            >
-              <item.icon className="size-4" />
-              <span className="hidden md:block">{item.label}</span>
-            </button>
-          ))}
-          
-          <div className="h-6 w-px bg-border mx-1" />
-          
-          <div className="relative">
-            <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Поиск..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-32 md:w-48 pl-9 pr-3 py-2 rounded-xl bg-accent/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:bg-accent transition-all duration-200"
-            />
-          </div>
-          
+        </div>
+        <div className="flex items-center gap-2">
           <ThemeToggle />
-          
-          <Link href="/client" className="size-9 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground transition-colors">
+          <Link
+            href="/client"
+            className="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-accent"
+            title="Клиентская панель"
+          >
             <LogOut className="size-4" />
           </Link>
         </div>
-      </nav>
+      </div>
 
-      <main className="max-w-7xl mx-auto px-4 pt-24 pb-12">
+      {/* Боковое меню слева (Left Sidebar) */}
+      <AdminSidebar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        mobileOpen={mobileMenuOpen}
+        setMobileOpen={setMobileMenuOpen}
+      />
+
+      {/* Основной контент */}
+      <main className="flex-1 lg:pl-64 min-w-0 min-h-screen pt-16 lg:pt-0 pb-12 transition-all">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         {activeTab === "dashboard" && (
           <div className="space-y-6">
@@ -1257,30 +1348,85 @@ export default function AdminPage() {
 
         {activeTab === "plans" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h1 className="font-heading text-2xl font-bold text-foreground">{plans.length} тарифов</h1>
-              <button onClick={() => { 
-                setPlanCategory('MINECRAFT')
-                setPlanFormPreset('')
-                setPlanFormCluster('')
-                setPlanFormNode('')
-                setPlanFormNodeStrategy('auto')
-                setPlanFormIpPool('')
-                setPlanFormStatus('true')
-                setPlanFormVdsType('STANDARD')
-                setPlanFormVdsLocation('DE')
-                setPlanFormCpuModel('')
-                setPlanFormCity('')
-                setPlanFormCountry('')
-                setShowNewPlan(true)
-              }} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-foreground text-background text-sm font-medium hover:bg-foreground/90 transition-colors">
-                <Plus className="size-4" />
-                Новый тариф
-              </button>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="font-heading text-2xl font-bold text-foreground">{plans.length} тарифов</h1>
+                <div className="flex flex-wrap items-center gap-1 bg-muted/40 p-1 rounded-xl border border-border/40 text-xs">
+                  <button
+                    onClick={() => setPlanCategoryFilter('ALL')}
+                    className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                      planCategoryFilter === 'ALL' 
+                        ? 'bg-foreground text-background shadow-sm' 
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    Все
+                  </button>
+                  {categoriesConfig
+                    .filter(c => c.visible)
+                    .sort((a, b) => a.order - b.order)
+                    .map((cat) => (
+                    <button
+                      key={cat.key}
+                      onClick={() => setPlanCategoryFilter(cat.key)}
+                      className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                        planCategoryFilter === cat.key 
+                          ? 'bg-foreground text-background shadow-sm' 
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => {
+                      setEditingCategoryList(JSON.parse(JSON.stringify(categoriesConfig)))
+                      setShowCategoryModal(true)
+                    }}
+                    title="Настройка категорий тарифов"
+                    className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors ml-1"
+                  >
+                    <Settings className="size-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button 
+                  onClick={() => {
+                    setEditingCategoryList(JSON.parse(JSON.stringify(categoriesConfig)))
+                    setShowCategoryModal(true)
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-card hover:bg-accent text-foreground text-sm font-medium transition-colors"
+                >
+                  <Settings className="size-4" />
+                  Категории
+                </button>
+                <button onClick={() => { 
+                  setPlanCategory('MINECRAFT')
+                  setPlanFormPreset('')
+                  setPlanFormCluster('')
+                  setPlanFormNode('')
+                  setPlanFormNodeStrategy('auto')
+                  setPlanFormIpPool('')
+                  setPlanFormStatus('true')
+                  setPlanFormVdsType('STANDARD')
+                  setPlanFormVdsLocation('DE')
+                  setPlanFormCpuModel('')
+                  setPlanFormCity('')
+                  setPlanFormCountry('')
+                  setShowNewPlan(true)
+                }} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-foreground text-background text-sm font-medium hover:bg-foreground/90 transition-colors">
+                  <Plus className="size-4" />
+                  Новый тариф
+                </button>
+              </div>
             </div>
             
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {plans.map((plan) => {
+              {plans
+                .filter(p => planCategoryFilter === 'ALL' || p.category === planCategoryFilter)
+                .map((plan) => {
                 // Для VDS тарифов получаем характеристики из пресета
                 const isVds = plan.category === 'VDS'
                 const preset = isVds && plan.vmPresetId ? vmPresets.find((p: any) => Number(p.id) === Number(plan.vmPresetId)) : null
@@ -1290,13 +1436,25 @@ export default function AdminPage() {
                 const vdsDiskGb = Math.round(vdsDiskMb / 1024)
                 
                 return (
-                  <div key={plan.id} className={`group rounded-2xl border p-5 transition-all hover:shadow-lg ${plan.isActive ? 'border-border bg-card' : 'border-red-500/30 bg-red-500/5'}`}>
+                  <div key={plan.id} className={`group rounded-2xl border p-5 transition-all hover:shadow-lg ${plan.isActive ? 'border-border bg-card' : 'border-red-500/30 bg-red-500/5 opacity-70'}`}>
                     <div className="flex items-start justify-between mb-4">
                       <div>
-                        <h3 className="font-semibold text-foreground">{plan.name}</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-foreground">{plan.name}</h3>
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${plan.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
+                            {plan.isActive ? 'Активен' : 'Скрыт'}
+                          </span>
+                        </div>
                         <p className="text-xs text-muted-foreground">{plan.category}</p>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button 
+                          onClick={() => togglePlanActive(plan)} 
+                          title={plan.isActive ? 'Скрыть тариф от пользователей' : 'Показать тариф'}
+                          className={`size-7 rounded-lg flex items-center justify-center transition-colors ${plan.isActive ? 'hover:bg-amber-500/20 text-muted-foreground hover:text-amber-500' : 'hover:bg-emerald-500/20 text-emerald-400'}`}
+                        >
+                          {plan.isActive ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                        </button>
                         <button onClick={() => { 
                           setPlanCategory(plan.category)
                           setPlanFormPreset(plan.vmPresetId?.toString() || '')
@@ -1489,6 +1647,13 @@ export default function AdminPage() {
                         <span className="text-xs font-medium bg-blue-500/20 text-blue-400 px-2 py-1 rounded">{node.countryCode.toUpperCase()}</span>
                       )}
                       <span className="text-xs text-muted-foreground bg-accent px-2 py-1 rounded">{node._count.servers}</span>
+                      <button 
+                        onClick={() => toggleNodeActive(node)} 
+                        title={node.isActive ? 'Скрыть узел/локацию' : 'Показать узел/локацию'}
+                        className={`size-8 rounded-lg flex items-center justify-center transition-colors ${node.isActive ? 'hover:bg-amber-500/20 text-muted-foreground hover:text-amber-500' : 'hover:bg-emerald-500/20 text-emerald-400'}`}
+                      >
+                        {node.isActive ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
                       <button onClick={() => { setEditingNode(node); setSelectedCountryCode(node.countryCode || ''); setSelectedNodeType(node.nodeType || 'MINECRAFT') }} className="size-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
                         <Edit className="size-4" />
                       </button>
@@ -2543,7 +2708,7 @@ export default function AdminPage() {
                       type="text"
                       value={smtpSettings.from}
                       onChange={(e) => setSmtpSettings({ ...smtpSettings, from: e.target.value })}
-                      placeholder="Avelon <noreply@yourdomain.ru>"
+                      placeholder="AyeroNode <noreply@ayeronode.pw>"
                       className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                     />
                   </div>
@@ -2650,6 +2815,10 @@ export default function AdminPage() {
           <ServiceManager serviceType="storagebox" users={users} />
         )}
 
+        {activeTab === "notifications" && (
+          <AdminNotificationsTab />
+        )}
+
         {activeTab === "settings" && (
           <SettingsTab
             plans={plans}
@@ -2663,6 +2832,7 @@ export default function AdminPage() {
             onLoadPromos={loadPromos}
           />
         )}
+        </div>
       </main>
 
 
@@ -2756,11 +2926,23 @@ export default function AdminPage() {
                     <label className="block text-xs text-muted-foreground mb-1.5">Категория</label>
                     <input type="hidden" name="category" value={planCategory} />
                     <CustomSelect
-                      options={[
-                        { value: 'MINECRAFT', label: 'Minecraft', icon: <div className="size-4 bg-green-500 rounded-sm flex items-center justify-center text-white text-xs font-bold">M</div> },
-                        { value: 'CODING', label: 'Coding', icon: <div className="size-4 bg-blue-500 rounded-sm flex items-center justify-center text-white text-xs font-bold">C</div> },
-                        { value: 'VDS', label: 'VDS', icon: <Cloud className="size-4 text-purple-500" /> }
-                      ]}
+                      options={categoriesConfig.map(cat => ({
+                        value: cat.key,
+                        label: cat.name,
+                        icon: cat.key === 'MINECRAFT' ? (
+                          <div className="size-4 bg-green-500 rounded-sm flex items-center justify-center text-white text-xs font-bold">M</div>
+                        ) : cat.key === 'CODING' ? (
+                          <div className="size-4 bg-blue-500 rounded-sm flex items-center justify-center text-white text-xs font-bold">C</div>
+                        ) : cat.key === 'VDS' ? (
+                          <Cloud className="size-4 text-purple-500" />
+                        ) : cat.key === 'DEDICATED' ? (
+                          <HardDrive className="size-4 text-amber-500" />
+                        ) : cat.key === 'DOMAIN' ? (
+                          <Globe className="size-4 text-cyan-500" />
+                        ) : (
+                          <Server className="size-4 text-indigo-500" />
+                        )
+                      }))}
                       value={planCategory}
                       onChange={setPlanCategory}
                       placeholder="Выберите категорию"
@@ -3135,6 +3317,222 @@ export default function AdminPage() {
               <button type="submit" form="plan-form" className="flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors">
                 <Save className="size-3.5" />
                 {editingPlan ? 'Сохранить' : 'Создать'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Модальное окно управления категориями */}
+      {showCategoryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl bg-card border border-border shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+              <div className="flex items-center gap-2">
+                <Settings className="size-5 text-foreground" />
+                <h2 className="font-medium text-foreground">Управление категориями тарифов</h2>
+              </div>
+              <button 
+                onClick={() => setShowCategoryModal(false)} 
+                className="size-8 rounded-lg flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[65vh] overflow-y-auto">
+              <p className="text-xs text-muted-foreground">
+                Здесь вы можете изменить названия категорий, порядок их вывода и скрыть ненужные категории в фильтрах.
+              </p>
+
+              {/* Добавление новой категории */}
+              <div className="p-3.5 rounded-xl border border-dashed border-border/80 bg-accent/10 space-y-3">
+                <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                  <Plus className="size-3.5 text-emerald-400" />
+                  Добавить новую категорию
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-muted-foreground mb-1">Название (например: Бот / VPN)</label>
+                    <input
+                      type="text"
+                      value={newCatName}
+                      onChange={(e) => {
+                        setNewCatName(e.target.value)
+                        if (!newCatKey) {
+                          const generated = e.target.value
+                            .trim()
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9]/g, '_')
+                          setNewCatKey(generated)
+                        }
+                      }}
+                      placeholder="Название категории"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-muted-foreground mb-1">Ключ ID (латиницей, например: VPN)</label>
+                    <input
+                      type="text"
+                      value={newCatKey}
+                      onChange={(e) => setNewCatKey(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
+                      placeholder="KEY_ID"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-foreground"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const key = newCatKey.trim()
+                    const name = newCatName.trim()
+                    if (!name) {
+                      notify.error('Введите название категории')
+                      return
+                    }
+                    if (!key) {
+                      notify.error('Введите ключ категории')
+                      return
+                    }
+                    if (editingCategoryList.some(c => c.key === key)) {
+                      notify.error(`Категория с ключом "${key}" уже существует`)
+                      return
+                    }
+                    const newCat = {
+                      key,
+                      name,
+                      visible: true,
+                      order: editingCategoryList.length + 1
+                    }
+                    setEditingCategoryList([...editingCategoryList, newCat])
+                    setNewCatName('')
+                    setNewCatKey('')
+                    notify.success(`Категория "${name}" добавлена в список`)
+                  }}
+                  className="w-full py-1.5 px-3 rounded-lg bg-foreground/10 hover:bg-foreground/20 text-foreground text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Plus className="size-3.5" />
+                  Добавить категорию
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {editingCategoryList.map((cat, idx) => (
+                  <div 
+                    key={cat.key} 
+                    className={`flex items-center gap-3 p-3 rounded-xl border transition-all ${
+                      cat.visible ? 'border-border bg-accent/20' : 'border-border/40 bg-accent/5 opacity-60'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const updated = [...editingCategoryList]
+                        updated[idx].visible = !updated[idx].visible
+                        setEditingCategoryList(updated)
+                      }}
+                      title={cat.visible ? 'Скрыть категорию' : 'Показать категорию'}
+                      className={`size-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                        cat.visible ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' : 'bg-accent text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {cat.visible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+                    </button>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-semibold">
+                          {cat.key}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {cat.visible ? 'Отображается' : 'Скрыта'}
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        value={cat.name}
+                        onChange={(e) => {
+                          const updated = [...editingCategoryList]
+                          updated[idx].name = e.target.value
+                          setEditingCategoryList(updated)
+                        }}
+                        placeholder="Название категории"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-foreground"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          if (idx === 0) return
+                          const updated = [...editingCategoryList]
+                          const temp = updated[idx]
+                          updated[idx] = updated[idx - 1]
+                          updated[idx - 1] = temp
+                          // пересчитываем order
+                          updated.forEach((c, i) => c.order = i + 1)
+                          setEditingCategoryList(updated)
+                        }}
+                        title="Поднять выше"
+                        className="size-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === editingCategoryList.length - 1}
+                        onClick={() => {
+                          if (idx === editingCategoryList.length - 1) return
+                          const updated = [...editingCategoryList]
+                          const temp = updated[idx]
+                          updated[idx] = updated[idx + 1]
+                          updated[idx + 1] = temp
+                          // пересчитываем order
+                          updated.forEach((c, i) => c.order = i + 1)
+                          setEditingCategoryList(updated)
+                        }}
+                        title="Опустить ниже"
+                        className="size-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!confirm(`Удалить категорию "${cat.name}"?`)) return
+                          const updated = editingCategoryList.filter((_, i) => i !== idx)
+                          updated.forEach((c, i) => c.order = i + 1)
+                          setEditingCategoryList(updated)
+                        }}
+                        title="Удалить категорию"
+                        className="size-7 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-muted-foreground hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-card">
+              <button 
+                type="button" 
+                onClick={() => setShowCategoryModal(false)} 
+                className="px-4 py-2 text-sm rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              >
+                Отмена
+              </button>
+              <button 
+                type="button" 
+                onClick={() => saveCategoriesConfig(editingCategoryList)} 
+                className="flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors"
+              >
+                <Save className="size-3.5" />
+                Сохранить категории
               </button>
             </div>
           </div>

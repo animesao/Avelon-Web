@@ -4,9 +4,10 @@ import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { NotificationsDropdown } from "@/components/notifications-dropdown"
 import { AuthModal } from "@/components/auth-modal"
 import { Logo } from "@/components/logo"
-import { FileText, LogIn, HelpCircle, Wallet, Shield, ChevronDown, Server, Code, Cloud } from "lucide-react"
+import { FileText, LogIn, HelpCircle, Wallet, Shield, ChevronDown, Server, Code, Cloud, LayoutDashboard } from "lucide-react"
 
 function DiscordIcon({ className }: { className?: string }) {
   return (
@@ -39,9 +40,37 @@ export function Navbar() {
   const servicesRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
 
+  const [serviceCategories, setServiceCategories] = useState<Array<{ name: string; type: string }>>([
+    { name: "Minecraft", type: "game" },
+    { name: "Coding", type: "coding" },
+    { name: "VDS", type: "vds" },
+  ])
+
   useEffect(() => {
     checkAuth()
+    loadCategories()
   }, [])
+
+  const loadCategories = async () => {
+    try {
+      const res = await fetch('/api/public/plans')
+      if (res.ok) {
+        const data = await res.json()
+        if (data.categories && Array.isArray(data.categories)) {
+          const visible = data.categories
+            .filter((c: any) => c.visible !== false)
+            .sort((a: any, b: any) => a.order - b.order)
+            .map((c: any) => ({
+              name: c.name,
+              type: c.key.toLowerCase()
+            }))
+          if (visible.length > 0) {
+            setServiceCategories(visible)
+          }
+        }
+      }
+    } catch {}
+  }
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -87,118 +116,144 @@ export function Navbar() {
 
   return (
     <>
-      <nav className="fixed top-2 sm:top-4 left-1/2 z-50 -translate-x-1/2 w-[calc(100%-1rem)] sm:w-auto max-w-[calc(100%-1rem)] animate-in fade-in slide-in-from-top-4 duration-500">
-        <div className="flex items-center gap-2 sm:gap-6 rounded-xl sm:rounded-2xl border border-border bg-background/80 py-1.5 sm:py-2 px-3 sm:px-6 shadow-lg backdrop-blur-md">
-          <Link href="/" className="flex items-center gap-1.5 sm:gap-2 hover:scale-105 transition-transform duration-200">
-            <Logo className="size-5 sm:size-7 text-foreground" />
-            <span className="font-heading text-sm sm:text-lg font-bold tracking-tight text-foreground">Avelon</span>
+      <nav className="fixed top-3.5 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-300">
+        <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border/70 bg-card/85 backdrop-blur-xl p-1.5 shadow-2xl">
+          {/* Логотип */}
+          <Link
+            href="/"
+            className="flex items-center gap-2 pl-2 pr-1.5 py-1 hover:scale-105 transition-transform duration-200 shrink-0"
+          >
+            <Logo className="size-6 text-foreground shrink-0" />
+            <span className="font-heading font-bold text-sm tracking-tight text-foreground hidden sm:block">
+              AyeroNode
+            </span>
           </Link>
 
+          {/* Разделитель */}
+          <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0 hidden md:block" />
+
+          {/* Навигационные ссылки */}
           <div className="hidden items-center gap-1 md:flex">
             <Link
               href="/docs"
-              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-all duration-200 hover:bg-accent hover:text-foreground hover:scale-[1.02]"
+              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
             >
-              <FileText className="size-4" />
-              Документация
+              <FileText className="size-3.5 shrink-0" />
+              <span>Документация</span>
             </Link>
+
             <div ref={servicesRef} className="relative">
               <button
                 onClick={() => setServicesOpen(!servicesOpen)}
-                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-all duration-200 hover:bg-accent hover:text-foreground hover:scale-[1.02]"
+                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
               >
-                <Server className="size-4" />
-                Услуги
+                <Server className="size-3.5 shrink-0" />
+                <span>Услуги</span>
                 <ChevronDown className={`size-3 transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`} />
               </button>
               {servicesOpen && (
-                <div className="absolute left-0 top-full mt-4 w-40 rounded-xl border border-border bg-background/95 p-1.5 shadow-lg backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200">
-                  {services.map((service, index) => (
+                <div className="absolute left-0 top-full mt-2 w-44 rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-xl backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+                  {serviceCategories.map((service, index) => (
                     <button
                       key={service.type}
                       onClick={() => handleServiceClick(service.type)}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-all duration-200 hover:bg-accent hover:text-foreground hover:scale-[1.02]"
-                      style={{ animationDelay: `${index * 50}ms` }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150 text-left"
                     >
-                      <service.icon className="size-4" />
-                      {service.name}
+                      <Server className="size-3.5 shrink-0" />
+                      <span>{service.name}</span>
                     </button>
                   ))}
                 </div>
               )}
             </div>
+
             <a
-              href="https://dsc.gg/avelonmy"
+              href="https://dsc.gg/ayeronode"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-all duration-200 hover:bg-accent hover:text-foreground hover:scale-[1.02]"
+              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
             >
-              <DiscordIcon className="size-4" />
-              Поддержка
+              <DiscordIcon className="size-3.5 shrink-0" />
+              <span>Поддержка</span>
             </a>
+
             <Link
               href="/#faq"
-              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-all duration-200 hover:bg-accent hover:text-foreground hover:scale-[1.02]"
+              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
             >
-              <HelpCircle className="size-4" />
-              FAQ
+              <HelpCircle className="size-3.5 shrink-0" />
+              <span>FAQ</span>
             </Link>
           </div>
 
           {/* Разделитель */}
-          <div className="h-6 w-px bg-border/60" />
+          <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
 
+          {/* Колокольчик уведомлений */}
+          <NotificationsDropdown />
+
+          {/* Переключатель темы */}
           <ThemeToggle />
 
-          {user?.role === 'ADMIN' && (
-            <>
-              <div className="h-6 w-px bg-border/60 hidden sm:block" />
-              <Link 
-                href="/admin"
-                className="flex items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-2.5 py-1.5 text-xs sm:text-sm font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 transition-all duration-200 hover:bg-amber-500/20 hover:scale-[1.02]"
-                title="Админ панель"
-              >
-                <Shield className="size-3.5 sm:size-4" />
-                <span className="hidden lg:inline">Админ</span>
-              </Link>
-            </>
-          )}
-
-          <div className="h-6 w-px bg-border/60" />
+          {/* Разделитель перед блоком авторизации/профиля */}
+          <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
 
           {user ? (
-            <Link 
-              href="/client"
-              className="flex items-center gap-1 sm:gap-1.5 rounded-lg bg-foreground px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-background transition-all duration-200 hover:opacity-90 hover:scale-[1.02] active:scale-[0.98]"
-            >
-              <Wallet className="size-3.5 sm:size-4" />
-              <span className={`font-heading font-bold transition-opacity whitespace-nowrap ${authChecked ? "opacity-100" : "opacity-0"}`}>{user.balance.toFixed(0)} ₽</span>
-            </Link>
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              {/* Баланс */}
+              <Link
+                href="/client/billing"
+                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-accent/40 border border-border/50 text-foreground hover:bg-accent hover:border-foreground/20 transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0"
+                title="Пополнить баланс"
+              >
+                <Wallet className="size-3.5 text-emerald-400 shrink-0" />
+                <span className="font-mono tabular-nums">{user.balance.toFixed(0)} ₽</span>
+              </Link>
+
+              {/* Кнопка Админ */}
+              {user.role === 'ADMIN' && (
+                <Link
+                  href="/admin"
+                  className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 transition-all duration-200 hover:scale-[1.02] shrink-0"
+                  title="Панель администратора"
+                >
+                  <Shield className="size-3.5" />
+                  <span className="hidden lg:inline">Админ</span>
+                </Link>
+              )}
+
+              {/* Кнопка в кабинет */}
+              <Link
+                href="/client"
+                className="flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm shrink-0"
+              >
+                <LayoutDashboard className="size-3.5 shrink-0" />
+                <span className="hidden sm:inline">Кабинет</span>
+              </Link>
+            </div>
           ) : (
-            <button 
+            <button
               onClick={() => {
                 if (!authDisabled) {
                   setIsAuthOpen(true)
                 }
               }}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 ${
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 shrink-0 ${
                 authDisabled
                   ? "bg-muted text-muted-foreground cursor-not-allowed"
-                  : "bg-foreground text-background hover:opacity-90 hover:scale-[1.02] active:scale-[0.98]"
+                  : "bg-foreground text-background hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] shadow-sm"
               }`}
             >
-              <LogIn className="size-4" />
-              <span className="hidden sm:inline">
-                {authDisabled ? "Авторизация выключена" : "Войти"}
-              </span>
+              <LogIn className="size-3.5 shrink-0" />
+              <span>{authDisabled ? "Вход закрыт" : "Войти"}</span>
             </button>
           )}
         </div>
       </nav>
 
-      <AuthModal 
-        isOpen={isAuthOpen} 
-        onClose={() => setIsAuthOpen(false)} 
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
         onSuccess={handleAuthSuccess}
       />
     </>

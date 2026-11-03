@@ -80,7 +80,7 @@ export async function sendDiscordLog(data: DiscordLogData): Promise<void> {
     fields,
     timestamp: new Date().toISOString(),
     footer: {
-      text: 'Avelon Hosting',
+      text: 'AyeroNode Hosting',
     },
   }
 
@@ -97,4 +97,20 @@ export async function sendDiscordLog(data: DiscordLogData): Promise<void> {
   } catch (error) {
     console.error('[Discord] Error sending log:', error)
   }
+
+  // Дублирование в Telegram при наличии настроек
+  try {
+    const { sendTelegramNotification } = await import('@/lib/telegram')
+    let tgText = `${config.emoji} <b>${config.title}</b>\n`
+    if (data.userEmail) tgText += `👤 Пользователь: <code>${data.userEmail}</code>\n`
+    if (data.amount !== undefined) {
+      const sign = data.type === 'REFUND' || data.type === 'PAYMENT' || data.type === 'RENEWAL' ? '-' : '+'
+      tgText += `💵 Сумма: <b>${sign}${data.amount} ₽</b>\n`
+    }
+    if (data.serverName) tgText += `🖥️ Сервер: <b>${data.serverName}</b>\n`
+    if (data.planName) tgText += `📦 Тариф: <b>${data.planName}</b>\n`
+    if (data.method) tgText += `💳 Метод: <b>${data.method}</b>\n`
+    if (data.description) tgText += `📝 ${data.description}\n`
+    await sendTelegramNotification(tgText)
+  } catch {}
 }

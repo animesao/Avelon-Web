@@ -6,10 +6,10 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { 
   Settings, Users, Server, CreditCard, Database, 
   Home, Search, Activity, Cloud, Mail, LogOut, FileText,
-  HardDrive, Globe, Box
+  HardDrive, Globe, Box, X, Bell
 } from "lucide-react"
 
-export type Tab = "dashboard" | "users" | "servers" | "plans" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "settings"
+export type Tab = "dashboard" | "users" | "servers" | "plans" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "notifications" | "settings"
 
 interface NavItem {
   id: Tab
@@ -37,52 +37,82 @@ export const navItems: NavItem[] = [
   { id: "status", icon: Activity, label: "Статус" },
   { id: "smtp", icon: Mail, label: "SMTP" },
   { id: "logs", icon: FileText, label: "Логи" },
+  { id: "notifications", icon: Bell, label: "Уведомления" },
   { id: "settings", icon: Settings, label: "Настройки" },
 ]
 
 export function AdminHeader({ activeTab, setActiveTab, searchQuery, setSearchQuery }: AdminHeaderProps) {
   return (
-    <nav className="fixed top-4 left-1/2 z-50 -translate-x-1/2">
-      <div className="flex items-center gap-1 rounded-2xl border border-border bg-background/80 px-2 py-2 shadow-lg backdrop-blur-md">
-        <Link href="/" className="flex items-center gap-2 px-3">
-          <Logo className="size-6 text-foreground" />
-          <span className="font-heading font-bold text-foreground hidden sm:block">Avelon</span>
-        </Link>
-        
-        <div className="h-6 w-px bg-border mx-1" />
-        
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => setActiveTab(item.id)}
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm transition-colors ${
-              activeTab === item.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground"
-            }`}
-          >
-            <item.icon className="size-4" />
-            <span className="hidden md:block">{item.label}</span>
-          </button>
-        ))}
-        
-        <div className="h-6 w-px bg-border mx-1" />
-        
-        <div className="relative">
-          <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Поиск..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-32 md:w-48 pl-9 pr-3 py-2 rounded-xl bg-accent/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:bg-accent"
-          />
+    <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-6 pointer-events-none animate-in fade-in slide-in-from-top-3 duration-300">
+      <div className="w-full max-w-[1680px] mx-auto flex items-center justify-between gap-3">
+        {/* Левый блок: Логотип + Навигационные вкладки */}
+        <div className="flex items-center gap-1.5 rounded-2xl border border-border/70 bg-background/85 p-1.5 shadow-xl backdrop-blur-md pointer-events-auto min-w-0 max-w-[calc(100vw-300px)] lg:max-w-none overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <Link href="/" className="flex items-center gap-2 pl-2 pr-1.5 py-1 hover:scale-105 transition-transform duration-200 shrink-0">
+            <Logo className="size-6 text-foreground" />
+            <span className="font-heading font-bold text-sm text-foreground hidden sm:block">AyeroNode</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] font-semibold tracking-wider uppercase">
+              Admin
+            </span>
+          </Link>
+          
+          <div className="h-5 w-px bg-border/60 mx-1 shrink-0" />
+          
+          <div className="flex items-center gap-1 shrink-0">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all duration-200 shrink-0 cursor-pointer ${
+                  activeTab === item.id
+                    ? "bg-foreground text-background font-semibold shadow-sm scale-[1.02]"
+                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                }`}
+              >
+                <item.icon className="size-3.5" />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
         
-        <ThemeToggle />
-        
-        <Link href="/client" className="size-9 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground transition-colors">
-          <LogOut className="size-4" />
-        </Link>
+        {/* Правый блок: Поиск + Тема + Выход */}
+        <div className="flex items-center gap-2 rounded-2xl border border-border/70 bg-background/85 p-1.5 shadow-xl backdrop-blur-md pointer-events-auto shrink-0 ml-auto">
+          <div className="relative flex items-center">
+            <Search className="size-3.5 absolute left-3 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Поиск..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-28 sm:w-44 pl-8 pr-7 py-1.5 rounded-xl bg-card/60 border border-border/40 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/30 focus:bg-card transition-all"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 text-muted-foreground hover:text-foreground cursor-pointer"
+                title="Очистить"
+              >
+                <X className="size-3" />
+              </button>
+            )}
+          </div>
+          
+          <div className="h-5 w-px bg-border/60" />
+          
+          <ThemeToggle />
+          
+          <div className="h-5 w-px bg-border/60" />
+          
+          <Link
+            href="/client"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all hover:scale-[1.02]"
+            title="Перейти в клиентскую панель"
+          >
+            <LogOut className="size-3.5" />
+            <span className="hidden sm:inline">Панель</span>
+          </Link>
+        </div>
       </div>
-    </nav>
+    </header>
   )
 }

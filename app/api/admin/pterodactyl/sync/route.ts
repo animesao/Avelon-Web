@@ -18,14 +18,16 @@ export async function POST(request: NextRequest) {
       const existing = await prisma.pterodactylEgg.findUnique({
         where: { pterodactylId: egg.id }
       })
+
+      const nestId = egg.nest ?? 1
       
       if (existing) {
         await prisma.pterodactylEgg.update({
           where: { pterodactylId: egg.id },
           data: {
             name: egg.name,
-            nestId: egg.nest,
-            nestName: egg.nestName,
+            nestId: nestId,
+            nestName: egg.nestName || 'Default',
             description: egg.description || null,
             dockerImage: egg.docker_image,
             startup: egg.startup,
@@ -36,8 +38,8 @@ export async function POST(request: NextRequest) {
         await prisma.pterodactylEgg.create({
           data: {
             pterodactylId: egg.id,
-            nestId: egg.nest,
-            nestName: egg.nestName,
+            nestId: nestId,
+            nestName: egg.nestName || 'Default',
             name: egg.name,
             description: egg.description || null,
             dockerImage: egg.docker_image,

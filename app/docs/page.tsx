@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
@@ -41,7 +41,7 @@ const SignatureFial = () => (
   </svg>
 )
 
-const AvelonLogoBlack = () => (
+const AyeroNodeLogoBlack = () => (
   <svg width="30" height="36" viewBox="0 0 40 48" fill="none" className="inline-block">
     <path d="M20 0L18 6L6 46H10L18 12L20 0Z" fill="black"/>
     <path d="M20 0L22 6L34 46H30L22 12L20 0Z" fill="black"/>
@@ -59,11 +59,11 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     hasLogo: true,
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
-        <p className="text-center font-bold">yourdomain.ru</p>
+        <p className="text-center font-bold">ayeronode.pw</p>
         <p className="text-center text-xs">НПД Фиалковский Никита Максимович. ИНН 636705565800</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. ОБЩИЕ ПОЛОЖЕНИЯ</h3>
-          <p>1.1. Настоящая публичная оферта является официальным предложением сервиса Avelon заключить договор на оказание услуг хостинга.</p>
+          <p>1.1. Настоящая публичная оферта является официальным предложением сервиса AyeroNode заключить договор на оказание услуг хостинга.</p>
           <p>1.2. Акцептом Оферты является оплата услуг Сервиса любым доступным способом.</p>
           <h3 className="font-bold">2. ПРЕДМЕТ ДОГОВОРА</h3>
           <p>2.1. Сервис предоставляет Пользователю услуги по аренде виртуальных игровых серверов.</p>
@@ -81,11 +81,11 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     hasLogo: true,
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
-        <p className="text-center font-bold">yourdomain.ru</p>
+        <p className="text-center font-bold">ayeronode.pw</p>
         <p className="text-center text-xs">НПД Фиалковский Никита Максимович. ИНН 636705565800</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. ОБЩИЕ ПОЛОЖЕНИЯ</h3>
-          <p>1.1. Настоящее Соглашение регулирует отношения между сервисом Avelon и пользователем услуг.</p>
+          <p>1.1. Настоящее Соглашение регулирует отношения между сервисом AyeroNode и пользователем услуг.</p>
           <h3 className="font-bold">2. ПРЕДМЕТ СОГЛАШЕНИЯ</h3>
           <p>2.1. Сервис предоставляет услуги хостинга игровых серверов и VDS.</p>
           <h3 className="font-bold">3. ЗАПРЕЩЁННАЯ ДЕЯТЕЛЬНОСТЬ</h3>
@@ -99,7 +99,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     hasLogo: true,
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
-        <p className="text-center font-bold">yourdomain.ru</p>
+        <p className="text-center font-bold">ayeronode.pw</p>
         <p className="text-center text-xs">НПД Фиалковский Никита Максимович. ИНН 636705565800</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. СБОР ИНФОРМАЦИИ</h3>
@@ -115,7 +115,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     hasLogo: true,
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
-        <p className="text-center font-bold">yourdomain.ru</p>
+        <p className="text-center font-bold">ayeronode.pw</p>
         <p className="text-center text-xs">НПД Фиалковский Никита Максимович. ИНН 636705565800</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. УСЛОВИЯ ВОЗВРАТА</h3>
@@ -131,7 +131,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     hasLogo: true,
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
-        <p className="text-center font-bold">yourdomain.ru</p>
+        <p className="text-center font-bold">ayeronode.pw</p>
         <p className="text-center text-xs">НПД Фиалковский Никита Максимович. ИНН 636705565800</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. ГАРАНТИИ ДОСТУПНОСТИ</h3>
@@ -147,7 +147,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     hasLogo: true,
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
-        <p className="text-center font-bold">yourdomain.ru</p>
+        <p className="text-center font-bold">ayeronode.pw</p>
         <p className="text-center text-xs">НПД Фиалковский Никита Максимович. ИНН 636705565800</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. ПРЕДЕЛЫ ОТВЕТСТВЕННОСТИ</h3>
@@ -183,7 +183,7 @@ function DocumentModal({ docId, onClose }: { docId: string; onClose: () => void 
     if (!content) return
     const printWindow = window.open('', '_blank')
     if (!printWindow) return
-    printWindow.document.write(`<!DOCTYPE html><html><head><title>${doc.title} - Avelon</title><style>body{font-family:'Times New Roman',serif;padding:40px 60px;max-width:800px;margin:0 auto}h1{text-align:center;font-size:18px}h3{font-size:13px;margin-top:16px}p{font-size:11px;line-height:1.5}</style></head><body><h1>${doc.title}</h1>${content.innerHTML}</body></html>`)
+    printWindow.document.write(`<!DOCTYPE html><html><head><title>${doc.title} - AyeroNode</title><style>body{font-family:'Times New Roman',serif;padding:40px 60px;max-width:800px;margin:0 auto}h1{text-align:center;font-size:18px}h3{font-size:13px;margin-top:16px}p{font-size:11px;line-height:1.5}</style></head><body><h1>${doc.title}</h1>${content.innerHTML}</body></html>`)
     printWindow.document.close()
     printWindow.print()
   }
@@ -209,7 +209,7 @@ function DocumentModal({ docId, onClose }: { docId: string; onClose: () => void 
         <div className="p-12" style={{ fontFamily: "'Times New Roman', serif" }}>
           {docInfo?.hasLogo && (
             <div className="flex justify-center mb-6">
-              <AvelonLogoBlack />
+              <AyeroNodeLogoBlack />
             </div>
           )}
           <h1 className="text-center text-xl font-bold mb-8 tracking-wide">{doc.title}</h1>
@@ -217,13 +217,13 @@ function DocumentModal({ docId, onClose }: { docId: string; onClose: () => void 
           <div className="mt-16 pt-8 border-t border-gray-300">
             <div className="grid grid-cols-2 gap-8">
               <div className="space-y-2">
-                <p className="font-bold text-xs">Директор Avelon</p>
+                <p className="font-bold text-xs">Директор AyeroNode</p>
                 <p className="text-sm">Кирилл Рязанов</p>
                 <SignatureRyazanov />
                 <div className="w-32 border-t border-black" />
               </div>
               <div className="space-y-2">
-                <p className="font-bold text-xs">Директор Avelon</p>
+                <p className="font-bold text-xs">Директор AyeroNode</p>
                 <p className="text-sm">Никита Фиалковский</p>
                 <SignatureFial />
                 <div className="w-32 border-t border-black" />
@@ -262,7 +262,7 @@ export default function DocsPage() {
       <div className="px-8 pt-32 pb-20 md:px-16 lg:px-24">
         <div className="mx-auto max-w-5xl">
           <h1 className="font-heading text-3xl font-bold text-foreground md:text-4xl">Документация</h1>
-          <p className="mt-4 text-muted-foreground">Официальные документы Avelon</p>
+          <p className="mt-4 text-muted-foreground">Официальные документы AyeroNode</p>
           
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {documents.map((doc) => (
@@ -292,14 +292,14 @@ export default function DocsPage() {
                 <Building2 className="size-6 text-primary" />
               </div>
               <div>
-                <h2 className="font-heading text-xl font-bold text-foreground">yourdomain.ru</h2>
+                <h2 className="font-heading text-xl font-bold text-foreground">ayeronode.pw</h2>
                 <p className="text-sm text-muted-foreground">Хостинг игровых серверов</p>
               </div>
             </div>
             <div className="grid gap-6 md:grid-cols-2">
               <div className="space-y-2 text-sm text-muted-foreground">
-                <p><span className="text-foreground font-medium">Email:</span> support@yourdomain.ru</p>
-                <p><span className="text-foreground font-medium">Abuse:</span> abuse@yourdomain.ru</p>
+                <p><span className="text-foreground font-medium">Email:</span> support@ayeronode.pw</p>
+                <p><span className="text-foreground font-medium">Abuse:</span> abuse@ayeronode.pw</p>
               </div>
               <div className="space-y-2 text-sm text-muted-foreground">
                 <p><span className="text-foreground font-medium">Директора:</span> Кирилл Рязанов, Никита Фиалковский</p>

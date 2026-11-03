@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { NotificationsDropdown } from "@/components/notifications-dropdown"
 import { Logo } from "@/components/logo"
 import { Server, Plus, Settings, LogOut, Home, Wallet, Shield } from "lucide-react"
 import { User } from "./types"
@@ -24,70 +25,84 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
   const pathname = usePathname()
 
   return (
-    <nav className="fixed top-4 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-top-4 duration-500">
-      <div className="flex items-center gap-6 rounded-2xl border border-border bg-background/80 py-2 px-6 shadow-lg backdrop-blur-md">
-        <Link href="/" className="flex items-center gap-2 hover:scale-105 transition-transform duration-200">
-          <Logo className="size-7 text-foreground" />
-          <span className="font-heading text-lg font-bold tracking-tight text-foreground">Avelon</span>
+    <nav className="fixed top-3.5 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-300">
+      <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border/70 bg-card/85 backdrop-blur-xl p-1.5 shadow-2xl">
+        {/* Логотип */}
+        <Link
+          href="/"
+          className="flex items-center gap-2 pl-2 pr-1.5 py-1 hover:scale-105 transition-transform duration-200 shrink-0"
+        >
+          <Logo className="size-6 text-foreground shrink-0" />
+          <span className="font-heading font-bold text-sm tracking-tight text-foreground hidden sm:block">
+            AyeroNode
+          </span>
         </Link>
 
-        <div className="hidden items-center gap-1 sm:flex">
+        {/* Разделитель */}
+        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0 hidden sm:block" />
+
+        {/* Навигационные вкладки */}
+        <div className="flex items-center gap-1">
           {navItems.map((item) => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm transition-all duration-200 hover:scale-[1.02] ${
+                className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer ${
                   isActive
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    ? "bg-foreground text-background font-semibold shadow-sm scale-[1.02]"
+                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                 }`}
               >
-                <item.icon className="size-4" />
-                {item.label}
+                <item.icon className="size-3.5 shrink-0" />
+                <span className="hidden md:inline">{item.label}</span>
               </Link>
             )
           })}
         </div>
 
         {/* Разделитель */}
-        <div className="h-6 w-px bg-border/60" />
+        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
 
+        {/* Колокольчик уведомлений */}
+        <NotificationsDropdown />
+
+        {/* Переключатель темы */}
         <ThemeToggle />
 
-        <div className="h-6 w-px bg-border/60" />
+        {/* Разделитель перед балансом */}
+        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
 
+        {/* Баланс */}
         <Link
           href="/client/billing"
-          className="flex items-center gap-1.5 rounded-lg bg-foreground px-3 py-1.5 text-sm font-medium text-background transition-all duration-200 hover:opacity-90 hover:scale-[1.02] active:scale-[0.98]"
+          className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-accent/40 border border-border/50 text-foreground hover:bg-accent hover:border-foreground/20 transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0"
+          title="Пополнить баланс"
         >
-          <Wallet className="size-4" />
-          <span className="font-heading font-bold whitespace-nowrap">{user.balance.toFixed(0)} ₽</span>
+          <Wallet className="size-3.5 text-emerald-400 shrink-0" />
+          <span className="font-mono tabular-nums">{user.balance.toFixed(0)} ₽</span>
         </Link>
 
+        {/* Кнопка Админ (только для роли ADMIN) */}
         {user.role === "ADMIN" && (
-          <>
-            <div className="h-6 w-px bg-border/60" />
-            <Link
-              href="/admin"
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium bg-gradient-to-r from-amber-500/10 to-orange-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 transition-all duration-200 hover:from-amber-500/20 hover:to-orange-500/20 hover:scale-[1.02] active:scale-[0.98]"
-              title="Админ панель"
-            >
-              <Shield className="size-4" />
-              <span className="font-medium">Админ</span>
-            </Link>
-          </>
+          <Link
+            href="/admin"
+            className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 transition-all duration-200 hover:scale-[1.02] shrink-0"
+            title="Панель администратора"
+          >
+            <Shield className="size-3.5" />
+            <span className="hidden lg:inline">Админ</span>
+          </Link>
         )}
 
-        <div className="h-6 w-px bg-border/60" />
-
+        {/* Кнопка выхода */}
         <button
           onClick={onLogout}
-          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium bg-red-500/10 text-red-500 transition-all duration-200 hover:bg-red-500/20 hover:scale-[1.02] active:scale-[0.98]"
+          className="size-8 rounded-xl flex items-center justify-center text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
           title="Выйти"
         >
-          <LogOut className="size-4" />
+          <LogOut className="size-3.5" />
         </button>
       </div>
     </nav>

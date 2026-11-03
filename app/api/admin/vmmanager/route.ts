@@ -15,6 +15,16 @@ export async function GET(request: NextRequest) {
   const authError = requireAdminAuth(request)
   if (authError) return authError
 
+  // Если VMManager6 не настроен в .env, возвращаем пустой список без ошибки 500
+  if (!process.env.VMMANAGER6_EMAIL || !process.env.VMMANAGER6_PASSWORD) {
+    return NextResponse.json({
+      hosts: [],
+      expiredCount: 0,
+      configured: false,
+      success: true
+    })
+  }
+
   try {
     const vm = getVmManager()
     const hosts = await vm.listVms()

@@ -66,12 +66,12 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    const resetUrl = `${process.env.NEXT_PUBLIC_URL || 'https://yourdomain.ru'}/reset-password?token=${token}`
+    const resetUrl = `${process.env.NEXT_PUBLIC_URL || 'https://dash.ayeronode.pw'}/reset-password?token=${token}`
 
     await transporter.sendMail({
       from: smtp.from || smtp.user,
       to: email,
-      subject: 'Восстановление пароля — Avelon',
+      subject: 'Восстановление пароля — AyeroNode',
       html: `
         <!DOCTYPE html>
         <html>
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
                   <tr>
                     <td style="padding: 32px 32px 24px; text-align: center; border-bottom: 1px solid #262626;">
                       <div style="font-size: 28px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px;">
-                        Avelon
+                        AyeroNode
                       </div>
                       <div style="font-size: 12px; color: #666; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">Хостинг</div>
                     </td>
@@ -129,10 +129,10 @@ export async function POST(request: NextRequest) {
                   <tr>
                     <td style="padding: 24px 32px; background: #0f0f0f; border-top: 1px solid #262626; text-align: center;">
                       <p style="margin: 0; font-size: 12px; color: #525252;">
-                        © ${new Date().getFullYear()} Avelon. Все права защищены.
+                        © ${new Date().getFullYear()} AyeroNode. Все права защищены.
                       </p>
                       <p style="margin: 8px 0 0; font-size: 11px; color: #404040;">
-                        <a href="https://yourdomain.ru" style="color: #666; text-decoration: none;">yourdomain.ru</a>
+                        <a href="https://dash.ayeronode.pw" style="color: #666; text-decoration: none;">dash.ayeronode.pw</a>
                       </p>
                     </td>
                   </tr>

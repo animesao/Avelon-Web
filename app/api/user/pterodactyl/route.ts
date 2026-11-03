@@ -157,20 +157,26 @@ export async function PATCH(request: NextRequest) {
   }
 }
 
-function generatePassword(length: number = 12): string {
+function generatePassword(length: number = 16): string {
   const lowercase = 'abcdefghijklmnopqrstuvwxyz'
   const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
   const numbers = '0123456789'
-  const allChars = lowercase + uppercase + numbers
+  const symbols = '!@#$%^&*()_+~='
+  const allChars = lowercase + uppercase + numbers + symbols
   
-  let password = ''
-  password += lowercase.charAt(Math.floor(Math.random() * lowercase.length))
-  password += uppercase.charAt(Math.floor(Math.random() * uppercase.length))
-  password += numbers.charAt(Math.floor(Math.random() * numbers.length))
+  // Гарантируем наличие хотя бы одного символа каждого типа для Pterodactyl
+  const requiredChars = [
+    lowercase.charAt(Math.floor(Math.random() * lowercase.length)),
+    uppercase.charAt(Math.floor(Math.random() * uppercase.length)),
+    numbers.charAt(Math.floor(Math.random() * numbers.length)),
+    symbols.charAt(Math.floor(Math.random() * symbols.length))
+  ]
   
-  for (let i = 3; i < length; i++) {
-    password += allChars.charAt(Math.floor(Math.random() * allChars.length))
+  const remainingLength = Math.max(length, 16) - requiredChars.length
+  const extraChars: string[] = []
+  for (let i = 0; i < remainingLength; i++) {
+    extraChars.push(allChars.charAt(Math.floor(Math.random() * allChars.length)))
   }
   
-  return password.split('').sort(() => Math.random() - 0.5).join('')
+  return [...requiredChars, ...extraChars].sort(() => Math.random() - 0.5).join('')
 }

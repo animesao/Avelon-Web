@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react"
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { notify } from "@/lib/notify"
 import { Footer } from "@/components/footer"
@@ -37,6 +37,8 @@ interface ClientContextType {
   onDeleteClick: (server: ServerData) => void
   onRenewServer: (serverId: string) => Promise<void>
   renewingServerId: string | null
+  onPowerAction: (serverId: string, signal: 'start' | 'stop' | 'restart') => Promise<void>
+  powerActionLoading: string | null
   pteroAccount: PteroAccount | null
   pteroLoading: boolean
   pteroPassword: string | null
@@ -106,6 +108,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null)
   
   const [renewingServerId, setRenewingServerId] = useState<string | null>(null)
+  const [powerActionLoading, setPowerActionLoading] = useState<string | null>(null)
   const [osImages, setOsImages] = useState<Array<{ vmManagerId: number; name: string }>>([])
   const [reinstallingVdsId, setReinstallingVdsId] = useState<number | null>(null)
   const [renewingVdsId, setRenewingVdsId] = useState<number | null>(null)
@@ -127,6 +130,33 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     }
   }, [user])
 
+  // Регулярное обновление статуса и ресурсов серверов каждую секунду
+  useEffect(() => {
+    if (!user) return
+
+    let isMounted = true
+    let timeoutId: any
+
+    const poll = async () => {
+      if (!isMounted) return
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        try {
+          await loadServers(true)
+        } catch {}
+      }
+      if (isMounted) {
+        timeoutId = setTimeout(poll, 1000)
+      }
+    }
+
+    timeoutId = setTimeout(poll, 1000)
+
+    return () => {
+      isMounted = false
+      if (timeoutId) clearTimeout(timeoutId)
+    }
+  }, [user])
+
   const checkAuth = async () => {
     try {
       const res = await fetch('/api/auth/me')
@@ -142,15 +172,22 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     setAuthLoading(false)
   }
 
-  const loadServers = async () => {
+  const loadServers = async (silent = false) => {
+    if (!silent) setLoadingServers(true)
     try {
-      const res = await fetch('/api/servers')
+      const res = await fetch(`/api/servers?_t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
+      })
       if (res.ok) {
         const data = await res.json()
         setServers(Array.isArray(data) ? data : [])
       }
     } catch {}
-    setLoadingServers(false)
+    if (!silent) setLoadingServers(false)
   }
 
   const loadVdsServers = async () => {
@@ -349,6 +386,50 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       notify.error('Ошибка сети')
     }
     setRenewingServerId(null)
+  }
+
+  const handlePowerAction = async (serverId: string, signal: 'start' | 'stop' | 'restart') => {
+    if (powerActionLoading) return
+    setPowerActionLoading(`${serverId}-${signal}`)
+    try {
+      const res = await fetch(`/api/servers/${serverId}/power`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ signal }),
+      })
+      const data = await res.json()
+      
+      if (res.ok) {
+        const labels: Record<string, string> = {
+          start: 'Сервер запускается',
+          stop: 'Сервер остановлен',
+          restart: 'Сервер перезагружается',
+        }
+        notify.success(labels[signal] || 'Действие выполнено')
+        
+        // Оптимистичное обновление статуса
+        setServers(prev => prev.map(s => {
+          if (s.id === serverId) {
+            return {
+              ...s,
+              status: signal === 'start' ? 'ACTIVE' : signal === 'restart' ? 'RESTARTING' : 'OFF',
+            }
+          }
+          return s
+        }))
+
+        // Синхронизация статуса через короткий интервал
+        setTimeout(() => {
+          loadServers()
+        }, 2500)
+      } else {
+        notify.error(data.error || 'Ошибка управления питанием')
+      }
+    } catch {
+      notify.error('Ошибка сети')
+    } finally {
+      setPowerActionLoading(null)
+    }
   }
 
   const createPteroAccount = async () => {
@@ -553,6 +634,8 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     },
     onRenewServer: handleRenewServer,
     renewingServerId,
+    onPowerAction: handlePowerAction,
+    powerActionLoading,
     pteroAccount,
     pteroLoading,
     pteroPassword,

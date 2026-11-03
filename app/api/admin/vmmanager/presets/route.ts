@@ -12,6 +12,10 @@ export async function GET(request: NextRequest) {
   const authError = requireAdminAuth(request)
   if (authError) return authError
 
+  if (!process.env.VMMANAGER6_EMAIL || !process.env.VMMANAGER6_PASSWORD) {
+    return NextResponse.json([])
+  }
+
   try {
     const vm = getVmManager()
     const presets = await vm.getPresets()

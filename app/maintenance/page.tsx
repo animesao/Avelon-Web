@@ -7,9 +7,9 @@ import { Logo } from "@/components/logo"
 import { Construction, ExternalLink, Sun, Moon, LayoutDashboard, Globe, Server } from "lucide-react"
 
 const links = [
-  { name: "Панель управления", url: "https://control.yourdomain.ru", icon: LayoutDashboard },
-  { name: "Главный сайт", url: "https://yourdomain.ru", icon: Globe },
-  { name: "VM Panel", url: "https://vm.yourdomain.ru", icon: Server },
+  { name: "Панель управления", url: "https://panel.ayeronode.pw", icon: LayoutDashboard },
+  { name: "Главный сайт", url: "https://dash.ayeronode.pw", icon: Globe },
+  { name: "VM Panel", url: "https://vm.ayeronode.pw", icon: Server },
 ]
 
 const colors = [
@@ -127,7 +127,7 @@ export default function MaintenancePage() {
 
         <div className="flex items-center justify-center gap-2 mb-4">
           <Logo className="size-8 text-foreground" />
-          <span className="font-heading text-2xl font-bold text-foreground">Avelon</span>
+          <span className="font-heading text-2xl font-bold text-foreground">AyeroNode</span>
         </div>
 
         <h1 className="text-2xl font-bold text-foreground mb-2">

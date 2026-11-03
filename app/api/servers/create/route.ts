@@ -85,8 +85,8 @@ export async function POST(request: NextRequest) {
     if (node.nodeType === 'CODING' && plan.category !== 'CODING') {
       return NextResponse.json({ error: 'На этой локации можно создавать только Coding серверы' }, { status: 400 })
     }
-    if (node.nodeType === 'MINECRAFT' && plan.category !== 'MINECRAFT') {
-      return NextResponse.json({ error: 'На этой локации можно создавать только Minecraft серверы' }, { status: 400 })
+    if (node.nodeType === 'MINECRAFT' && plan.category !== 'MINECRAFT' && !['MINECRAFT', 'CODING'].includes(node.nodeType)) {
+      return NextResponse.json({ error: 'На этой локации можно создавать только подходящие серверы' }, { status: 400 })
     }
 
     // Проверка что выбранное ядро разрешено для этого плана
@@ -451,7 +451,7 @@ export async function POST(request: NextRequest) {
       },
       pterodactyl: {
         password: pterodactylPassword,
-        panelUrl: process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://control.yourdomain.ru',
+        panelUrl: process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw',
         username: user.email
       }
     })

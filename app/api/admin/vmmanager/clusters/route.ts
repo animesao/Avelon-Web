@@ -20,6 +20,10 @@ export async function GET(request: NextRequest) {
 
     // Если в БД пусто, синхронизируем
     if (clusters.length === 0) {
+      if (!process.env.VMMANAGER6_EMAIL || !process.env.VMMANAGER6_PASSWORD) {
+        return NextResponse.json([])
+      }
+
       const vm = getVmManager()
       const vmClusters = await vm.getClusters()
       

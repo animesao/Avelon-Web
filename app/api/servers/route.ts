@@ -3,6 +3,10 @@ import { prisma } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth'
 import { getPterodactylServer, getPterodactylServerStatus, suspendServer } from '@/lib/pterodactyl'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+export const fetchCache = 'force-no-store'
+
 // Таймаут для запросов к Pterodactyl (3 секунды)
 const PTERODACTYL_TIMEOUT = 3000
 
@@ -68,61 +72,57 @@ export async function GET(request: NextRequest) {
             
             let newStatus = server.status
             
-            console.log(`[Server ${server.id}] DB status: ${server.status}, Pterodactyl state: ${statusData.state}, is_suspended: ${statusData.is_suspended}`)
-            
             if (server.status === 'DELETED' as any) {
               newStatus = 'DELETED' as any
-            } else if (server.status === 'SUSPENDED') {
-              newStatus = 'SUSPENDED'
-            } else if (server.status === 'INSTALLING' && statusData.state === 'running') {
-              newStatus = 'ACTIVE'
-            } else if (server.status === 'INSTALLING' && (statusData.state === 'starting' || statusData.state === 'stopping' || statusData.state === 'restarting')) {
-              newStatus = 'RESTARTING'
-            } else if (server.status === 'INSTALLING' && statusData.state === 'offline') {
-              const createdAt = new Date(server.createdAt)
-              const now = new Date()
-              const minutesAgo = (now.getTime() - createdAt.getTime()) / (1000 * 60)
-              
-              if (minutesAgo > 5) {
-                newStatus = 'OFF'
-              } else {
-                newStatus = 'INSTALLING'
-              }
-            } else if (server.status === 'INSTALLING') {
-              newStatus = 'INSTALLING'
-            } else if (statusData.is_suspended) {
+            } else if (server.status === 'SUSPENDED' || statusData.is_suspended) {
               newStatus = 'SUSPENDED'
             } else if (statusData.state === 'installing' || statusData.state === 'reinstalling') {
               newStatus = 'INSTALLING'
-            } else if (statusData.state === 'starting') {
-              newStatus = 'RESTARTING'
-            } else if (statusData.state === 'stopping') {
-              newStatus = 'RESTARTING'
-            } else if (statusData.state === 'restarting') {
-              newStatus = 'RESTARTING'
-            } else if (statusData.state === 'stopped') {
-              newStatus = 'OFF'
-            } else if (statusData.state === 'offline') {
-              newStatus = 'OFF'
             } else if (statusData.state === 'running') {
               newStatus = 'ACTIVE'
+            } else if (statusData.state === 'offline' || statusData.state === 'stopped') {
+              newStatus = 'OFF'
+            } else if (statusData.state === 'starting' || statusData.state === 'stopping' || statusData.state === 'restarting') {
+              newStatus = 'RESTARTING'
+            } else if (server.status === 'INSTALLING') {
+              // Если в панели Pterodactyl статус не installing (например null или offline), значит установка завершена
+              newStatus = 'OFF'
             } else {
               newStatus = 'ACTIVE'
             }
+
+            // Обновляем статус в БД если он изменился
+            if (newStatus !== server.status) {
+              await prisma.server.update({
+                where: { id: server.id },
+                data: { status: newStatus }
+              }).catch(() => {})
+            }
             
-            return { ...server, status: newStatus }
+            return { 
+              ...server, 
+              status: newStatus,
+              currentResources: statusData.resources || null,
+            }
           } catch (error: any) {
             // При таймауте или ошибке - возвращаем сервер с текущим статусом из БД
             if (error.message !== 'Timeout') {
               console.error(`[Server ${server.id}] Pterodactyl error:`, error.message)
             }
+            return { ...server, currentResources: null }
           }
         }
-        return server
+        return { ...server, currentResources: null }
       })
     )
 
-    return NextResponse.json(updatedServers)
+    return NextResponse.json(updatedServers, {
+      headers: {
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0',
+      },
+    })
   } catch (error) {
     return NextResponse.json({ error: 'Ошибка при загрузке серверов' }, { status: 500 })
   }

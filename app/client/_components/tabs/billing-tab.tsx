@@ -94,23 +94,62 @@ export function BillingTab({ user, servers }: BillingTabProps) {
               type="number"
               value={customAmount}
               onChange={(e) => { setCustomAmount(e.target.value); setSelectedAmount(null) }}
-              placeholder="Своя сумма (мин. 10₽)"
+              placeholder="Своя сумма (мин. 10 ₽)"
               className="flex-1 px-4 py-3 rounded-xl border border-border/50 bg-card/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/50 transition-all duration-200"
             />
             <button
               onClick={handlePayment}
               disabled={!selectedAmount && (!customAmount || parseInt(customAmount) < 10)}
-              className="flex items-center gap-2 px-5 py-3 rounded-xl bg-foreground text-background text-sm font-medium hover:bg-foreground/90 disabled:opacity-50 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-foreground text-background text-sm font-semibold hover:bg-foreground/90 disabled:opacity-50 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             >
-              <Zap className="size-4" />
+              <Zap className="size-4 fill-current" />
               Оплатить
             </button>
           </div>
 
-          <div className="flex items-center gap-3 mt-3">
-            <CreditCard className="size-5 text-muted-foreground" />
-            <Image src="/sbp.png" alt="СБП" width={20} height={20} className="rounded" />
-            <Bitcoin className="size-5 text-muted-foreground" />
+          {/* Поддерживаемые способы оплаты */}
+          <div className="mt-5 pt-4 border-t border-border/40">
+            <div className="flex items-center justify-between text-xs text-muted-foreground mb-2.5">
+              <span className="font-medium text-foreground/80">Способы оплаты</span>
+              <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Моментальное зачисление
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/20 border border-border/40 hover:border-border transition-colors">
+                <CreditCard className="size-4 text-sky-400 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground truncate">Карты</p>
+                  <p className="text-[10px] text-muted-foreground truncate">МИР, РФ</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/20 border border-border/40 hover:border-border transition-colors">
+                <div className="size-4 relative shrink-0">
+                  <Image src="/sbp-icon.svg" alt="СБП" fill className="object-contain" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground truncate">СБП</p>
+                  <p className="text-[10px] text-muted-foreground truncate">0% комиссия</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/20 border border-border/40 hover:border-border transition-colors">
+                <div className="size-4 relative shrink-0 rounded-full overflow-hidden">
+                  <Image src="/yoomoney.png" alt="ЮMoney" fill className="object-cover" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground truncate">ЮMoney</p>
+                  <p className="text-[10px] text-muted-foreground truncate">Кошелек</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/20 border border-border/40 hover:border-border transition-colors">
+                <Bitcoin className="size-4 text-amber-400 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground truncate">Крипта</p>
+                  <p className="text-[10px] text-muted-foreground truncate">USDT, TON</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 

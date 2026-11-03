@@ -71,6 +71,28 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const [isGeneratingName, setIsGeneratingName] = useState(false)
   const [isChangingCategory, setIsChangingCategory] = useState(false)
   const [step, setStep] = useState(1)
+  const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([
+    { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
+    { key: "VDS", name: "VDS", visible: true, order: 2 },
+    { key: "CODING", name: "Coding", visible: true, order: 3 },
+  ])
+
+  useEffect(() => {
+    fetch('/api/public/plans')
+      .then(r => r.json())
+      .then(d => {
+        if (d.categories && Array.isArray(d.categories)) {
+          const visible = d.categories.filter((c: any) => c.visible !== false).sort((a: any, b: any) => a.order - b.order)
+          if (visible.length > 0) {
+            setCategoriesConfig(visible)
+            if (!visible.some((c: any) => c.key === selectedCategory)) {
+              setSelectedCategory(visible[0].key)
+            }
+          }
+        }
+      })
+      .catch(() => {})
+  }, [])
   const [openOsDropdown, setOpenOsDropdown] = useState<string | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -151,7 +173,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
     if (selectedCategory === "CODING" && nodeType !== "CODING") return false
     if (selectedGamePlanData?.isFree) return node.isFree && node.hasAllocations !== false
     if (selectedGamePlanData && !selectedGamePlanData.isFree) return !node.isFree
-    return false
+    return true
   })
 
   const checkPromo = async () => {
@@ -226,29 +248,34 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
       {/* Step 1 */}
       <div className={`transition-all duration-300 ${step === 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          <div className="grid grid-cols-3 gap-4">
-            {[
-              { id: "MINECRAFT", icon: Server, label: "Minecraft", color: "from-emerald-500/20", image: "/client/crystalminecraft.png" },
-              { id: "VDS", icon: Cloud, label: "VDS", color: "from-gray-500/20", image: "/client/crystalvdscategory.png" },
-              { id: "CODING", icon: Code, label: "Coding", color: "from-purple-500/20", image: "/client/crystalcoding.png" },
-            ].map((cat) => (
-              <button key={cat.id} onClick={() => { 
-                setIsChangingCategory(true)
-                setTimeout(() => {
-                  setSelectedCategory(cat.id)
-                  setSelectedPlan(null)
-                  setSelectedNode(null)
-                  setIsChangingCategory(false)
-                }, 150)
-              }}
-                className={`relative rounded-xl border p-3 text-left overflow-hidden transition-colors duration-200 ${selectedCategory === cat.id ? "border-foreground/30 bg-gradient-to-br " + cat.color + " to-transparent" : "border-border/50 bg-card/30 hover:border-border"}`}>
-                {cat.image && <img src={cat.image} alt="" className={`absolute -right-6 -bottom-8 h-24 w-auto -rotate-12 drop-shadow-lg transition-all duration-300 ${selectedCategory === cat.id ? 'opacity-100 scale-110' : 'opacity-50 scale-100'}`} />}
-                <div className={`size-8 rounded-lg flex items-center justify-center mb-2 transition-all duration-300 ${selectedCategory === cat.id ? "bg-foreground/10" : "bg-muted/50"}`}>
-                  <cat.icon className={`size-4 transition-colors duration-300 ${selectedCategory === cat.id ? "text-foreground" : "text-muted-foreground"}`} />
-                </div>
-                <h3 className={`font-medium text-sm transition-colors duration-300 ${selectedCategory === cat.id ? "text-foreground" : "text-muted-foreground"}`}>{cat.label}</h3>
-              </button>
-            ))}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {categoriesConfig
+              .filter(cat => cat.visible)
+              .sort((a, b) => a.order - b.order)
+              .map((cat) => {
+                const IconComponent = cat.key === "MINECRAFT" ? Server : cat.key === "VDS" ? Cloud : cat.key === "CODING" ? Code : Zap
+                const imageSrc = cat.key === "MINECRAFT" ? "/client/crystalminecraft.png" : cat.key === "VDS" ? "/client/crystalvdscategory.png" : cat.key === "CODING" ? "/client/crystalcoding.png" : null
+                const colorGradient = cat.key === "MINECRAFT" ? "from-emerald-500/20" : cat.key === "VDS" ? "from-blue-500/20" : cat.key === "CODING" ? "from-purple-500/20" : "from-amber-500/20"
+
+                return (
+                  <button key={cat.key} onClick={() => { 
+                    setIsChangingCategory(true)
+                    setTimeout(() => {
+                      setSelectedCategory(cat.key)
+                      setSelectedPlan(null)
+                      setSelectedNode(null)
+                      setIsChangingCategory(false)
+                    }, 150)
+                  }}
+                    className={`relative rounded-xl border p-3 text-left overflow-hidden transition-all duration-200 ${selectedCategory === cat.key ? "border-foreground/30 bg-gradient-to-br " + colorGradient + " to-transparent ring-1 ring-foreground/20" : "border-border/50 bg-card/30 hover:border-border"}`}>
+                    {imageSrc && <img src={imageSrc} alt="" className={`absolute -right-6 -bottom-8 h-24 w-auto -rotate-12 drop-shadow-lg transition-all duration-300 ${selectedCategory === cat.key ? 'opacity-100 scale-110' : 'opacity-40 scale-100'}`} />}
+                    <div className={`size-8 rounded-lg flex items-center justify-center mb-2 transition-all duration-300 ${selectedCategory === cat.key ? "bg-foreground/10" : "bg-muted/50"}`}>
+                      <IconComponent className={`size-4 transition-colors duration-300 ${selectedCategory === cat.key ? "text-foreground" : "text-muted-foreground"}`} />
+                    </div>
+                    <h3 className={`font-medium text-sm transition-colors duration-300 ${selectedCategory === cat.key ? "text-foreground font-semibold" : "text-muted-foreground"}`}>{cat.name}</h3>
+                  </button>
+                )
+              })}
           </div>
 
           <div>
@@ -419,7 +446,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                       </div>
                     </div>
                     <h3 className="font-heading text-lg sm:text-xl font-semibold text-foreground mb-2">
-                      {selectedCategory === "MINECRAFT" ? "Minecraft тарифы временно недоступны" : "Coding тарифы временно недоступны"}
+                      Тарифы категории {categoriesConfig.find(c => c.key === selectedCategory)?.name || selectedCategory} временно недоступны
                     </h3>
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       Мы работаем над улучшением наших серверов. Скоро они станут доступны.
@@ -430,7 +457,6 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {plans.filter(p => p.category === selectedCategory).map((plan) => {
                     const isCoding = selectedCategory === "CODING"
-                    const accentColor = isCoding ? "purple" : "emerald"
                     return (
                     <button key={plan.id} onClick={() => { setSelectedPlan(plan.id); setSelectedNode(null); const eggs = plan.eggOptions?.length ? plan.eggOptions.map(opt => opt.egg).filter((e): e is { id: string; name: string } => !!e) : plan.egg ? [plan.egg] : []; setSelectedEggId(eggs[0]?.id ?? null) }}
                       className={`group relative text-left rounded-xl border p-4 overflow-hidden transition-colors duration-200 ${selectedPlan === plan.id ? "border-foreground/30 bg-foreground/5 ring-1 ring-foreground/20" : "border-border/50 bg-card/30 hover:border-border"}`}>

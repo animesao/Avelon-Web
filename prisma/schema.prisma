@@ -41,7 +41,7 @@ model Plan {
   name           String
   slug           String           @unique(map: "Plan_slug_key")
   description    String?          @db.Text
-  category       plan_category    @default(MINECRAFT)
+  category       String           @default("MINECRAFT")
   ram            Int
   cpu            Int
   disk           Int

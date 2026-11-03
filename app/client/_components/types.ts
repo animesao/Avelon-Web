@@ -39,6 +39,12 @@ export interface ServerData {
   startupPreset: string | null
   plan: { id: string; name: string; ram: number; cpu: number; disk: number; price: number; isFree?: boolean; category?: string }
   node: { id: string; name: string; locationName: string | null; countryCode: string | null; priceModifier?: number } | null
+  currentResources?: {
+    memory_bytes: number
+    cpu_absolute: number
+    disk_bytes: number
+    uptime: number
+  } | null
 }
 
 export interface Plan {

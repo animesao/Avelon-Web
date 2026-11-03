@@ -23,6 +23,8 @@ export default function ServersPage() {
       reinstallingVdsId={ctx.reinstallingVdsId}
       onRenewVds={ctx.onRenewVds}
       renewingVdsId={ctx.renewingVdsId}
+      onPowerAction={ctx.onPowerAction}
+      powerActionLoading={ctx.powerActionLoading}
     />
   )
 }

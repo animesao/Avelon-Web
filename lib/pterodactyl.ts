@@ -166,30 +166,32 @@ export async function getLocations(): Promise<PterodactylLocation[]> {
 }
 
 export async function getNests(): Promise<PterodactylNest[]> {
-  const response = await pterodactylFetch<PterodactylListResponse<PterodactylNest>>('/nests')
-  return response.data.map(item => item.attributes)
+  return []
 }
 
-export async function getEggs(nestId: number): Promise<PterodactylEgg[]> {
-  const response = await pterodactylFetch<PterodactylListResponse<PterodactylEgg>>(`/nests/${nestId}/eggs?include=variables`)
+export async function getEggs(nestId?: number): Promise<PterodactylEgg[]> {
+  const endpoint = nestId ? `/nests/${nestId}/eggs?include=variables` : '/eggs'
+  const response = await pterodactylFetch<PterodactylListResponse<PterodactylEgg>>(endpoint)
   return response.data.map(item => item.attributes)
 }
 
 export async function getAllEggs(): Promise<(PterodactylEgg & { nestName: string })[]> {
-  const nests = await getNests()
-  const allEggs: (PterodactylEgg & { nestName: string })[] = []
-  
-  for (const nest of nests) {
-    const eggs = await getEggs(nest.id)
-    allEggs.push(...eggs.map(egg => ({ ...egg, nestName: nest.name })))
-  }
-  
-  return allEggs
+  // Pterodactyl v2: яйца запрашиваются напрямую через /api/application/eggs
+  const eggsResponse = await pterodactylFetch<PterodactylListResponse<PterodactylEgg>>('/eggs')
+  return eggsResponse.data.map(item => ({
+    ...item.attributes,
+    nestName: 'Default'
+  }))
 }
 
 export async function getEgg(nestId: number, eggId: number): Promise<PterodactylEgg> {
-  const response = await pterodactylFetch<PterodactylResponse<PterodactylEgg>>(`/nests/${nestId}/eggs/${eggId}?include=variables`)
-  return response.attributes
+  try {
+    const response = await pterodactylFetch<PterodactylResponse<PterodactylEgg>>(`/nests/${nestId}/eggs/${eggId}?include=variables`)
+    return response.attributes
+  } catch {
+    const response = await pterodactylFetch<PterodactylResponse<PterodactylEgg>>(`/eggs/${eggId}`)
+    return response.attributes
+  }
 }
 
 export async function getPterodactylUsers(): Promise<PterodactylUser[]> {
@@ -270,7 +272,18 @@ export async function getPterodactylServer(serverId: number): Promise<Pterodacty
   return response.attributes
 }
 
-export async function getPterodactylServerStatus(uuid: string): Promise<{ state: string; is_suspended: boolean }> {
+export interface PterodactylResources {
+  memory_bytes: number
+  cpu_absolute: number
+  disk_bytes: number
+  uptime: number
+}
+
+export async function getPterodactylServerStatus(uuid: string): Promise<{
+  state: string
+  is_suspended: boolean
+  resources: PterodactylResources | null
+}> {
   const PTERODACTYL_URL = process.env.PTERODACTYL_URL
   const PTERODACTYL_CLIENT_KEY = process.env.PTERODACTYL_CLIENT_KEY
   
@@ -292,13 +305,11 @@ export async function getPterodactylServerStatus(uuid: string): Promise<{ state:
 
     clearTimeout(timeoutId)
 
-    console.log(`[Pterodactyl] Response status for ${uuid}: ${response.status}`)
-
     if (response.status === 409) {
-      console.log(`[Pterodactyl] Server ${uuid} is still installing (409)`)
       return {
         state: 'installing',
         is_suspended: false,
+        resources: null,
       }
     }
 
@@ -307,35 +318,70 @@ export async function getPterodactylServerStatus(uuid: string): Promise<{ state:
         return {
           state: 'offline',
           is_suspended: false,
+          resources: null,
         }
       }
       if (response.status === 504 || response.status === 502 || response.status === 503) {
-        console.log(`[Pterodactyl] Server ${uuid} timeout/unavailable (${response.status})`)
         return {
           state: 'unknown',
           is_suspended: false,
+          resources: null,
         }
       }
       throw new Error(`Failed to get server status: ${response.status}`)
     }
 
     const data = await response.json()
+    const res = data.attributes?.resources
     return {
       state: data.attributes?.current_state || null,
       is_suspended: data.attributes?.is_suspended || false,
+      resources: res ? {
+        memory_bytes: Number(res.memory_bytes) || 0,
+        cpu_absolute: Number(res.cpu_absolute) || 0,
+        disk_bytes: Number(res.disk_bytes) || 0,
+        uptime: Number(res.uptime) || 0,
+      } : null,
     }
   } catch (error: any) {
     clearTimeout(timeoutId)
     
     if (error.name === 'AbortError') {
-      console.log(`[Pterodactyl] Request timeout for ${uuid}`)
       return {
         state: 'unknown',
         is_suspended: false,
+        resources: null,
       }
     }
     
     throw error
+  }
+}
+
+export async function sendPterodactylPowerAction(
+  uuidOrIdentifier: string,
+  signal: 'start' | 'stop' | 'restart' | 'kill'
+): Promise<void> {
+  const PTERODACTYL_URL = process.env.PTERODACTYL_URL
+  const PTERODACTYL_CLIENT_KEY = process.env.PTERODACTYL_CLIENT_KEY
+
+  if (!PTERODACTYL_URL || !PTERODACTYL_CLIENT_KEY) {
+    throw new Error('Pterodactyl client credentials not configured')
+  }
+
+  const response = await fetch(`${PTERODACTYL_URL}/api/client/servers/${uuidOrIdentifier}/power`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${PTERODACTYL_CLIENT_KEY}`,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    body: JSON.stringify({ signal }),
+  })
+
+  if (!response.ok && response.status !== 204) {
+    const errorText = await response.text()
+    throw new Error(`Failed to send power action: ${response.status} - ${errorText}`)
   }
 }
 

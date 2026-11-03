@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
         if (status.url) {
           checkResult = await checkWebStatus(status.url)
         } else {
-          checkResult = await checkWebStatus(process.env.NEXT_PUBLIC_APP_URL || 'https://yourdomain.ru')
+          checkResult = await checkWebStatus(process.env.NEXT_PUBLIC_APP_URL || 'https://dash.ayeronode.pw')
         }
       } else if (status.type === 'GAME') {
         checkResult = await checkPterodactylStatus()

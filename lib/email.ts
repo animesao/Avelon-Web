@@ -78,7 +78,7 @@ function getEmailTemplate(content: string): string {
           <!-- Footer -->
           <tr>
             <td style="padding-top:24px;text-align:center;">
-              <span style="font-size:12px;color:#666;">© ${new Date().getFullYear()} Avelon</span>
+              <span style="font-size:12px;color:#666;">© ${new Date().getFullYear()} AyeroNode</span>
             </td>
           </tr>
         </table>
@@ -125,7 +125,7 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
     if (!smtp) return false
 
     const transporter = await createTransporter()
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dash.ayeronode.pw'
     const resetUrl = `${appUrl}/reset-password?token=${token}`
     
     const content = `
@@ -139,7 +139,7 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
     await transporter.sendMail({
       from: smtp.from,
       to: email,
-      subject: 'Сброс пароля — Avelon',
+      subject: 'Сброс пароля — AyeroNode',
       html: getEmailTemplate(content),
     })
 
@@ -165,7 +165,7 @@ export async function sendTestEmail(email: string): Promise<boolean> {
     await transporter.sendMail({
       from: smtp.from,
       to: email,
-      subject: 'Тест SMTP — Avelon',
+      subject: 'Тест SMTP — AyeroNode',
       html: getEmailTemplate(content),
     })
 
@@ -259,7 +259,7 @@ export async function sendVdsDeletedEmail(
     await transporter.sendMail({
       from: smtp.from,
       to: email,
-      subject: `VDS ${data.serverName} удалён — Avelon`,
+      subject: `VDS ${data.serverName} удалён — AyeroNode`,
       html: getEmailTemplate(content),
     })
 
@@ -359,7 +359,7 @@ export async function sendVdsCreatedEmail(
     await transporter.sendMail({
       from: smtp.from,
       to: email,
-      subject: `VDS ${data.serverName} создан — Avelon`,
+      subject: `VDS ${data.serverName} создан — AyeroNode`,
       html: getEmailTemplate(content),
     })
 
@@ -428,7 +428,7 @@ export async function sendVdsReinstalledEmail(
     await transporter.sendMail({
       from: smtp.from,
       to: email,
-      subject: `ОС переустановлена на ${data.serverName} — Avelon`,
+      subject: `ОС переустановлена на ${data.serverName} — AyeroNode`,
       html: getEmailTemplate(content),
     })
 
@@ -493,7 +493,7 @@ export async function sendVdsPasswordChangedEmail(
     await transporter.sendMail({
       from: smtp.from,
       to: email,
-      subject: `Пароль изменён на ${data.serverName} — Avelon`,
+      subject: `Пароль изменён на ${data.serverName} — AyeroNode`,
       html: getEmailTemplate(content),
     })
 
@@ -559,7 +559,7 @@ export async function sendVmManagerAccountEmail(
     await transporter.sendMail({
       from: smtp.from,
       to: email,
-      subject: 'Доступ к VMManager — Avelon',
+      subject: 'Доступ к VMManager — AyeroNode',
       html: getEmailTemplate(content),
     })
 
@@ -630,13 +630,13 @@ export async function sendServicePaymentConfirmationEmail(
       
       <p style="margin:0 0 16px;font-size:14px;color:#ccc;text-align:center;">Сервис будет готов в ближайшее время. Вы получите уведомление, когда он будет активирован.</p>
       
-      <p style="margin:0;font-size:13px;color:#666;text-align:center;">С уважением, Команда Avelon</p>
+      <p style="margin:0;font-size:13px;color:#666;text-align:center;">С уважением, Команда AyeroNode</p>
     `
 
     await transporter.sendMail({
       from: smtp.from,
       to: email,
-      subject: `Оплата ${data.serviceName} подтверждена — Avelon`,
+      subject: `Оплата ${data.serviceName} подтверждена — AyeroNode`,
       html: getEmailTemplate(content),
     })
 

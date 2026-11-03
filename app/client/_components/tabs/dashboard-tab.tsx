@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Server, Plus, Wallet, ExternalLink, ChevronRight, Gauge, Layers, Cpu, HardDrive, Zap, CreditCard, Banknote, KeyRound, Loader2, Monitor, Globe, Box } from "lucide-react"
+import { Server, Plus, Wallet, ExternalLink, ChevronRight, Gauge, Layers, Cpu, HardDrive, Zap, CreditCard, Banknote, KeyRound, Loader2, Monitor, Globe, Box, X } from "lucide-react"
 import { User, ServerData, VdsServer } from "../types"
 import { useState, useEffect } from "react"
 import { notify } from "@/lib/notify"
@@ -25,9 +25,22 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
     domains: OtherService[]
     storageBoxes: OtherService[]
   }>({ dedicated: [], domains: [], storageBoxes: [] })
+  const [activeBanner, setActiveBanner] = useState<any | null>(null)
   
   useEffect(() => {
     loadOtherServices()
+    fetch('/api/notifications')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          try {
+            const dismissed = JSON.parse(localStorage.getItem('ayeronode_dismissed_banners') || '[]')
+            const first = data.find((n: any) => !dismissed.includes(n.id))
+            if (first) setActiveBanner(first)
+          } catch {}
+        }
+      })
+      .catch(() => {})
   }, [])
   
   const loadOtherServices = async () => {
@@ -102,6 +115,45 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
 
   return (
     <div className="max-w-5xl mx-auto pb-8">
+      {/* Активный баннер системного уведомления */}
+      {activeBanner && (
+        <div className="mb-4 p-3.5 rounded-2xl border border-border/70 bg-card/60 backdrop-blur-xl flex items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-300 shadow-md">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex size-2 rounded-full bg-primary shrink-0 animate-pulse" />
+            <div className="min-w-0 text-xs">
+              <span className="font-heading font-semibold text-foreground mr-2">{activeBanner.title}:</span>
+              <span className="text-muted-foreground">{activeBanner.message}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0 text-xs">
+            {activeBanner.linkUrl && (
+              <Link
+                href={activeBanner.linkUrl}
+                className="font-medium text-primary hover:underline flex items-center gap-1"
+              >
+                <span>{activeBanner.linkText || "Подробнее"}</span>
+                <ExternalLink className="size-3" />
+              </Link>
+            )}
+            {activeBanner.dismissible && (
+              <button
+                onClick={() => {
+                  try {
+                    const dismissed = JSON.parse(localStorage.getItem('ayeronode_dismissed_banners') || '[]')
+                    localStorage.setItem('ayeronode_dismissed_banners', JSON.stringify([...dismissed, activeBanner.id]))
+                  } catch {}
+                  setActiveBanner(null)
+                }}
+                className="size-6 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                title="Скрыть"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Hero with Background Image */}
       <div className="relative rounded-2xl overflow-hidden mb-6 border border-border/50 bg-card/30 animate-in fade-in slide-in-from-bottom-4 duration-300">
         <div 
@@ -194,7 +246,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                     </div>
                     {server.pterodactylIdentifier && (
                       <a 
-                        href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://control.yourdomain.ru'}/server/${server.pterodactylIdentifier}`}
+                        href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}/server/${server.pterodactylIdentifier}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="opacity-0 group-hover:opacity-100 size-8 rounded-lg bg-foreground/10 flex items-center justify-center hover:bg-foreground/20 transition-all"

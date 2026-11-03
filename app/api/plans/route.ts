@@ -3,12 +3,11 @@ import { prisma } from '@/lib/db'
 
 export async function GET() {
   try {
-    // Получаем только игровые планы (MINECRAFT и CODING)
-    // VDS планы получаются через /api/vds/plans
+    // Получаем все активные планы, кроме VDS (VDS планы получаются через /api/vds/plans)
     const plans = await prisma.plan.findMany({
       where: { 
         isActive: true,
-        category: { in: ['MINECRAFT', 'CODING'] }
+        category: { not: 'VDS' }
       },
       include: {
         egg: { select: { id: true, name: true, nestName: true, isActive: true } },

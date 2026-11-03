@@ -4,7 +4,7 @@ import { createInvoice } from "@/lib/crystalpay"
 import jwt from "jsonwebtoken"
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key"
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://yourdomain.ru"
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://dash.ayeronode.pw"
 
 export async function POST(request: NextRequest) {
   try {
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       amount,
       amountCurrency: "RUB",
       orderId,
-      description: "Пополнение баланса Avelon",
+      description: "Пополнение баланса AyeroNode",
       callbackUrl: `${APP_URL}/api/crystalpay/webhook`,
       redirectUrl: `${APP_URL}/payments/success?provider=crystalpay`,
       payerDetails: user.email,

@@ -1,4 +1,4 @@
-# Avelon Web
+# AyeroNode Web
 
 [English](#english) | [Русский](#russian)
 
@@ -8,7 +8,7 @@
 
 ### About
 
-**Avelon Web** is a billing system and website that was used on the Avelon project for game server hosting. Built with modern web technologies, it provides a comprehensive solution for server management, payments, and user administration.
+**AyeroNode Web** is a billing system and website that was used on the AyeroNode project for game server hosting. Built with modern web technologies, it provides a comprehensive solution for server management, payments, and user administration.
 
 ### Tech Stack
 
@@ -48,7 +48,7 @@ During development, we utilized AI assistance from **Codex** to help with certai
 
 ### О проекте
 
-**Avelon Web** — биллинг-система и веб-сайт, который использовался на провекте Avelon для хостинга игровых серверов. Построен на современных веб-технологиях и предоставляет комплексное решение для упраления серверами, платежами и администрирования пользователей.
+**AyeroNode Web** — биллинг-система и веб-сайт, который использовался на провекте AyeroNode для хостинга игровых серверов. Построен на современных веб-технологиях и предоставляет комплексное решение для упраления серверами, платежами и администрирования пользователей.
 
 ### Технологический стек
 

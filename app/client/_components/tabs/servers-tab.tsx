@@ -1,9 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { Server, Plus, Loader2, ExternalLink, ChevronDown, Trash2, Clock, Calendar, RefreshCw, Cloud, Monitor, Globe, Copy, Dices, Eye, EyeOff, Check, MemoryStick, Cpu, HardDrive, Wallet, Activity, Code, Key, Terminal } from "lucide-react"
+import { Server, Plus, Loader2, ExternalLink, ChevronDown, Trash2, Clock, Calendar, RefreshCw, Cloud, Monitor, Globe, Copy, Dices, Eye, EyeOff, Check, MemoryStick, Cpu, HardDrive, Wallet, Activity, Code, Key, Terminal, Play, Square, RotateCw, Zap } from "lucide-react"
 import { User, ServerData, VdsServer, locationFlags } from "../types"
-import { formatBytes, calculateRefund, formatTimeRemaining } from "../utils"
+import { formatBytes, formatUsedBytes, calculateRefund, formatTimeRemaining } from "../utils"
 import { useState, useCallback, useRef, useEffect } from "react"
 import { toast } from "sonner"
 import { OtherServicesSection } from "./other-services-section-new"
@@ -56,6 +56,8 @@ interface ServersTabProps {
   reinstallingVdsId?: number | null
   onRenewVds?: (hostId: number) => Promise<void>
   renewingVdsId?: number | null
+  onPowerAction?: (serverId: string, signal: 'start' | 'stop' | 'restart') => Promise<void>
+  powerActionLoading?: string | null
 }
 
 export function ServersTab({
@@ -74,6 +76,8 @@ export function ServersTab({
   reinstallingVdsId,
   onRenewVds,
   renewingVdsId,
+  onPowerAction,
+  powerActionLoading,
 }: ServersTabProps) {
   const [expandedVdsId, setExpandedVdsId] = useState<string | null>(null)
   const [openingPanelId, setOpeningPanelId] = useState<number | null>(null)
@@ -81,7 +85,18 @@ export function ServersTab({
   const totalServers = servers.length + vdsServers.length + otherServicesCount
   const isLoading = loadingServers || loadingVds
 
-  // Startup command modal state
+  const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string }>>([])
+
+  useEffect(() => {
+    fetch('/api/public/plans')
+      .then(r => r.json())
+      .then(d => {
+        if (d.categories && Array.isArray(d.categories)) {
+          setCategoriesConfig(d.categories)
+        }
+      })
+      .catch(() => {})
+  }, [])
   const [startupModalServer, setStartupModalServer] = useState<ServerData | null>(null)
 
   // Password change modal state (moved to parent level)
@@ -312,60 +327,48 @@ export function ServersTab({
             onServicesLoaded={(count) => setOtherServicesCount(count)}
           />
 
-          {/* Minecraft серверы */}
-          {servers.filter(s => s.plan.category !== 'CODING').length > 0 && (
-            <div className="space-y-4">
-              {(vdsServers.length > 0 || servers.filter(s => s.plan.category === 'CODING').length > 0) && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Server className="size-4" />
-                  <span>Игровые серверы ({servers.filter(s => s.plan.category !== 'CODING').length})</span>
-                </div>
-              )}
-              {servers.filter(s => s.plan.category !== 'CODING').map((server) => {
-                const isExpanded = expandedServerId === server.id
-                return (
-                  <ServerCard
-                    key={server.id}
-                    server={server}
-                    user={user}
-                    isExpanded={isExpanded}
-                    onToggle={() => setExpandedServerId(isExpanded ? null : server.id)}
-                    onDeleteClick={() => onDeleteClick(server)}
-                    onRenewServer={onRenewServer}
-                    isRenewing={renewingServerId === server.id}
-                    onStartupClick={() => setStartupModalServer(server)}
-                  />
-                )
-              })}
-            </div>
-          )}
+          {/* Группировка серверов по категориям */}
+          {(() => {
+            // Получаем уникальные категории из существующих серверов
+            const presentCategories = Array.from(new Set(servers.map(s => s.plan?.category || 'MINECRAFT')))
+            
+            return presentCategories.map((catKey) => {
+              const catServers = servers.filter(s => (s.plan?.category || 'MINECRAFT') === catKey)
+              if (catServers.length === 0) return null
+              
+              const catInfo = categoriesConfig.find(c => c.key === catKey)
+              const catName = catInfo?.name || (catKey === 'MINECRAFT' ? 'Игровые серверы' : catKey === 'CODING' ? 'Coding серверы' : catKey)
+              const isCoding = catKey === 'CODING'
 
-          {/* Coding серверы */}
-          {servers.filter(s => s.plan.category === 'CODING').length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Code className="size-4" />
-                <span>Coding серверы ({servers.filter(s => s.plan.category === 'CODING').length})</span>
-              </div>
-              {servers.filter(s => s.plan.category === 'CODING').map((server) => {
-                const isExpanded = expandedServerId === server.id
-                return (
-                  <ServerCard
-                    key={server.id}
-                    server={server}
-                    user={user}
-                    isExpanded={isExpanded}
-                    onToggle={() => setExpandedServerId(isExpanded ? null : server.id)}
-                    onDeleteClick={() => onDeleteClick(server)}
-                    onRenewServer={onRenewServer}
-                    isRenewing={renewingServerId === server.id}
-                    isCoding={true}
-                    onStartupClick={() => setStartupModalServer(server)}
-                  />
-                )
-              })}
-            </div>
-          )}
+              return (
+                <div key={catKey} className="space-y-4">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    {catKey === 'MINECRAFT' ? <Server className="size-4" /> : catKey === 'CODING' ? <Code className="size-4" /> : <Zap className="size-4" />}
+                    <span>{catName} ({catServers.length})</span>
+                  </div>
+                  {catServers.map((server) => {
+                    const isExpanded = expandedServerId === server.id
+                    return (
+                      <ServerCard
+                        key={server.id}
+                        server={server}
+                        user={user}
+                        isExpanded={isExpanded}
+                        onToggle={() => setExpandedServerId(isExpanded ? null : server.id)}
+                        onDeleteClick={() => onDeleteClick(server)}
+                        onRenewServer={onRenewServer}
+                        isRenewing={renewingServerId === server.id}
+                        isCoding={isCoding}
+                        onStartupClick={() => setStartupModalServer(server)}
+                        onPowerAction={onPowerAction}
+                        powerActionLoading={powerActionLoading}
+                      />
+                    )
+                  })}
+                </div>
+              )
+            })
+          })()}
         </div>
       )}
       </div>
@@ -996,9 +999,33 @@ interface ServerCardProps {
   isRenewing?: boolean
   isCoding?: boolean
   onStartupClick?: () => void
+  onPowerAction?: (serverId: string, signal: 'start' | 'stop' | 'restart') => Promise<void>
+  powerActionLoading?: string | null
 }
 
-function ServerCard({ server, user, isExpanded, onToggle, onDeleteClick, onRenewServer, isRenewing, isCoding = false, onStartupClick }: ServerCardProps) {
+function ServerCard({
+  server,
+  user,
+  isExpanded,
+  onToggle,
+  onDeleteClick,
+  onRenewServer,
+  isRenewing,
+  isCoding = false,
+  onStartupClick,
+  onPowerAction,
+  powerActionLoading,
+}: ServerCardProps) {
+  const isOff = server.status === 'OFF' || server.status === 'STOPPED'
+  const isInstalling = server.status === 'INSTALLING'
+  const isSuspended = server.status === 'SUSPENDED'
+  const isDeleted = server.status === 'DELETED'
+
+  const res = server.currentResources
+  const usedRam = res ? formatUsedBytes(res.memory_bytes) : (isOff ? '0 МБ' : null)
+  const usedCpu = res ? `${res.cpu_absolute.toFixed(2)}%` : (isOff ? '0%' : null)
+  const usedDisk = res ? formatUsedBytes(res.disk_bytes) : null
+
   const statusConfig = {
     ACTIVE: { color: 'emerald', label: 'Онлайн' },
     INSTALLING: { color: 'amber', label: 'Установка' },
@@ -1044,7 +1071,7 @@ function ServerCard({ server, user, isExpanded, onToggle, onDeleteClick, onRenew
         <div className="flex items-center gap-2 shrink-0">
           {server.pterodactylIdentifier ? (
             <a 
-              href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://control.yourdomain.ru'}/server/${server.pterodactylIdentifier}`}
+              href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}/server/${server.pterodactylIdentifier}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
@@ -1071,19 +1098,57 @@ function ServerCard({ server, user, isExpanded, onToggle, onDeleteClick, onRenew
       }`}>
         <div className="p-5 grid gap-4 sm:grid-cols-4">
           <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Ресурсы</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+              <span>Ресурсы</span>
+              {server.status === 'ACTIVE' && (
+                <span className="inline-flex items-center gap-1 text-[10px] lowercase font-normal text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">
+                  <span className="size-1 rounded-full bg-emerald-400 animate-pulse" />
+                  live
+                </span>
+              )}
+            </p>
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground flex items-center gap-1.5"><MemoryStick className="size-3.5" />RAM</span>
-                <span className="text-foreground font-medium">{formatBytes(server.plan.ram)}</span>
+                <span className="text-foreground font-medium">
+                  {usedRam && (
+                    <>
+                      <span className={isOff ? "text-muted-foreground font-normal" : "text-emerald-400 font-semibold"}>
+                        {usedRam}
+                      </span>
+                      <span className="text-muted-foreground/60 mx-1">/</span>
+                    </>
+                  )}
+                  {formatBytes(server.plan.ram)}
+                </span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground flex items-center gap-1.5"><Cpu className="size-3.5" />CPU</span>
-                <span className="text-foreground font-medium">{server.plan.cpu}%</span>
+                <span className="text-foreground font-medium">
+                  {usedCpu && (
+                    <>
+                      <span className={isOff ? "text-muted-foreground font-normal" : "text-emerald-400 font-semibold"}>
+                        {usedCpu}
+                      </span>
+                      <span className="text-muted-foreground/60 mx-1">/</span>
+                    </>
+                  )}
+                  {server.plan.cpu}%
+                </span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground flex items-center gap-1.5"><HardDrive className="size-3.5" />Диск</span>
-                <span className="text-foreground font-medium">{formatBytes(server.plan.disk)}</span>
+                <span className="text-foreground font-medium">
+                  {usedDisk && (
+                    <>
+                      <span className={isOff ? "text-muted-foreground font-normal" : "text-emerald-400 font-semibold"}>
+                        {usedDisk}
+                      </span>
+                      <span className="text-muted-foreground/60 mx-1">/</span>
+                    </>
+                  )}
+                  {formatBytes(server.plan.disk)}
+                </span>
               </div>
             </div>
           </div>
@@ -1160,7 +1225,7 @@ function ServerCard({ server, user, isExpanded, onToggle, onDeleteClick, onRenew
             <div className="space-y-2">
               {server.pterodactylIdentifier && (
                 <a 
-                  href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://control.yourdomain.ru'}/server/${server.pterodactylIdentifier}`}
+                  href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}/server/${server.pterodactylIdentifier}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full flex items-center justify-center gap-2 rounded-lg bg-foreground py-2 text-sm font-medium text-background hover:bg-foreground/90 transition-colors duration-200"
@@ -1168,6 +1233,58 @@ function ServerCard({ server, user, isExpanded, onToggle, onDeleteClick, onRenew
                   <ExternalLink className="size-4" />
                   Открыть панель
                 </a>
+              )}
+              
+              {/* Управление питанием */}
+              {onPowerAction && (server.pterodactylIdentifier || server.pterodactylId) && !isSuspended && !isDeleted && (
+                <>
+                  {isInstalling ? (
+                    <div className="w-full flex items-center justify-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 py-2 text-sm font-medium text-amber-500">
+                      <Loader2 className="size-4 animate-spin" />
+                      Установка сервера...
+                    </div>
+                  ) : isOff ? (
+                    <button
+                      onClick={() => onPowerAction(server.id, 'start')}
+                      disabled={Boolean(powerActionLoading)}
+                      className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 py-2 text-sm font-medium text-emerald-500 hover:bg-emerald-500/20 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {powerActionLoading === `${server.id}-start` ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Play className="size-4 fill-current" />
+                      )}
+                      Запустить
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => onPowerAction(server.id, 'restart')}
+                        disabled={Boolean(powerActionLoading) || server.status === 'RESTARTING'}
+                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 py-2 text-sm font-medium text-amber-500 hover:bg-amber-500/20 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {powerActionLoading === `${server.id}-restart` ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <RotateCw className="size-4" />
+                        )}
+                        Перезагрузить
+                      </button>
+                      <button
+                        onClick={() => onPowerAction(server.id, 'stop')}
+                        disabled={Boolean(powerActionLoading) || server.status === 'RESTARTING'}
+                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-red-500/10 border border-red-500/20 py-2 text-sm font-medium text-red-500 hover:bg-red-500/20 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {powerActionLoading === `${server.id}-stop` ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <Square className="size-4 fill-current" />
+                        )}
+                        Остановить
+                      </button>
+                    </>
+                  )}
+                </>
               )}
               
               {!isCoding && onStartupClick && (

@@ -37,7 +37,7 @@ export function Footer() {
                 <Server className="size-4 sm:size-5 text-primary" />
               </div>
               <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                Avelon<span className="text-primary">.my</span>
+                AyeroNode<span className="text-primary">.my</span>
               </span>
             </Link>
             <p className="mt-2 sm:mt-3 text-xs sm:text-sm leading-relaxed text-muted-foreground">
@@ -102,7 +102,7 @@ export function Footer() {
             <h4 className="mb-3 sm:mb-4 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">Связаться</h4>
             <div className="space-y-2 sm:space-y-3">
               <a 
-                href="mailto:support@yourdomain.ru" 
+                href="mailto:support@ayeronode.pw" 
                 className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border/50 bg-card/50 p-2 sm:p-3 transition-all duration-200 hover:border-primary/30 hover:scale-[1.02]"
               >
                 <div className="flex size-7 sm:size-8 items-center justify-center rounded-md sm:rounded-lg bg-primary/10">
@@ -110,11 +110,11 @@ export function Footer() {
                 </div>
                 <div>
                   <p className="text-[10px] sm:text-xs text-muted-foreground">Email</p>
-                  <p className="text-xs sm:text-sm text-foreground">support@yourdomain.ru</p>
+                  <p className="text-xs sm:text-sm text-foreground">support@ayeronode.pw</p>
                 </div>
               </a>
               <a 
-                href="mailto:abuse@yourdomain.ru" 
+                href="mailto:abuse@ayeronode.pw" 
                 className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border/50 bg-card/50 p-2 sm:p-3 transition-all duration-200 hover:border-primary/30 hover:scale-[1.02]"
               >
                 <div className="flex size-7 sm:size-8 items-center justify-center rounded-md sm:rounded-lg bg-red-500/10">
@@ -122,11 +122,11 @@ export function Footer() {
                 </div>
                 <div>
                   <p className="text-[10px] sm:text-xs text-muted-foreground">Abuse</p>
-                  <p className="text-xs sm:text-sm text-foreground">abuse@yourdomain.ru</p>
+                  <p className="text-xs sm:text-sm text-foreground">abuse@ayeronode.pw</p>
                 </div>
               </a>
               <a 
-                href="https://dsc.gg/avelonmy" 
+                href="https://dsc.gg/ayeronode" 
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border/50 bg-card/50 p-2 sm:p-3 transition-all duration-200 hover:border-primary/30 hover:scale-[1.02]"
@@ -145,7 +145,7 @@ export function Footer() {
 
         <div className="mt-8 sm:mt-12 border-t border-border/30 pt-6 sm:pt-8">
           <div className="text-center text-[10px] sm:text-xs leading-relaxed text-muted-foreground">
-            <p>© 2025{currentYear > 2025 ? `-${currentYear}` : ''} yourdomain.ru. All Rights Reserved.</p>
+            <p>© 2025{currentYear > 2025 ? `-${currentYear}` : ''} ayeronode.pw. All Rights Reserved.</p>
             <p className="mt-1.5 sm:mt-2">НПД Фиалковский Никита Максимович. ИНН 636705565800</p>
             <p className="mt-2 sm:mt-3">
               Сайт разработан{" "}
