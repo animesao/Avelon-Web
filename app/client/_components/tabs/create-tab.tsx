@@ -934,22 +934,13 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                             setSelectedLanguage(info.langKey)
                           }
                         }}
-                        className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all ${
+                        className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-all ${
                           isSelected 
                             ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30 scale-[1.02]' 
                             : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
                         }`}
                       >
-                        <div className={`size-10 rounded-lg flex items-center justify-center shrink-0 ${isSelected ? 'bg-purple-500/20' : 'bg-muted/50'}`}>
-                          {info.icon ? (
-                            <img src={info.icon} alt={egg.name} className="size-6 object-contain" />
-                          ) : (
-                            <span className="text-xl">{info.badge}</span>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold truncate text-foreground">{egg.name}</p>
-                        </div>
+                        <span className="text-sm font-semibold truncate text-foreground">{egg.name}</span>
                         {isSelected && <Check className="size-4 text-purple-400 shrink-0" />}
                       </button>
                     )
@@ -1070,23 +1061,10 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                   {selectedCategory !== "VDS" && (
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Ядро</span>
-                      <span className="flex items-center gap-1.5 font-medium text-foreground">
+                      <span className="font-medium text-foreground">
                         {(() => {
                           const egg = availableEggsForPlan.find(e => e.id === selectedEggId) || selectedGamePlanData?.egg
-                          if (egg) {
-                            const eggInfo = getEggDisplayInfo(egg.name)
-                            return (
-                              <>
-                                {eggInfo.icon ? (
-                                  <img src={eggInfo.icon} alt="" className="size-3.5 object-contain" />
-                                ) : (
-                                  <span>{eggInfo.badge}</span>
-                                )}
-                                <span>{egg.name}</span>
-                              </>
-                            )
-                          }
-                          return selectedLanguage ? (LANGUAGE_INFO[selectedLanguage]?.name || selectedLanguage) : "По умолчанию"
+                          return egg ? egg.name : "—"
                         })()}
                       </span>
                     </div>
