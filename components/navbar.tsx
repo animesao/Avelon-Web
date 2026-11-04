@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationsDropdown } from "@/components/notifications-dropdown"
 import { AuthModal } from "@/components/auth-modal"
 import { Logo } from "@/components/logo"
-import { FileText, LogIn, HelpCircle, Wallet, Shield, ChevronDown, Server, Code, Cloud, LayoutDashboard } from "lucide-react"
+import { FileText, LogIn, HelpCircle, Wallet, Shield, ChevronDown, Server, Code, Cloud, LayoutDashboard, Activity } from "lucide-react"
 
 function DiscordIcon({ className }: { className?: string }) {
   return (
@@ -183,6 +183,14 @@ export function Navbar() {
             >
               <HelpCircle className="size-3.5 shrink-0" />
               <span>FAQ</span>
+            </Link>
+
+            <Link
+              href="/status"
+              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
+            >
+              <Activity className="size-3.5 shrink-0" />
+              <span>Статус</span>
             </Link>
           </div>
 

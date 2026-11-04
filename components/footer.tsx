@@ -54,20 +54,14 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <button
-                  onClick={() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })}
-                  className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block"
-                >
-                  Тарифы
-                </button>
+                <Link href="/status" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                  Статус систем
+                </Link>
               </li>
               <li>
-                <button
-                  onClick={() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" })}
-                  className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block"
-                >
+                <Link href="/faq" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
                   FAQ
-                </button>
+                </Link>
               </li>
               <li>
                 <Link href="/support" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
@@ -81,18 +75,23 @@ export function Footer() {
             <h4 className="mb-3 sm:mb-4 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">Правовое</h4>
             <ul className="space-y-2 sm:space-y-2.5">
               <li>
-                <Link href="/docs" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/terms" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
                   Соглашение
                 </Link>
               </li>
               <li>
-                <Link href="/docs" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/privacy" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
                   Конфиденциальность
                 </Link>
               </li>
               <li>
-                <Link href="/docs" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/refund" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
                   Возврат средств
+                </Link>
+              </li>
+              <li>
+                <Link href="/offer" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                  Оферта
                 </Link>
               </li>
             </ul>

@@ -630,9 +630,9 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                   </div>
                   <span className="text-xs text-muted-foreground leading-tight">
                     Принимаю{" "}
-                    <a href="/terms" className="text-primary hover:underline">условия</a>
+                    <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">условия</a>
                     {" "}и{" "}
-                    <a href="/privacy" className="text-primary hover:underline">политику</a>
+                    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">политику</a>
                   </span>
                 </label>
               </div>

@@ -1,6 +1,6 @@
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
-import { Mail, MessageCircle, Clock, FileText } from "lucide-react"
+import { Mail, MessageCircle, Clock, FileText, HelpCircle, Activity } from "lucide-react"
 import Link from "next/link"
 
 export default function SupportPage() {
@@ -81,34 +81,48 @@ export default function SupportPage() {
 
           <div className="mt-12">
             <h2 className="font-heading text-2xl font-bold text-foreground">Полезные ссылки</h2>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Link 
                 href="/docs"
-                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-primary/30"
+                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-primary/40 hover:bg-card/60"
               >
-                <FileText className="size-5 text-primary" />
-                <span className="text-sm text-foreground">Документация</span>
+                <FileText className="size-5 text-primary shrink-0" />
+                <span className="text-sm text-foreground font-medium">Документация</span>
+              </Link>
+              <Link 
+                href="/status"
+                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-emerald-500/40 hover:bg-card/60"
+              >
+                <Activity className="size-5 text-emerald-400 shrink-0" />
+                <span className="text-sm text-foreground font-medium">Статус сервисов</span>
+              </Link>
+              <Link 
+                href="/faq"
+                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-blue-500/40 hover:bg-card/60"
+              >
+                <HelpCircle className="size-5 text-blue-400 shrink-0" />
+                <span className="text-sm text-foreground font-medium">Частые вопросы (FAQ)</span>
               </Link>
               <Link 
                 href="/terms"
-                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-primary/30"
+                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-primary/40 hover:bg-card/60"
               >
-                <FileText className="size-5 text-primary" />
-                <span className="text-sm text-foreground">Пользовательское соглашение</span>
+                <FileText className="size-5 text-primary shrink-0" />
+                <span className="text-sm text-foreground font-medium">Пользовательское соглашение</span>
               </Link>
               <Link 
                 href="/privacy"
-                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-primary/30"
+                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-primary/40 hover:bg-card/60"
               >
-                <FileText className="size-5 text-primary" />
-                <span className="text-sm text-foreground">Политика конфиденциальности</span>
+                <FileText className="size-5 text-primary shrink-0" />
+                <span className="text-sm text-foreground font-medium">Политика конфиденциальности</span>
               </Link>
               <Link 
                 href="/refund"
-                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-primary/30"
+                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card/30 p-4 transition-all hover:border-primary/40 hover:bg-card/60"
               >
-                <FileText className="size-5 text-primary" />
-                <span className="text-sm text-foreground">Политика возврата</span>
+                <FileText className="size-5 text-primary shrink-0" />
+                <span className="text-sm text-foreground font-medium">Политика возврата</span>
               </Link>
             </div>
           </div>
