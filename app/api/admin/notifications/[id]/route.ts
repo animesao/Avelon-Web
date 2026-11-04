@@ -19,6 +19,7 @@ export async function PATCH(
         ...(body.title !== undefined && { title: body.title.trim() }),
         ...(body.message !== undefined && { message: body.message.trim() }),
         ...(body.type !== undefined && { type: body.type }),
+        ...(body.userId !== undefined && { userId: body.userId || null }),
         ...(body.showOnHome !== undefined && { showOnHome: Boolean(body.showOnHome) }),
         ...(body.showOnClient !== undefined && { showOnClient: Boolean(body.showOnClient) }),
         ...(body.showOnAdmin !== undefined && { showOnAdmin: Boolean(body.showOnAdmin) }),
@@ -29,6 +30,11 @@ export async function PATCH(
         ...(body.expiresAt !== undefined && {
           expiresAt: body.expiresAt ? new Date(body.expiresAt) : null,
         }),
+      },
+      include: {
+        user: {
+          select: { id: true, email: true, name: true },
+        },
       },
     })
 

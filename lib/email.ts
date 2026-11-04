@@ -67,7 +67,7 @@ function getEmailTemplate(content: string): string {
           <!-- Logo -->
           <tr>
             <td style="padding-bottom:32px;text-align:center;">
-              <span style="font-size:24px;font-weight:700;color:#fff;letter-spacing:2px;">AVELON</span>
+              <span style="font-size:24px;font-weight:700;color:#fff;letter-spacing:2px;">AyeroNode</span>
             </td>
           </tr>
           <!-- Content -->
@@ -645,6 +645,68 @@ export async function sendServicePaymentConfirmationEmail(
     return true
   } catch (error) {
     console.error('[Email] Ошибка отправки:', error)
+    return false
+  }
+}
+
+/**
+ * Отправка произвольного системного уведомления на Email
+ */
+export async function sendCustomNotificationEmail(
+  to: string,
+  title: string,
+  message: string,
+  linkText?: string,
+  linkUrl?: string
+): Promise<boolean> {
+  try {
+    const smtp = await getSmtpSettings()
+    if (!smtp) {
+      console.warn('[Email] SMTP не настроен для отправки уведомлений')
+      return false
+    }
+
+    const transporter = await createTransporter()
+    
+    // Форматируем переносы строк в абзацы или br
+    const formattedMessage = message
+      .split('\n')
+      .map(p => p.trim())
+      .filter(Boolean)
+      .map(p => `<p style="margin:0 0 14px;font-size:14px;color:#d1d5db;line-height:1.6;">${p}</p>`)
+      .join('')
+
+    const content = `
+      <h2 style="margin:0 0 18px;font-size:20px;font-weight:700;color:#ffffff;line-height:1.3;">${title}</h2>
+      
+      <div style="margin:0 0 24px;">
+        ${formattedMessage || `<p style="margin:0 0 14px;font-size:14px;color:#d1d5db;line-height:1.6;">${message}</p>`}
+      </div>
+      
+      ${linkUrl ? `
+        <div style="text-align:center;margin:32px 0 24px;">
+          <a href="${linkUrl}" style="background:#ffffff;color:#000000;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;display:inline-block;box-shadow:0 4px 12px rgba(255,255,255,0.15);">
+            ${linkText || 'Перейти на сайт'}
+          </a>
+        </div>
+      ` : ''}
+      
+      <div style="margin-top:28px;padding-top:16px;border-top:1px solid #27272a;text-align:center;">
+        <p style="margin:0;font-size:12px;color:#71717a;">Это автоматическое уведомление от хостинга AyeroNode.</p>
+      </div>
+    `
+
+    await transporter.sendMail({
+      from: smtp.from,
+      to,
+      subject: `${title} — AyeroNode`,
+      html: getEmailTemplate(content),
+    })
+
+    console.log(`[Email] Custom notification sent to ${to}`)
+    return true
+  } catch (error) {
+    console.error(`[Email] Failed to send notification to ${to}:`, error)
     return false
   }
 }

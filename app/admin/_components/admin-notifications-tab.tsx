@@ -21,10 +21,15 @@ import {
   Globe,
   Check,
   Power,
+  Users,
+  User,
+  Mail,
 } from "lucide-react"
 
 export interface AdminNotification {
   id: string
+  userId?: string | null
+  user?: { id: string; email: string; name: string | null } | null
   title: string
   message: string
   type: "INFO" | "WARNING" | "SUCCESS" | "ERROR" | "MAINTENANCE"
@@ -78,6 +83,7 @@ const typeConfig = {
 export function AdminNotificationsTab() {
   const [activeSubTab, setActiveSubTab] = useState<"site" | "integrations">("site")
   const [notifications, setNotifications] = useState<AdminNotification[]>([])
+  const [users, setUsers] = useState<Array<{ id: string; email: string; name: string | null }>>([])
   const [loading, setLoading] = useState(true)
 
   // External config state
@@ -100,6 +106,9 @@ export function AdminNotificationsTab() {
     title: "",
     message: "",
     type: "INFO" as "INFO" | "WARNING" | "SUCCESS" | "ERROR" | "MAINTENANCE",
+    targetType: "all" as "all" | "user",
+    userId: "",
+    sendEmail: false,
     showOnHome: true,
     showOnClient: true,
     showOnAdmin: false,
@@ -121,6 +130,9 @@ export function AdminNotificationsTab() {
       if (res.ok) {
         const data = await res.json()
         setNotifications(data.notifications || [])
+        if (data.users && Array.isArray(data.users)) {
+          setUsers(data.users)
+        }
         if (data.config) {
           setConfig(data.config)
         }
@@ -140,6 +152,9 @@ export function AdminNotificationsTab() {
       title: "",
       message: "",
       type: "INFO",
+      targetType: "all",
+      userId: "",
+      sendEmail: false,
       showOnHome: true,
       showOnClient: true,
       showOnAdmin: false,
@@ -158,6 +173,9 @@ export function AdminNotificationsTab() {
       title: item.title,
       message: item.message,
       type: item.type,
+      targetType: item.userId ? "user" : "all",
+      userId: item.userId || "",
+      sendEmail: false,
       showOnHome: item.showOnHome,
       showOnClient: item.showOnClient,
       showOnAdmin: item.showOnAdmin,
@@ -177,10 +195,16 @@ export function AdminNotificationsTab() {
       return
     }
 
+    if (form.targetType === "user" && !form.userId) {
+      notify.error("Выберите получателя уведомления")
+      return
+    }
+
     setSavingItem(true)
     try {
       const payload = {
         ...form,
+        userId: form.targetType === "user" ? form.userId : null,
         expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
       }
 
@@ -197,7 +221,15 @@ export function AdminNotificationsTab() {
 
       const data = await res.json()
       if (res.ok && data.success) {
-        notify.success(editingItem ? "Уведомление обновлено" : "Уведомление создано!")
+        if (data.emailSent) {
+          notify.success(
+            form.targetType === "user"
+              ? "Уведомление создано и отправлено пользователю на Email!"
+              : "Уведомление создано и запущена рассылка на Email всем пользователям!"
+          )
+        } else {
+          notify.success(editingItem ? "Уведомление обновлено" : "Уведомление создано!")
+        }
         setShowModal(false)
         loadData()
       } else {
@@ -474,6 +506,18 @@ export function AdminNotificationsTab() {
                             >
                               {conf.label}
                             </span>
+                            {/* Адресат: Всем или конкретному пользователю */}
+                            {item.user ? (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium inline-flex items-center gap-1" title="Персональное уведомление">
+                                <User className="size-2.5" />
+                                {item.user.email}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 font-medium inline-flex items-center gap-1" title="Для всех пользователей">
+                                <Users className="size-2.5" />
+                                Всем
+                              </span>
+                            )}
                             {item.isActive ? (
                               <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
                                 Активно
@@ -743,6 +787,78 @@ export function AdminNotificationsTab() {
                   <option value="MAINTENANCE">🔧 Технические работы (Фиолетовый)</option>
                   <option value="ERROR">❌ Ошибка / Критично (Красный)</option>
                 </select>
+              </div>
+
+              {/* Кому отправить (Всем или отдельному пользователю) */}
+              <div className="space-y-2 p-3 rounded-xl border border-border/50 bg-accent/20">
+                <label className="text-xs font-semibold text-foreground block">Кому отправить *</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, targetType: "all", userId: "" })}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                      form.targetType === "all"
+                        ? "bg-foreground text-background border-foreground font-semibold shadow-sm"
+                        : "bg-card/40 border-border/50 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Users className="size-3.5" />
+                    <span>Всем пользователям</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, targetType: "user" })}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                      form.targetType === "user"
+                        ? "bg-foreground text-background border-foreground font-semibold shadow-sm"
+                        : "bg-card/40 border-border/50 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <User className="size-3.5" />
+                    <span>Одному пользователю</span>
+                  </button>
+                </div>
+
+                {form.targetType === "user" && (
+                  <div className="pt-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <label className="text-[11px] text-muted-foreground block mb-1">Выберите пользователя:</label>
+                    <select
+                      value={form.userId}
+                      onChange={(e) => setForm({ ...form, userId: e.target.value })}
+                      required={form.targetType === "user"}
+                      className="w-full px-3 py-2 rounded-lg border border-border/50 bg-card text-xs text-foreground focus:outline-none focus:border-foreground/30 transition-all font-mono"
+                    >
+                      <option value="">-- Выберите пользователя ({users.length} зарегистрировано) --</option>
+                      {users.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.email} {u.name ? `(${u.name})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Дублировать на Email */}
+              <div className="p-3 rounded-xl border border-blue-500/20 bg-blue-500/5 space-y-1">
+                <label className="flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.sendEmail}
+                    onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })}
+                    className="size-4 rounded border-border text-foreground focus:ring-foreground cursor-pointer"
+                  />
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <Mail className="size-3.5 text-blue-400" />
+                    <span>Отправить также на Email (на почту)</span>
+                  </div>
+                </label>
+                <p className="text-[11px] text-muted-foreground pl-6">
+                  {form.targetType === "user"
+                    ? "Уведомление будет немедленно отправлено на email выбранного пользователя"
+                    : "Уведомление будет отправлено на электронную почту всем пользователям"}
+                </p>
               </div>
 
               {/* Текст сообщения */}

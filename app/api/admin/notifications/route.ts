@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { requireAdminAuth } from "@/lib/auth-admin"
 import { testTelegramNotification } from "@/lib/telegram"
+import { sendCustomNotificationEmail } from "@/lib/email"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -11,8 +12,13 @@ export async function GET(request: NextRequest) {
   if (authError) return authError
 
   try {
-    const [notifications, settings] = await Promise.all([
+    const [notifications, settings, users] = await Promise.all([
       prisma.notification.findMany({
+        include: {
+          user: {
+            select: { id: true, email: true, name: true },
+          },
+        },
         orderBy: { createdAt: "desc" },
       }),
       prisma.adminSettings.findMany({
@@ -27,12 +33,17 @@ export async function GET(request: NextRequest) {
           },
         },
       }),
+      prisma.user.findMany({
+        select: { id: true, email: true, name: true },
+        orderBy: { email: "asc" },
+      }),
     ])
 
     const configMap = new Map(settings.map((s) => [s.key, s.value]))
 
     return NextResponse.json({
       notifications,
+      users,
       config: {
         telegramBotToken: configMap.get("telegramBotToken") || "",
         telegramChatId: configMap.get("telegramChatId") || "",
@@ -120,11 +131,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, message: "Тестовое сообщение успешно отправлено в Discord!" })
     }
 
-    // 4. Создание системного уведомления на сайте
+    // 4. Создание системного уведомления на сайте (всем или конкретному пользователю)
     const {
       title,
       message,
       type = "INFO",
+      targetType = "all", // "all" | "user"
+      userId = null,
+      sendEmail = false,
       showOnHome = true,
       showOnClient = true,
       showOnAdmin = false,
@@ -139,23 +153,89 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Заголовок и текст сообщения обязательны" }, { status: 400 })
     }
 
+    const cleanTitle = title.trim()
+    const cleanMessage = message.trim()
+    const cleanLinkText = linkText?.trim() || null
+    const cleanLinkUrl = linkUrl?.trim() || null
+
+    let targetUserId: string | null = null
+    let targetUserEmail: string | null = null
+
+    if (targetType === "user" && userId) {
+      const targetUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, email: true },
+      })
+      if (!targetUser) {
+        return NextResponse.json({ error: "Выбранный пользователь не найден" }, { status: 404 })
+      }
+      targetUserId = targetUser.id
+      targetUserEmail = targetUser.email
+    }
+
     const notification = await prisma.notification.create({
       data: {
-        title: title.trim(),
-        message: message.trim(),
+        userId: targetUserId,
+        title: cleanTitle,
+        message: cleanMessage,
         type,
-        showOnHome: Boolean(showOnHome),
+        showOnHome: targetUserId ? false : Boolean(showOnHome), // Персональные уведомления не нужны на неавторизованной главной
         showOnClient: Boolean(showOnClient),
         showOnAdmin: Boolean(showOnAdmin),
-        linkText: linkText?.trim() || null,
-        linkUrl: linkUrl?.trim() || null,
+        linkText: cleanLinkText,
+        linkUrl: cleanLinkUrl,
         dismissible: Boolean(dismissible),
         isActive: Boolean(isActive),
         expiresAt: expiresAt ? new Date(expiresAt) : null,
       },
+      include: {
+        user: {
+          select: { id: true, email: true, name: true },
+        },
+      },
     })
 
-    return NextResponse.json({ success: true, notification })
+    // Отправка на Email (почту)
+    if (sendEmail) {
+      if (targetUserEmail) {
+        // Отправка конкретному пользователю
+        sendCustomNotificationEmail(
+          targetUserEmail,
+          cleanTitle,
+          cleanMessage,
+          cleanLinkText || undefined,
+          cleanLinkUrl || undefined
+        ).catch((err) => console.error(`[Admin Notification] Failed to email ${targetUserEmail}:`, err))
+      } else {
+        // Отправка всем зарегистрированным пользователям
+        ;(async () => {
+          try {
+            const allUsers = await prisma.user.findMany({
+              select: { email: true },
+            })
+            console.log(`[Admin Notification] Sending email broadcast to ${allUsers.length} users...`)
+            for (const u of allUsers) {
+              await sendCustomNotificationEmail(
+                u.email,
+                cleanTitle,
+                cleanMessage,
+                cleanLinkText || undefined,
+                cleanLinkUrl || undefined
+              ).catch((e) => console.error(`[Email Broadcast] Error sending to ${u.email}:`, e))
+            }
+          } catch (e) {
+            console.error("[Admin Notification] Broadcast email error:", e)
+          }
+        })()
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      notification,
+      emailSent: Boolean(sendEmail),
+      recipient: targetUserEmail ? targetUserEmail : "all",
+    })
   } catch (error) {
     console.error("[Admin Notifications Create] Error:", error)
     return NextResponse.json({ error: "Ошибка при создании уведомления" }, { status: 500 })

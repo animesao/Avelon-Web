@@ -85,16 +85,24 @@ export async function GET(request: NextRequest) {
       }).catch(() => []),
     ])
 
-    // 6. Глобальные объявления от администрации
+    // 6. Объявления от администрации (общие или адресованные лично этому пользователю)
     const globalNotifications = await prisma.notification.findMany({
       where: {
         isActive: true,
         startsAt: { lte: now },
         OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         showOnClient: true,
+        AND: [
+          {
+            OR: [
+              { userId: null },
+              { userId: user.id },
+            ],
+          },
+        ],
       },
       orderBy: { createdAt: "desc" },
-      take: 10,
+      take: 20,
     })
 
     interface NotificationItem {
