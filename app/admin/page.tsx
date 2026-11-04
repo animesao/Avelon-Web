@@ -3521,50 +3521,6 @@ export default function AdminPage() {
                     </div>
                   </div>
                 )}
-
-                {/* Поддерживаемые языки / стек */}
-                <div className="space-y-2 pt-1 border-t border-border/40">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 font-medium">
-                      <Code className="size-3.5 text-purple-400" />
-                      Поддерживаемые языки / стек
-                    </label>
-                    <span className="text-[10px] text-muted-foreground">
-                      Выбрано: {planFormLanguages.length}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {AVAILABLE_LANGUAGES.map((lang) => {
-                      const isSelected = planFormLanguages.includes(lang.id)
-                      return (
-                        <button
-                          key={lang.id}
-                          type="button"
-                          onClick={() => {
-                            setPlanFormLanguages(prev => 
-                              prev.includes(lang.id) 
-                                ? prev.filter(x => x !== lang.id)
-                                : [...prev, lang.id]
-                            )
-                          }}
-                          className={`flex items-center gap-2 p-2 rounded-lg border text-xs font-medium transition-all ${
-                            isSelected 
-                              ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30' 
-                              : 'border-border/50 bg-accent/30 text-muted-foreground hover:border-border hover:text-foreground'
-                          }`}
-                        >
-                          {lang.icon ? (
-                            <img src={lang.icon} alt={lang.name} className="size-4 object-contain" />
-                          ) : (
-                            <span className="text-sm">{lang.badge}</span>
-                          )}
-                          <span className="truncate">{lang.name}</span>
-                          {isSelected && <Check className="size-3 ml-auto text-purple-400 shrink-0" />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
               </form>
             </div>
 
