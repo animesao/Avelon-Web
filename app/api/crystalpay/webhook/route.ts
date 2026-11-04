@@ -21,16 +21,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 403 })
     }
 
-    // Проверяем, не обработан ли уже этот платёж
-    const existingTransaction = await prisma.transaction.findFirst({
-      where: { externalId: id, status: "COMPLETED" },
-    })
-
-    if (existingTransaction) {
-      console.log("[CrystalPay Webhook] Transaction already processed:", id)
-      return NextResponse.json({ success: true, message: "Already processed" })
-    }
-
     // Извлекаем userId из order_id или extra
     const orderId = extra || order_id
     const [userId, timestamp, promoId] = orderId.split("_")
@@ -51,8 +41,9 @@ export async function POST(request: NextRequest) {
       }
 
       let bonus = 0
+      let promoToApply: { id: string } | null = null
 
-      // Применяем промокод если есть
+      // Проверяем промокод если есть
       if (promoId && promoId !== "none") {
         const promo = await prisma.promoCode.findUnique({
           where: { id: promoId },
@@ -60,44 +51,53 @@ export async function POST(request: NextRequest) {
         })
 
         if (promo && promo.isActive && promo.usages.length === 0) {
-          // Проверяем лимит использований
-          if (promo.maxUses && promo.usedCount >= promo.maxUses) {
-            console.log("[CrystalPay Webhook] Promo max uses reached:", promo.code)
-          } else {
+          if (!promo.maxUses || promo.usedCount < promo.maxUses) {
             if (promo.type === "BALANCE") {
               bonus = promo.value
             } else if (promo.type === "DISCOUNT") {
               bonus = Math.round(paymentAmount * (promo.value / 100))
             }
-
-            await prisma.promoUsage.create({
-              data: { promoId: promo.id, userId },
-            })
-
-            await prisma.promoCode.update({
-              where: { id: promo.id },
-              data: { usedCount: { increment: 1 } },
-            })
+            promoToApply = { id: promo.id }
           }
         }
       }
 
       const totalAmount = paymentAmount + bonus
 
-      // Обновляем баланс пользователя
-      await prisma.user.update({
-        where: { id: userId },
-        data: { balance: { increment: totalAmount } },
-      })
-
-      // Обновляем транзакцию
-      await prisma.transaction.updateMany({
-        where: { externalId: id },
+      // Атомарный захват статуса транзакции (защита от race condition и повторного начисления)
+      const claim = await prisma.transaction.updateMany({
+        where: {
+          externalId: id,
+          status: { not: "COMPLETED" },
+        },
         data: {
           amount: totalAmount,
           status: "COMPLETED",
           description: `CrystalPay платёж: ${id}${bonus > 0 ? ` (бонус: +${bonus} ₽)` : ""}`,
         },
+      })
+
+      if (claim.count === 0) {
+        console.log("[CrystalPay Webhook] Transaction already processed:", id)
+        return NextResponse.json({ success: true, message: "Already processed" })
+      }
+
+      // Только выигравший запрос начисляет баланс и фиксирует промокод в транзакции
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: userId },
+          data: { balance: { increment: totalAmount } },
+        })
+
+        if (promoToApply) {
+          await tx.promoUsage.create({
+            data: { promoId: promoToApply.id, userId },
+          })
+          await tx.promoCode.update({
+            where: { id: promoToApply.id },
+            data: { usedCount: { increment: 1 } },
+          })
+        }
       })
 
       console.log(`[CrystalPay Webhook] Payment processed successfully for user ${userId}, amount: ${totalAmount}`)

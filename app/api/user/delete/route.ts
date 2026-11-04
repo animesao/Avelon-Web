@@ -67,7 +67,7 @@ export async function DELETE(request: NextRequest) {
     await prisma.user.delete({ where: { id: user.id } })
 
     const cookieStore = await cookies()
-    cookieStore.delete('token')
+    cookieStore.delete('auth-token')
 
     return NextResponse.json({ success: true })
   } catch (error) {

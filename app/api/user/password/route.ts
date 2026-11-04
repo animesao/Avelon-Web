@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth'
+import { validatePassword } from '@/lib/security'
+import { encryptPassword } from '@/lib/pterodactyl-password'
 import bcrypt from 'bcryptjs'
 
 export async function PATCH(request: NextRequest) {
@@ -17,13 +19,14 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Текущий и новый пароль обязательны' }, { status: 400 })
     }
 
-    if (newPassword.length < 6) {
-      return NextResponse.json({ error: 'Новый пароль должен быть минимум 6 символов' }, { status: 400 })
+    const passwordValidation = validatePassword(newPassword)
+    if (!passwordValidation.valid) {
+      return NextResponse.json({ error: passwordValidation.error }, { status: 400 })
     }
 
     const user = await prisma.user.findUnique({ 
       where: { id: authUser.id },
-      select: { id: true, password: true }
+      select: { id: true, password: true, pterodactylId: true }
     })
 
     if (!user) {
@@ -35,11 +38,14 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Неверный текущий пароль' }, { status: 400 })
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10)
+    const hashedPassword = await bcrypt.hash(newPassword, 12)
 
     await prisma.user.update({
       where: { id: user.id },
-      data: { password: hashedPassword },
+      data: { 
+        password: hashedPassword,
+        pterodactylPassword: encryptPassword(newPassword),
+      },
     })
 
     return NextResponse.json({ success: true, message: 'Пароль успешно изменён' })

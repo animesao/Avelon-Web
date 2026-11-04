@@ -20,14 +20,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Hash Verification Failure" }, { status: 403 })
     }
 
-    const existingTransaction = await prisma.transaction.findFirst({
-      where: { externalId: uuid, status: "COMPLETED" },
-    })
-
-    if (existingTransaction) {
-      return NextResponse.json({ success: true, message: "Already processed" })
-    }
-
     const orderIdClean = order_id.replace(/^whmcs(?:_upd)?_/, "")
     const [userId, timestamp, promoId] = orderIdClean.split("_")
 
@@ -48,6 +40,7 @@ export async function POST(request: NextRequest) {
       }
 
       let bonus = 0
+      let promoToApply: { id: string } | null = null
 
       if (promoId && promoId !== "none") {
         const promo = await prisma.promoCode.findUnique({
@@ -56,8 +49,7 @@ export async function POST(request: NextRequest) {
         })
 
         if (promo && promo.isActive && promo.usages.length === 0) {
-          // Проверяем лимит использований
-          if (promo.maxUses && promo.usedCount >= promo.maxUses) {
+          if (!promo.maxUses || promo.usedCount >= promo.maxUses) {
             console.log("[Heleket Webhook] Promo max uses reached:", promo.code)
           } else {
             if (promo.type === "BALANCE") {
@@ -65,36 +57,51 @@ export async function POST(request: NextRequest) {
             } else if (promo.type === "DISCOUNT") {
               bonus = Math.round(paymentAmount * 90 * (promo.value / 100))
             }
-
-            await prisma.promoUsage.create({
-              data: { promoId: promo.id, userId },
-            })
-
-            await prisma.promoCode.update({
-              where: { id: promo.id },
-              data: { usedCount: { increment: 1 } },
-            })
+            promoToApply = { id: promo.id }
           }
         }
       }
 
       const rubAmount = Math.round(paymentAmount * 90)
       const totalAmount = rubAmount + bonus
+      const txDescription = bonus > 0
+        ? `Heleket: ${paymentAmount} ${currency} (${rubAmount} ₽) + бонус ${bonus} ₽`
+        : `Heleket: ${paymentAmount} ${currency} (${rubAmount} ₽)`
 
-      await prisma.user.update({
-        where: { id: userId },
-        data: { balance: { increment: totalAmount } },
-      })
-
-      await prisma.transaction.updateMany({
-        where: { externalId: uuid },
+      // Атомарный захват существующей транзакции
+      const claim = await prisma.transaction.updateMany({
+        where: {
+          externalId: uuid,
+          status: { not: "COMPLETED" },
+        },
         data: {
           amount: totalAmount,
           status: "COMPLETED",
-          description: bonus > 0
-            ? `Heleket: ${paymentAmount} ${currency} (${rubAmount} ₽) + бонус ${bonus} ₽`
-            : `Heleket: ${paymentAmount} ${currency} (${rubAmount} ₽)`,
+          description: txDescription,
         },
+      })
+
+      if (claim.count === 0) {
+        console.log("[Heleket Webhook] Transaction already processed:", uuid)
+        return NextResponse.json({ success: true, message: "Already processed" })
+      }
+
+      // Только выигравший запрос начисляет баланс и фиксирует промокод
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: userId },
+          data: { balance: { increment: totalAmount } },
+        })
+
+        if (promoToApply) {
+          await tx.promoUsage.create({
+            data: { promoId: promoToApply.id, userId },
+          })
+          await tx.promoCode.update({
+            where: { id: promoToApply.id },
+            data: { usedCount: { increment: 1 } },
+          })
+        }
       })
 
       console.log(`[Heleket Webhook] Payment succeeded: ${uuid}, user: ${userId}, amount: ${totalAmount} ₽`)

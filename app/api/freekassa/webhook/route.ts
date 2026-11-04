@@ -33,16 +33,6 @@ async function handleWebhook(data: {
     return new Response("Invalid signature", { status: 403 })
   }
 
-  // Проверяем, не обработан ли уже этот заказ
-  const existingCompleted = await prisma.transaction.findFirst({
-    where: { externalId: orderId, status: "COMPLETED" },
-  })
-
-  if (existingCompleted) {
-    console.log("[FreeKassa Webhook] Order already completed:", orderId)
-    return new Response("YES", { status: 200 })
-  }
-
   // orderId = userId_timestamp_promoId
   const [userId, timestamp, promoId] = orderId.split("_")
 
@@ -59,6 +49,7 @@ async function handleWebhook(data: {
 
   const paymentAmount = parseFloat(amount)
   let bonus = 0
+  let promoToApply: { id: string } | null = null
 
   if (promoId && promoId !== "none") {
     const promo = await prisma.promoCode.findUnique({
@@ -73,53 +64,75 @@ async function handleWebhook(data: {
         } else if (promo.type === "DISCOUNT") {
           bonus = Math.round(paymentAmount * (promo.value / 100))
         }
-
-        await prisma.promoUsage.create({
-          data: { promoId: promo.id, userId },
-        })
-
-        await prisma.promoCode.update({
-          where: { id: promo.id },
-          data: { usedCount: { increment: 1 } },
-        })
+        promoToApply = { id: promo.id }
       }
     }
   }
 
   const totalCredit = paymentAmount + bonus
+  const txDescription = bonus > 0 
+    ? `FreeKassa: +${paymentAmount} ₽ (+${bonus} ₽ бонус)`
+    : `FreeKassa: +${paymentAmount} ₽`
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: { balance: { increment: totalCredit } },
+  // Атомарный захват существующей транзакции
+  let claimed = false
+  const claim = await prisma.transaction.updateMany({
+    where: { externalId: orderId, status: { not: "COMPLETED" } },
+    data: {
+      status: "COMPLETED",
+      amount: totalCredit,
+      description: txDescription,
+    },
   })
 
-  const pendingTx = await prisma.transaction.findFirst({
-    where: { externalId: orderId, status: "PENDING" },
-  })
-
-  if (pendingTx) {
-    await prisma.transaction.update({
-      where: { id: pendingTx.id },
-      data: {
-        status: "COMPLETED",
-        amount: totalCredit,
-        description: bonus > 0 
-          ? `FreeKassa: +${paymentAmount} ₽ (+${bonus} ₽ бонус)`
-          : `FreeKassa: +${paymentAmount} ₽`,
-      },
-    })
+  if (claim.count > 0) {
+    claimed = true
   } else {
-    await prisma.transaction.create({
-      data: {
-        userId,
-        type: "DEPOSIT",
-        amount: totalCredit,
-        description: bonus > 0 
-          ? `FreeKassa: +${paymentAmount} ₽ (+${bonus} ₽ бонус)`
-          : `FreeKassa: +${paymentAmount} ₽`,
-        status: "COMPLETED",
-        externalId: orderId,
-      },
+    // Проверяем, не завершена ли она уже другим параллельным запросом
+    const alreadyDone = await prisma.transaction.findFirst({
+      where: { externalId: orderId, status: "COMPLETED" },
+    })
+    if (alreadyDone) {
+      console.log("[FreeKassa Webhook] Order already completed:", orderId)
+      return new Response("YES", { status: 200 })
+    }
+
+    // Если транзакция не была создана заранее, пытаемся создать её со статусом COMPLETED.
+    // Так как externalId уникален, повторный параллельный запрос вызовет ошибку уникальности и отсеется.
+    try {
+      await prisma.transaction.create({
+        data: {
+          userId,
+          type: "DEPOSIT",
+          amount: totalCredit,
+          description: txDescription,
+          status: "COMPLETED",
+          externalId: orderId,
+        },
+      })
+      claimed = true
+    } catch {
+      console.log("[FreeKassa Webhook] Concurrent transaction creation detected:", orderId)
+      return new Response("YES", { status: 200 })
+    }
+  }
+
+  if (claimed) {
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { balance: { increment: totalCredit } },
+      })
+
+      if (promoToApply) {
+        await tx.promoUsage.create({
+          data: { promoId: promoToApply.id, userId },
+        })
+        await tx.promoCode.update({
+          where: { id: promoToApply.id },
+          data: { usedCount: { increment: 1 } },
+        })
+      }
     })
   }
 

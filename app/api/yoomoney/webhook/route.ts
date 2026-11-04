@@ -41,16 +41,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 })
     }
 
-    const existingTransaction = await prisma.transaction.findFirst({
-      where: { externalId: label, status: "COMPLETED" }
-    })
-
-    if (existingTransaction) {
-      console.log("[YooMoney] Transaction already processed:", label)
-      return NextResponse.json({ status: "success" }, { status: 200 })
-    }
-
     let bonus = 0
+    let promoToApply: { id: string } | null = null
     
     if (promoId) {
       const promo = await prisma.promoCode.findUnique({
@@ -67,32 +59,44 @@ export async function POST(request: NextRequest) {
           } else if (promo.type === "DISCOUNT") {
             bonus = Math.round(amountNum * (promo.value / 100))
           }
-
-          await prisma.promoUsage.create({
-            data: { userId, promoId: promo.id }
-          })
-          
-          await prisma.promoCode.update({
-            where: { id: promo.id },
-            data: { usedCount: { increment: 1 } },
-          })
+          promoToApply = { id: promo.id }
         }
       }
     }
 
     const totalAmount = amountNum + bonus
+    const txDescription = `YooMoney платёж: ${label}${bonus > 0 ? ` (бонус: +${bonus} ₽)` : ""}`
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: { balance: { increment: totalAmount } }
-    })
-
-    await prisma.transaction.updateMany({
-      where: { externalId: label, status: "PENDING" },
+    // Атомарный захват существующей транзакции
+    const claim = await prisma.transaction.updateMany({
+      where: { externalId: label, status: { not: "COMPLETED" } },
       data: {
         amount: totalAmount,
         status: "COMPLETED",
-        description: `YooMoney платёж: ${label}${bonus > 0 ? ` (бонус: +${bonus} ₽)` : ""}`
+        description: txDescription,
+      }
+    })
+
+    if (claim.count === 0) {
+      console.log("[YooMoney] Transaction already processed:", label)
+      return NextResponse.json({ status: "success" }, { status: 200 })
+    }
+
+    // Только выигравший запрос начисляет баланс и фиксирует промокод
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { balance: { increment: totalAmount } }
+      })
+
+      if (promoToApply) {
+        await tx.promoUsage.create({
+          data: { userId, promoId: promoToApply.id }
+        })
+        await tx.promoCode.update({
+          where: { id: promoToApply.id },
+          data: { usedCount: { increment: 1 } },
+        })
       }
     })
 

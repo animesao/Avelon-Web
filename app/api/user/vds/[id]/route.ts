@@ -287,7 +287,15 @@ export async function DELETE(
     if (expiresAt > now && rental.rental_price > 0) {
       const totalDays = Math.ceil((expiresAt.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24))
       const remainingDays = Math.ceil((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-      refundAmount = Math.floor((remainingDays / totalDays) * rental.rental_price)
+      if (totalDays > 0 && remainingDays > 0) {
+        refundAmount = Math.min(rental.rental_price, Math.floor((remainingDays / totalDays) * rental.rental_price))
+      }
+    }
+
+    // Атомарно помечаем сервер как удалённый (защита от повторного возврата средств)
+    const deletedRental = deleteVMManager6ServerFromDatabase(hostId)
+    if (!deletedRental) {
+      return NextResponse.json({ error: 'Сервер уже удалён или не найден' }, { status: 404 })
     }
 
     try {
@@ -298,23 +306,22 @@ export async function DELETE(
       }
     }
 
-    deleteVMManager6ServerFromDatabase(hostId)
-
     if (refundAmount > 0) {
-      await prisma.user.update({
-        where: { id: auth.userId },
-        data: { balance: { increment: refundAmount } }
-      })
-
-      await prisma.transaction.create({
-        data: {
-          userId: auth.userId,
-          amount: refundAmount,
-          type: 'REFUND',
-          description: `Возврат за VDS: ${serverName}`,
-          status: 'COMPLETED'
-        }
-      })
+      await prisma.$transaction([
+        prisma.user.update({
+          where: { id: auth.userId },
+          data: { balance: { increment: refundAmount } }
+        }),
+        prisma.transaction.create({
+          data: {
+            userId: auth.userId,
+            amount: refundAmount,
+            type: 'REFUND',
+            description: `Возврат за VDS: ${serverName}`,
+            status: 'COMPLETED'
+          }
+        })
+      ])
     }
 
     sendVdsDeletedEmail(auth.email, {

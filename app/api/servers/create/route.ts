@@ -25,6 +25,8 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json()
     const { userId, planId, nodeId, eggId, promoCode, language } = body
+    let totalPrice = 0
+    let balanceDeducted = false
     const rawPeriodDays = body.periodDays !== undefined ? parseInt(String(body.periodDays)) : 30
     const periodDays = Math.max(1, isNaN(rawPeriodDays) ? 30 : rawPeriodDays)
     
@@ -174,22 +176,30 @@ export async function POST(request: NextRequest) {
 
     discount = Math.max(planDiscountAmount, promoDiscountAmount)
 
-    const totalPrice = plan.isFree ? 0 : Math.max(0, periodPlanPrice + periodNodeModifier - discount)
+    totalPrice = plan.isFree ? 0 : Math.max(0, periodPlanPrice + periodNodeModifier - discount)
 
-    // Атомарно списываем баланс с блокировкой строки (защита от race condition и отрицательного баланса)
-    if (totalPrice > 0) {
-      const deductResult = await prisma.user.updateMany({
-        where: { id: userId, balance: { gte: totalPrice } },
-        data: { balance: { decrement: totalPrice } },
-      })
-
-      if (deductResult.count === 0) {
+    // Проверяем наличие свободных портов/аллокаций ДО списания средств
+    let allocation
+    try {
+      allocation = await findFreeAllocation(node.pterodactylId)
+    } catch (error) {
+      console.error('Allocation error:', error)
+      
+      if (error instanceof Error && error.message === 'Node has no allocations configured') {
         return NextResponse.json({ 
-          error: 'Недостаточно средств на балансе',
-          required: totalPrice,
-          current: user.balance,
+          error: 'Эта локация не настроена для создания серверов. Отсутствуют IP адреса и порты.' 
         }, { status: 400 })
       }
+      
+      return NextResponse.json({ 
+        error: 'Ошибка при проверке локации' 
+      }, { status: 500 })
+    }
+    
+    if (!allocation) {
+      return NextResponse.json({ 
+        error: 'На этой локации нет свободных слотов для создания сервера.' 
+      }, { status: 400 })
     }
 
     let pterodactylUserId = user.pterodactylId
@@ -253,27 +263,21 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    let allocation
-    try {
-      allocation = await findFreeAllocation(node.pterodactylId)
-    } catch (error) {
-      console.error('Allocation error:', error)
-      
-      if (error instanceof Error && error.message === 'Node has no allocations configured') {
+    // Атомарно списываем баланс с блокировкой строки (защита от race condition и отрицательного баланса)
+    if (totalPrice > 0) {
+      const deductResult = await prisma.user.updateMany({
+        where: { id: userId, balance: { gte: totalPrice } },
+        data: { balance: { decrement: totalPrice } },
+      })
+
+      if (deductResult.count === 0) {
         return NextResponse.json({ 
-          error: 'Эта локация не настроена для создания серверов. Отсутствуют IP адреса и порты.' 
+          error: 'Недостаточно средств на балансе',
+          required: totalPrice,
+          current: user.balance,
         }, { status: 400 })
       }
-      
-      return NextResponse.json({ 
-        error: 'Ошибка при проверке локации' 
-      }, { status: 500 })
-    }
-    
-    if (!allocation) {
-      return NextResponse.json({ 
-        error: 'На этой локации нет свободных слотов для создания сервера.' 
-      }, { status: 400 })
+      balanceDeducted = true
     }
 
     const environment: Record<string, string> = {}
@@ -361,11 +365,12 @@ export async function POST(request: NextRequest) {
     } catch (pteroError) {
       console.error('[Create Server] Pterodactyl error:', pteroError)
       // Возвращаем зарезервированные средства при сбое создания в панели
-      if (totalPrice > 0) {
+      if (totalPrice > 0 && balanceDeducted) {
         await prisma.user.update({
           where: { id: userId },
           data: { balance: { increment: totalPrice } },
         })
+        balanceDeducted = false
       }
       const errorMsg = pteroError instanceof Error ? pteroError.message : String(pteroError)
       
@@ -488,6 +493,12 @@ export async function POST(request: NextRequest) {
       }
     })
   } catch (error) {
+    if (balanceDeducted && totalPrice > 0) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { balance: { increment: totalPrice } },
+      }).catch(e => console.error('[Create Server] Rollback refund failed:', e))
+    }
     console.error('Create server error:', error)
     const errorMessage = error instanceof Error ? error.message : String(error)
     console.error('Error details:', errorMessage)

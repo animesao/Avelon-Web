@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import jwt from 'jsonwebtoken'
 import { sendDiscordLog } from '@/lib/discord'
 import { getJwtSecret } from '@/lib/auth'
+import { durationToMs } from '@/lib/duration'
 
 async function getUser(request: NextRequest) {
   const cookieStore = await cookies()
@@ -45,18 +46,28 @@ export async function DELETE(
     }
 
     let refundAmount = 0
-    if (server.expiresAt) {
+    if (!server.plan.isFree && server.expiresAt) {
       const now = new Date()
       const expires = new Date(server.expiresAt)
       const msRemaining = expires.getTime() - now.getTime()
       
       if (msRemaining > 0) {
-        const daysRemaining = msRemaining / (1000 * 60 * 60 * 24)
-        // Используем paidAmount если есть, иначе plan.price + node.priceModifier
+        const totalDurationMs = durationToMs(server.plan.durationValue || 30, server.plan.durationUnit || 'DAYS')
         const actualPaidPrice = server.paidAmount ?? (server.plan.price + (server.node?.priceModifier ?? 0))
-        const dailyRate = actualPaidPrice / 30
-        refundAmount = Math.floor(daysRemaining * dailyRate)
+        if (actualPaidPrice > 0 && totalDurationMs > 0) {
+          const ratio = Math.min(1, msRemaining / totalDurationMs)
+          refundAmount = Math.max(0, Math.floor(actualPaidPrice * ratio))
+        }
       }
+    }
+
+    // Атомарно удаляем сервер первым (защита от race condition и повторного возврата средств)
+    const deleteResult = await prisma.server.deleteMany({
+      where: user.role === 'ADMIN' ? { id } : { id, userId: user.id }
+    })
+
+    if (deleteResult.count === 0) {
+      return NextResponse.json({ error: 'Сервер уже удалён или не найден' }, { status: 404 })
     }
 
     if (server.pterodactylId) {
@@ -79,23 +90,21 @@ export async function DELETE(
     }
 
     if (refundAmount > 0) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { balance: { increment: refundAmount } },
-      })
-
-      await prisma.transaction.create({
-        data: {
-          userId: user.id,
-          type: 'REFUND',
-          amount: refundAmount,
-          description: `Возврат за сервер "${server.name}"`,
-          serverId: server.id,
-        },
-      })
+      await prisma.$transaction([
+        prisma.user.update({
+          where: { id: user.id },
+          data: { balance: { increment: refundAmount } },
+        }),
+        prisma.transaction.create({
+          data: {
+            userId: user.id,
+            type: 'REFUND',
+            amount: refundAmount,
+            description: `Возврат за сервер "${server.name}"`,
+          },
+        }),
+      ])
     }
-
-    await prisma.server.delete({ where: { id } })
 
     // Отправляем лог в Discord
     await sendDiscordLog({

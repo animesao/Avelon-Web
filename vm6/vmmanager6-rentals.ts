@@ -54,7 +54,7 @@ function generateRentalId(): string {
 export function getVMManager6Rentals(userId: string): VMManager6Rental[] {
   const db = readDatabase()
   const rentals = db.vmmanager6_rentals || []
-  return rentals.filter((rental: VMManager6Rental) => rental.user_id === userId)
+  return rentals.filter((rental: VMManager6Rental) => rental.user_id === userId && rental.status !== 'deleted')
 }
 
 /**
@@ -132,7 +132,7 @@ export function updateVMManager6Rental(
   const rentals = db.vmmanager6_rentals || []
   const index = rentals.findIndex((rental: VMManager6Rental) => rental.id === rentalId)
 
-  if (index === -1) {
+  if (index === -1 || rentals[index].status === 'deleted') {
     return null
   }
 
@@ -157,7 +157,7 @@ export function renewVMManager6Rental(rentalId: string, days: number): VMManager
   const rentals = db.vmmanager6_rentals || []
   const index = rentals.findIndex((rental: VMManager6Rental) => rental.id === rentalId)
 
-  if (index === -1) {
+  if (index === -1 || rentals[index].status === 'deleted') {
     return null
   }
 
@@ -207,7 +207,7 @@ export function suspendVMManager6ServerInDatabase(hostId: number): VMManager6Ren
     (rental: VMManager6Rental) => rental.vmmanager6_host_id === hostId
   )
 
-  if (index === -1) {
+  if (index === -1 || rentals[index].status === 'deleted') {
     return null
   }
 
@@ -234,7 +234,7 @@ export function deleteVMManager6ServerFromDatabase(hostId: number): VMManager6Re
     (rental: VMManager6Rental) => rental.vmmanager6_host_id === hostId
   )
 
-  if (index === -1) {
+  if (index === -1 || rentals[index].status === 'deleted') {
     return null
   }
 
@@ -261,7 +261,7 @@ export function banVMManager6ServerInDatabase(hostId: number): VMManager6Rental 
     (rental: VMManager6Rental) => rental.vmmanager6_host_id === hostId
   )
 
-  if (index === -1) {
+  if (index === -1 || rentals[index].status === 'deleted') {
     return null
   }
 
