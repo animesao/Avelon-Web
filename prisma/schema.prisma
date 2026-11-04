@@ -73,6 +73,11 @@ model Plan {
   supportedLanguages String?      @db.Text
   // Allowed billing periods in days (JSON array string: [1, 7, 30, 90])
   billingPeriods     String?      @db.Text
+  // Период аренды и продления
+  durationValue      Int?         @default(30)
+  durationUnit       String?      @default("DAYS")
+  renewalValue       Int?         @default(30)
+  renewalUnit        String?      @default("DAYS")
   egg            PterodactylEgg?  @relation(fields: [eggId], references: [id], map: "Plan_eggId_fkey")
   eggOptions     PlanEggOption[]
   servers        Server[]

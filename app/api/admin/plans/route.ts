@@ -65,6 +65,10 @@ export async function POST(request: NextRequest) {
         vmNodeStrategy: body.vmNodeStrategy ?? null,
         supportedLanguages: body.supportedLanguages ?? null,
         billingPeriods: body.billingPeriods ?? null,
+        durationValue: body.durationValue !== undefined ? (parseInt(body.durationValue) || 30) : 30,
+        durationUnit: body.durationUnit || 'DAYS',
+        renewalValue: body.renewalValue !== undefined ? (parseInt(body.renewalValue) || 30) : 30,
+        renewalUnit: body.renewalUnit || 'DAYS',
       },
     })
 
@@ -139,6 +143,10 @@ export async function PATCH(request: NextRequest) {
         ...(data.vmNodeStrategy !== undefined && { vmNodeStrategy: data.vmNodeStrategy }),
         ...(data.supportedLanguages !== undefined && { supportedLanguages: data.supportedLanguages }),
         ...(data.billingPeriods !== undefined && { billingPeriods: data.billingPeriods }),
+        ...(data.durationValue !== undefined && { durationValue: parseInt(data.durationValue) || 30 }),
+        ...(data.durationUnit !== undefined && { durationUnit: data.durationUnit || 'DAYS' }),
+        ...(data.renewalValue !== undefined && { renewalValue: parseInt(data.renewalValue) || 30 }),
+        ...(data.renewalUnit !== undefined && { renewalUnit: data.renewalUnit || 'DAYS' }),
       },
     })
 

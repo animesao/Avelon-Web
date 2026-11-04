@@ -13,9 +13,12 @@ async function handleWebhook(data: {
 
   console.log("[FreeKassa Webhook] Received:", data)
 
+  // При проверке URL в панели FreeKassa ("СОХРАНИТЬ И ПРОВЕРИТЬ")
+  // FreeKassa шлёт тестовый запрос без полных параметров заказа.
+  // Возвращаем HTTP 200 "YES", чтобы валидация FreeKassa проходила мгновенно.
   if (!merchantId || !amount || !orderId || !sign) {
-    console.error("[FreeKassa Webhook] Missing required parameters")
-    return new Response("Missing parameters", { status: 400 })
+    console.log("[FreeKassa Webhook] Test ping / URL verification check. Returning 200 YES.")
+    return new Response("YES", { status: 200 })
   }
 
   const isValid = verifyFreeKassaWebhook({
@@ -145,17 +148,31 @@ export async function POST(request: NextRequest) {
     const contentType = request.headers.get("content-type") || ""
 
     if (contentType.includes("application/json")) {
-      const body = await request.json()
-      merchantId = String(body.MERCHANT_ID || body.merchant_id || "")
-      amount = String(body.AMOUNT || body.amount || "")
-      orderId = String(body.MERCHANT_ORDER_ID || body.merchant_order_id || "")
-      sign = String(body.SIGN || body.sign || "")
+      try {
+        const body = await request.json()
+        merchantId = String(body.MERCHANT_ID || body.merchant_id || "")
+        amount = String(body.AMOUNT || body.amount || "")
+        orderId = String(body.MERCHANT_ORDER_ID || body.merchant_order_id || "")
+        sign = String(body.SIGN || body.sign || "")
+      } catch {}
     } else {
-      const formData = await request.formData()
-      merchantId = String(formData.get("MERCHANT_ID") || "")
-      amount = String(formData.get("AMOUNT") || "")
-      orderId = String(formData.get("MERCHANT_ORDER_ID") || "")
-      sign = String(formData.get("SIGN") || "")
+      try {
+        const formData = await request.formData()
+        merchantId = String(formData.get("MERCHANT_ID") || formData.get("merchant_id") || "")
+        amount = String(formData.get("AMOUNT") || formData.get("amount") || "")
+        orderId = String(formData.get("MERCHANT_ORDER_ID") || formData.get("merchant_order_id") || "")
+        sign = String(formData.get("SIGN") || formData.get("sign") || "")
+      } catch {
+        // Fallback to text parsing (e.g. urlencoded query string)
+        try {
+          const text = await request.text()
+          const params = new URLSearchParams(text)
+          merchantId = params.get("MERCHANT_ID") || params.get("merchant_id") || ""
+          amount = params.get("AMOUNT") || params.get("amount") || ""
+          orderId = params.get("MERCHANT_ORDER_ID") || params.get("merchant_order_id") || ""
+          sign = params.get("SIGN") || params.get("sign") || ""
+        } catch {}
+      }
     }
 
     return await handleWebhook({ merchantId, amount, orderId, sign })
@@ -168,10 +185,10 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
-    const merchantId = searchParams.get("MERCHANT_ID") || ""
-    const amount = searchParams.get("AMOUNT") || ""
-    const orderId = searchParams.get("MERCHANT_ORDER_ID") || ""
-    const sign = searchParams.get("SIGN") || ""
+    const merchantId = searchParams.get("MERCHANT_ID") || searchParams.get("merchant_id") || ""
+    const amount = searchParams.get("AMOUNT") || searchParams.get("amount") || ""
+    const orderId = searchParams.get("MERCHANT_ORDER_ID") || searchParams.get("merchant_order_id") || ""
+    const sign = searchParams.get("SIGN") || searchParams.get("sign") || ""
 
     return await handleWebhook({ merchantId, amount, orderId, sign })
   } catch (error) {

@@ -22,6 +22,7 @@ import { StatusSelect } from "@/components/ui/status-select"
 import { AdminLogsTable } from "./_components/admin-logs-table"
 import { ServiceManager } from "./_components/service-manager"
 import { AdminPromosTab } from "./_components/admin-promos-tab"
+import { DURATION_UNITS, formatDurationRu } from "@/lib/duration"
 
 type Tab = "dashboard" | "users" | "servers" | "plans" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "notifications" | "settings"
 
@@ -98,6 +99,10 @@ interface Plan {
   vdsCustomSpecs?: string | null
   supportedLanguages?: string | null
   billingPeriods?: string | null
+  durationValue?: number | null
+  durationUnit?: string | null
+  renewalValue?: number | null
+  renewalUnit?: string | null
 }
 
 interface ServerData {
@@ -1659,8 +1664,18 @@ export default function AdminPage() {
                         } catch { return null }
                       })()}
                     </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2.5 border-t border-border/40">
+                      <span className="flex items-center gap-1">
+                        <Clock className="size-3 text-purple-400" />
+                        Аренда: {formatDurationRu(plan.durationValue, plan.durationUnit)}
+                      </span>
+                      <span>
+                        Продл.: {formatDurationRu(plan.renewalValue || plan.durationValue, plan.renewalUnit || plan.durationUnit)}
+                      </span>
+                    </div>
                     
-                    <div className="pt-4 border-t border-border flex items-center justify-between">
+                    <div className="pt-3 border-t border-border flex items-center justify-between">
                       <div className="flex items-baseline gap-2">
                         <span className="text-xl font-bold text-foreground">
                           {plan.discount && plan.discount > 0 
@@ -3028,6 +3043,10 @@ export default function AdminPage() {
                     vdsCustomSpecs,
                     supportedLanguages: JSON.stringify(planFormLanguages),
                     billingPeriods: JSON.stringify(planFormPeriods),
+                    durationValue: parseInt(formData.get('durationValue') as string) || 30,
+                    durationUnit: (formData.get('durationUnit') as string) || 'DAYS',
+                    renewalValue: parseInt(formData.get('renewalValue') as string) || 30,
+                    renewalUnit: (formData.get('renewalUnit') as string) || 'DAYS',
                   })
                 }}
                 className="space-y-4"
@@ -3081,6 +3100,68 @@ export default function AdminPage() {
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1.5">Порядок</label>
                     <input type="number" name="sortOrder" defaultValue={editingPlan?.sortOrder || 0} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
+                  </div>
+                </div>
+
+                {/* Срок аренды и продления */}
+                <div className="p-3.5 rounded-xl bg-accent/30 border border-border/60 space-y-3">
+                  <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <Clock className="size-3.5 text-purple-400" />
+                    Настройка срока аренды и продления
+                  </p>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] text-muted-foreground mb-1">
+                        Срок первичной аренды (по умолчанию)
+                      </label>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="number"
+                          name="durationValue"
+                          min="1"
+                          required
+                          defaultValue={editingPlan?.durationValue ?? 30}
+                          placeholder="30"
+                          className="w-20 px-2.5 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none"
+                        />
+                        <select
+                          name="durationUnit"
+                          defaultValue={editingPlan?.durationUnit ?? 'DAYS'}
+                          className="flex-1 px-2 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none"
+                        >
+                          {DURATION_UNITS.map(u => (
+                            <option key={u.key} value={u.key}>{u.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] text-muted-foreground mb-1">
+                        Срок одного продления
+                      </label>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="number"
+                          name="renewalValue"
+                          min="1"
+                          required
+                          defaultValue={editingPlan?.renewalValue ?? editingPlan?.durationValue ?? 30}
+                          placeholder="30"
+                          className="w-20 px-2.5 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none"
+                        />
+                        <select
+                          name="renewalUnit"
+                          defaultValue={editingPlan?.renewalUnit ?? editingPlan?.durationUnit ?? 'DAYS'}
+                          className="flex-1 px-2 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none"
+                        >
+                          {DURATION_UNITS.map(u => (
+                            <option key={u.key} value={u.key}>{u.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

@@ -6,6 +6,7 @@ import { Server, Loader2, Check, ChevronRight, ChevronDown, Cloud, Code, MemoryS
 import { type User, type ServerData, type Plan, type VdsPlan, type Node, type Currency, type VdsOsImage, currencies, locationFlags } from "../types"
 import { formatPrice, formatBytes, calculateNodeLoad } from "../utils"
 import { notify } from "@/lib/notify"
+import { formatDurationRu } from "@/lib/duration"
 
 
 const osLogos: Record<string, string> = {
@@ -217,16 +218,16 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const selectedGamePlanData = selectedCategory !== "VDS" ? plans.find(p => p.id === selectedPlan) : null
   const selectedNodeData = nodes.find(n => n.id === selectedNode)
 
-  // Расчёт стоимости с учётом выбранного срока (в днях)
-  const periodMultiplier = selectedPeriodDays / 30
-  const rawPlanPrice = selectedPlanData ? (selectedPlanData.isFree ? 0 : Math.max(1, Math.round(selectedPlanData.price * periodMultiplier))) : 0
-  const rawNodeModifier = selectedCategory !== "VDS" && selectedNodeData ? Math.round((selectedNodeData.priceModifier || 0) * periodMultiplier) : 0
+  // Расчёт стоимости (фиксированный период по умолчанию из тарифа)
+  const rawPlanPrice = selectedPlanData ? (selectedPlanData.isFree ? 0 : selectedPlanData.price) : 0
+  const rawNodeModifier = selectedCategory !== "VDS" && selectedNodeData ? (selectedNodeData.priceModifier || 0) : 0
   const basePrice = rawPlanPrice + rawNodeModifier
   const effectivePlanDiscount = (selectedPlanData?.discount && selectedPlanData.discount > 0) ? selectedPlanData.discount : globalDiscount
   const planDiscountAmount = effectivePlanDiscount > 0 ? Math.round(basePrice * (effectivePlanDiscount / 100)) : 0
   const promoDiscountAmount = promoResult?.valid ? (promoResult.discount || 0) : 0
   const discount = Math.max(planDiscountAmount, promoDiscountAmount)
   const totalPrice = Math.max(0, basePrice - discount)
+  const planDurationText = selectedPlanData ? formatDurationRu(selectedPlanData.durationValue, selectedPlanData.durationUnit) : "1 месяц (30 дней)"
 
   // Доступные ядра (eggs) для выбранного тарифа (объединяем основное ядро и опции)
   const availableEggsForPlan = React.useMemo(() => {
@@ -384,7 +385,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
         {[
           { n: 1, l: "Тариф" }, 
           { n: 2, l: "Локация" }, 
-          { n: 3, l: "Ядро и срок" }, 
+          { n: 3, l: "Ядро" }, 
           { n: 4, l: "Оплата" }
         ].map((s, i) => (
           <React.Fragment key={s.n}>
@@ -901,7 +902,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
 
           <div className="flex justify-between pt-2">
             <button onClick={() => setStep(1)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">Назад</button>
-            <button onClick={() => setStep(3)} disabled={!canStep3} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium disabled:opacity-50 transition-all duration-200 hover:scale-105">Далее<ChevronRight className="size-3.5" /></button>
+            <button onClick={() => setStep(selectedCategory === "VDS" ? 4 : 3)} disabled={!canStep3} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium disabled:opacity-50 transition-all duration-200 hover:scale-105">Далее<ChevronRight className="size-3.5" /></button>
           </div>
         </div>
       </div>
@@ -955,67 +956,11 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
             </div>
           )}
 
-          {/* Срок аренды сервера (1 день, 1 мес, 2, 3 и т.д.) */}
-          <div className="space-y-3">
-            <div>
-              <h3 className="font-heading text-sm font-semibold text-foreground flex items-center gap-2">
-                <Clock className="size-4 text-blue-400" />
-                Срок аренды сервера
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Выберите период аренды (стоимость рассчитана пропорционально):</p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-              {availablePeriodsList.map((days) => {
-                const isSelected = selectedPeriodDays === days
-                const pMult = days / 30
-                const rawP = selectedPlanData ? (selectedPlanData.isFree ? 0 : Math.max(1, Math.round(selectedPlanData.price * pMult))) : 0
-                const rawMod = selectedCategory !== "VDS" && selectedNodeData ? Math.round((selectedNodeData.priceModifier || 0) * pMult) : 0
-                let pCost = rawP + rawMod
-                if (globalDiscount > 0) {
-                  pCost = Math.round(pCost * (1 - globalDiscount / 100))
-                }
-
-                const periodLabel = days === 1 ? "1 день" 
-                  : days === 3 ? "3 дня" 
-                  : days === 7 ? "7 дней" 
-                  : days === 14 ? "14 дней" 
-                  : days === 30 ? "1 месяц (30 дн.)" 
-                  : days === 60 ? "2 месяца (60 дн.)" 
-                  : days === 90 ? "3 месяца (90 дн.)" 
-                  : days === 180 ? "6 месяцев (180 дн.)" 
-                  : days === 365 ? "1 год (365 дн.)" 
-                  : `${days} дн.`
-
-                return (
-                  <button
-                    key={days}
-                    type="button"
-                    onClick={() => setSelectedPeriodDays(days)}
-                    className={`flex flex-col p-3 rounded-xl border text-left transition-all ${
-                      isSelected 
-                        ? 'border-emerald-500/50 bg-emerald-500/10 text-foreground ring-1 ring-emerald-500/30 scale-[1.02]' 
-                        : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-semibold text-foreground">{periodLabel}</span>
-                      {isSelected && <Check className="size-3.5 text-emerald-400" />}
-                    </div>
-                    <span className="text-xs font-bold text-foreground">
-                      {selectedPlanData?.isFree ? "Бесплатно" : formatPrice(pCost, currency)}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
           <div className="flex justify-between pt-2">
             <button onClick={() => setStep(2)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">
               Назад
             </button>
-            <button onClick={() => setStep(4)} disabled={!canStep4} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium disabled:opacity-50 transition-all duration-200 hover:scale-105">
+            <button onClick={() => setStep(4)} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium transition-all duration-200 hover:scale-105">
               К оплате
               <ChevronRight className="size-3.5" />
             </button>
@@ -1080,7 +1025,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                       </span>
                     </div>
                   )}
-                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Период аренды</span><span className="font-medium text-emerald-400">{selectedPeriodDays === 30 ? "1 месяц (30 дней)" : selectedPeriodDays === 1 ? "1 день" : selectedPeriodDays === 90 ? "3 месяца (90 дней)" : `${selectedPeriodDays} дн.`}</span></div>
+                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Период аренды</span><span className="font-medium text-emerald-400">{planDurationText}</span></div>
                 </div>
               </div>
                 <div className="rounded-xl border border-border/50 bg-card/30 p-3 mt-3">
@@ -1113,7 +1058,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
               <h3 className="font-heading text-sm font-semibold text-foreground mb-3">Оплата</h3>
               <div className="rounded-xl border border-border/50 bg-card/30 p-4 sticky top-4">
                 <div className="space-y-2 mb-4 text-xs">
-                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Тариф ({selectedPeriodDays} дн.)</span><span className="font-medium">{formatPrice(basePrice, currency)}</span></div>
+                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Тариф ({planDurationText})</span><span className="font-medium">{formatPrice(basePrice, currency)}</span></div>
                   {discount > 0 && (
                     <div className="flex items-center justify-between text-emerald-500">
                       <span>
@@ -1138,7 +1083,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
               </div>
             </div>
           </div>
-          <button onClick={() => setStep(3)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">Назад</button>
+          <button onClick={() => setStep(selectedCategory === "VDS" ? 2 : 3)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">Назад</button>
         </div>
       </div>
     </div>

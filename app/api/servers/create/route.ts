@@ -9,6 +9,7 @@ import {
 import { sendDiscordLog } from '@/lib/discord'
 import { adminLogger } from '@/lib/admin-logger'
 import { generatePterodactylPassword, encryptPassword, decryptPassword } from '@/lib/pterodactyl-password'
+import { durationToMs, formatDurationRu } from '@/lib/duration'
 
 export async function POST(request: NextRequest) {
   try {
@@ -128,10 +129,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Расчёт стоимости с учётом срока аренды (базовая цена указана за 30 дней)
-    const periodMultiplier = periodDays / 30
-    const periodPlanPrice = plan.isFree ? 0 : Math.max(1, Math.round(plan.price * periodMultiplier))
-    const periodNodeModifier = Math.round(node.priceModifier * periodMultiplier)
+    // Расчёт срока аренды и стоимости по тарифу
+    const planDurationMs = durationToMs(plan.durationValue || 30, plan.durationUnit || 'DAYS')
+    const planDurationDesc = formatDurationRu(plan.durationValue || 30, plan.durationUnit || 'DAYS')
+    const periodPlanPrice = plan.isFree ? 0 : plan.price
+    const periodNodeModifier = node.priceModifier || 0
 
     let discount = 0
     let promoId: string | null = null
@@ -415,7 +417,7 @@ export async function POST(request: NextRequest) {
         pterodactylUuid: pterodactylServer.uuid,
         pterodactylIdentifier: pterodactylServer.identifier,
         status: 'INSTALLING',
-        expiresAt: new Date(Date.now() + periodDays * 24 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() + planDurationMs),
         paidAmount: totalPrice, // Сохраняем фактически оплаченную сумму
       },
     })
@@ -431,8 +433,8 @@ export async function POST(request: NextRequest) {
         type: 'PAYMENT',
         amount: -totalPrice,
         description: discount > 0 
-          ? `Сервер "${name}" - ${plan.name} (${periodDays} дн., скидка ${discount} ₽)`
-          : `Сервер "${name}" - ${plan.name} (${periodDays} дн.)`,
+          ? `Сервер "${name}" - ${plan.name} (${planDurationDesc}, скидка ${discount} ₽)`
+          : `Сервер "${name}" - ${plan.name} (${planDurationDesc})`,
         serverId: server.id,
       },
     })

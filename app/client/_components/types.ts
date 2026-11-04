@@ -79,6 +79,10 @@ export interface Plan {
   vmNodeStrategy?: string | null
   supportedLanguages?: string | null
   billingPeriods?: string | null
+  durationValue?: number | null
+  durationUnit?: string | null
+  renewalValue?: number | null
+  renewalUnit?: string | null
 }
 
 // VDS Plan - отдельный интерфейс для VDS тарифов
@@ -111,6 +115,10 @@ export interface VdsPlan {
   vmNodeStrategy?: string | null
   supportedLanguages?: string | null
   billingPeriods?: string | null
+  durationValue?: number | null
+  durationUnit?: string | null
+  renewalValue?: number | null
+  renewalUnit?: string | null
 }
 
 export interface Node {

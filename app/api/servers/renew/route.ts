@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth'
 import { sendDiscordLog } from '@/lib/discord'
+import { durationToMs, formatDurationRu } from '@/lib/duration'
 
 export async function POST(request: NextRequest) {
   try {
@@ -48,8 +49,18 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    const newExpiresAt = new Date(server.expiresAt || new Date())
-    newExpiresAt.setDate(newExpiresAt.getDate() + 30)
+    const renewalMs = durationToMs(
+      server.plan.renewalValue || server.plan.durationValue || 30,
+      server.plan.renewalUnit || server.plan.durationUnit || 'DAYS'
+    )
+    const baseDate = server.expiresAt && new Date(server.expiresAt) > new Date()
+      ? new Date(server.expiresAt)
+      : new Date()
+    const newExpiresAt = new Date(baseDate.getTime() + renewalMs)
+    const renewalDesc = formatDurationRu(
+      server.plan.renewalValue || server.plan.durationValue || 30,
+      server.plan.renewalUnit || server.plan.durationUnit || 'DAYS'
+    )
 
     // При продлении обновляем paidAmount на полную цену (скидка только при создании)
     await prisma.server.update({
@@ -70,7 +81,7 @@ export async function POST(request: NextRequest) {
         userId: user.id,
         type: 'PAYMENT',
         amount: -renewalCost,
-        description: `Продление сервера "${server.name}" на 30 дней`,
+        description: `Продление сервера "${server.name}" на ${renewalDesc}`,
         serverId: server.id,
       },
     })
