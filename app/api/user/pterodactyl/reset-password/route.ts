@@ -1,31 +1,64 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { generatePterodactylPassword, encryptPassword } from "@/lib/pterodactyl-password"
+import { findPterodactylUserByEmail, createPterodactylUser } from "@/lib/pterodactyl"
 
 const PTERODACTYL_URL = process.env.PTERODACTYL_URL || "https://panel.ayeronode.pw"
 const PTERODACTYL_API_KEY = process.env.PTERODACTYL_API_KEY
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
-    const user = await getAuthUser()
+    const user = await getAuthUser(request)
     if (!user) {
       return NextResponse.json({ error: "Не авторизован" }, { status: 401 })
     }
 
     const dbUser = await prisma.user.findUnique({
       where: { id: user.id },
-      select: { pterodactylId: true, email: true }
+      select: { id: true, pterodactylId: true, email: true, name: true }
     })
 
-    if (!dbUser?.pterodactylId) {
-      return NextResponse.json({ error: "Аккаунт Pterodactyl не найден" }, { status: 404 })
+    if (!dbUser) {
+      return NextResponse.json({ error: "Пользователь не найден" }, { status: 404 })
+    }
+
+    let pteroId = dbUser.pterodactylId
+
+    // Если pterodactylId ещё не привязан в БД, попробуем найти или создать в панели
+    if (!pteroId) {
+      const existing = await findPterodactylUserByEmail(dbUser.email)
+      if (existing) {
+        pteroId = existing.id
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { pterodactylId: pteroId }
+        })
+      } else {
+        const username = dbUser.email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '').slice(0, 16) || 'user'
+        const initialPassword = generatePterodactylPassword()
+        const created = await createPterodactylUser({
+          email: dbUser.email,
+          username: `${username}_${Date.now().toString().slice(-4)}`,
+          firstName: dbUser.name || 'User',
+          lastName: dbUser.id.slice(-4),
+          password: initialPassword,
+        })
+        pteroId = created.id
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { 
+            pterodactylId: pteroId,
+            pterodactylPassword: encryptPassword(initialPassword)
+          }
+        })
+      }
     }
 
     const newPassword = generatePterodactylPassword()
 
-    // Update password in Pterodactyl
-    const res = await fetch(`${PTERODACTYL_URL}/api/application/users/${dbUser.pterodactylId}`, {
+    // Обновляем пароль в Pterodactyl Panel через Application API
+    const res = await fetch(`${PTERODACTYL_URL}/api/application/users/${pteroId}`, {
       method: "PATCH",
       headers: {
         "Authorization": `Bearer ${PTERODACTYL_API_KEY}`,
@@ -35,25 +68,25 @@ export async function POST() {
       body: JSON.stringify({
         email: dbUser.email,
         username: dbUser.email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '').slice(0, 20) || 'user',
-        first_name: user.name || dbUser.email.split('@')[0],
+        first_name: dbUser.name || dbUser.email.split('@')[0],
         last_name: "User",
         password: newPassword
       })
     })
 
     if (!res.ok) {
-      const error = await res.text()
-      console.error("[Pterodactyl Reset Password] Error:", error)
-      return NextResponse.json({ error: "Ошибка сброса пароля" }, { status: 500 })
+      const errorText = await res.text()
+      console.error("[Pterodactyl Reset Password] API Error:", errorText)
+      return NextResponse.json({ error: "Ошибка смены пароля в панели" }, { status: 500 })
     }
 
-    // Сохраняем новый пароль в базе данных
+    // Сохраняем новый пароль в базе данных биллинга
     await prisma.user.update({
       where: { id: user.id },
       data: { pterodactylPassword: encryptPassword(newPassword) }
     })
 
-    // Send email with new password
+    // Отправляем пароль на email пользователя (если настроен SMTP)
     try {
       const { sendEmail } = await import("@/lib/email")
       await sendEmail({
@@ -61,7 +94,7 @@ export async function POST() {
         subject: "Новый пароль от панели управления",
         html: `
           <h2>Сброс пароля</h2>
-          <p>Ваш новый пароль от панели управления серверами:</p>
+          <p>Ваш новый пароль от панели управления серверами AyeroNode:</p>
           <p style="font-size: 18px; font-weight: bold; background: #f0f0f0; padding: 10px; border-radius: 5px;">${newPassword}</p>
           <p>Панель: <a href="${PTERODACTYL_URL}">${PTERODACTYL_URL}</a></p>
           <p>Логин: ${dbUser.email}</p>
@@ -71,9 +104,13 @@ export async function POST() {
       console.error("[Email] Error sending password:", emailError)
     }
 
-    return NextResponse.json({ success: true, message: "Новый пароль отправлен на почту" })
+    return NextResponse.json({ 
+      success: true, 
+      message: "Новый пароль успешно установлен!",
+      password: newPassword
+    })
   } catch (error) {
     console.error("[Pterodactyl Reset Password] Error:", error)
-    return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
+    return NextResponse.json({ error: "Внутренняя ошибка сервера" }, { status: 500 })
   }
 }

@@ -1,7 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { Server, Plus, Loader2, ExternalLink, ChevronDown, Trash2, Clock, Calendar, RefreshCw, Cloud, Monitor, Globe, Copy, Dices, Eye, EyeOff, Check, MemoryStick, Cpu, HardDrive, Wallet, Activity, Code, Key, Terminal, Play, Square, RotateCw, Zap } from "lucide-react"
+import { 
+  Server, Plus, Loader2, ExternalLink, ChevronDown, Trash2, Clock, 
+  Calendar, RefreshCw, Cloud, Monitor, Globe, Copy, Dices, Eye, 
+  EyeOff, Check, MemoryStick, Cpu, HardDrive, Wallet, Activity, 
+  Code, Key, Terminal, Play, Square, RotateCw, Zap, Search, X, 
+  Filter, Sparkles 
+} from "lucide-react"
 import { User, ServerData, VdsServer, locationFlags } from "../types"
 import { formatBytes, formatUsedBytes, calculateRefund, formatTimeRemaining } from "../utils"
 import { useState, useCallback, useRef, useEffect } from "react"
@@ -82,8 +88,13 @@ export function ServersTab({
   const [expandedVdsId, setExpandedVdsId] = useState<string | null>(null)
   const [openingPanelId, setOpeningPanelId] = useState<number | null>(null)
   const [otherServicesCount, setOtherServicesCount] = useState(0)
+  const [categoryFilter, setCategoryFilter] = useState<string>("ALL")
+  const [searchQuery, setSearchQuery] = useState<string>("")
   const totalServers = servers.length + vdsServers.length + otherServicesCount
   const isLoading = loadingServers || loadingVds
+
+  const activeCount = servers.filter(s => s.status === 'ACTIVE').length + vdsServers.filter(s => s.status === 'ACTIVE' || s.status === 'running').length
+  const totalMonthlySpend = servers.reduce((acc, s) => acc + s.plan.price, 0) + vdsServers.reduce((acc, s) => acc + (s.price || 0), 0)
 
   const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string }>>([])
 
@@ -242,135 +253,243 @@ export function ServersTab({
     }
   }, [])
 
+  const filteredServers = servers.filter(s => {
+    const q = searchQuery.trim().toLowerCase()
+    const matchesSearch = !q || 
+      s.name.toLowerCase().includes(q) || 
+      s.plan.name.toLowerCase().includes(q)
+    const matchesCat = categoryFilter === "ALL" || (s.plan?.category || 'MINECRAFT') === categoryFilter
+    return matchesSearch && matchesCat
+  })
+
+  const filteredVds = vdsServers.filter(v => {
+    const q = searchQuery.trim().toLowerCase()
+    const matchesSearch = !q || 
+      v.name.toLowerCase().includes(q) || 
+      (v.ip && v.ip.includes(q)) ||
+      (v.planName && v.planName.toLowerCase().includes(q))
+    const matchesCat = categoryFilter === "ALL" || categoryFilter === "VDS"
+    return matchesSearch && matchesCat
+  })
+
+  const showOtherServices = categoryFilter === "ALL" || categoryFilter === "OTHER"
+  const hasResults = filteredServers.length > 0 || filteredVds.length > 0 || (showOtherServices && otherServicesCount > 0)
+
   return (
     <>
-      <div className="max-w-5xl mx-auto pb-8 animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-foreground">Мои серверы</h1>
-          <p className="text-sm text-muted-foreground">
-            {totalServers > 0 
-              ? `${totalServers} сервер${totalServers === 1 ? '' : totalServers < 5 ? 'а' : 'ов'}`
-              : 'Нет активных серверов'}
-          </p>
-        </div>
+      <div className="max-w-5xl mx-auto pb-8 animate-in fade-in slide-in-from-bottom-4 duration-300 space-y-6">
         
-        <Link 
-          href="/client/create"
-          className="flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:bg-foreground/90 transition-colors duration-200"
-        >
-          <Plus className="size-4" />
-          Создать сервер
-        </Link>
-      </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        {/* Заголовок страницы и действия */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">Мои серверы</h1>
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card/60 border border-border/60 text-xs font-medium text-foreground">
+                <Server className="size-3.5 text-primary" />
+                <span>Всего: <strong>{totalServers}</strong></span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card/60 border border-border/60 text-xs font-medium text-foreground">
+                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-emerald-400 font-semibold">{activeCount}</span> онлайн
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card/60 border border-border/60 text-xs font-medium text-foreground">
+                <Wallet className="size-3.5 text-muted-foreground" />
+                <span>Расход: <strong>{totalMonthlySpend} ₽/мес</strong></span>
+              </span>
+            </div>
+          </div>
+          
+          <Link 
+            href="/client/create"
+            className="inline-flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-xs sm:text-sm font-semibold text-background hover:bg-foreground/90 active:scale-[0.98] transition-all shadow-md shrink-0 self-start sm:self-auto cursor-pointer"
+          >
+            <Plus className="size-4" />
+            <span>Создать сервер</span>
+          </Link>
         </div>
-      ) : (
-        <div className="space-y-4">
-          {/* Пустое состояние - показываем только если нет вообще никаких серверов */}
-          {totalServers === 0 && (
-            <div className="rounded-2xl border border-border/50 bg-card/30 p-10 text-center">
-              <h2 className="font-heading text-xl font-bold text-foreground mb-2">Начните прямо сейчас</h2>
-              <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                Создайте свой первый сервер за пару минут. Выберите тариф, настройте и запустите.
-              </p>
-              <Link 
-                href="/client/create"
-                className="inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-sm font-medium text-background hover:bg-foreground/90 transition-colors duration-200"
-              >
-                <Plus className="size-4" />
-                Создать первый сервер
-              </Link>
+
+        {/* Панель поиска и фильтрации */}
+        {totalServers > 0 && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {/* Поисковая строка */}
+            <div className="relative flex-1">
+              <Search className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Поиск по названию или тарифу..."
+                className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-card/60 border border-border/70 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 focus:bg-card/90 transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
             </div>
-          )}
 
-          {/* VDS серверы */}
-          {vdsServers.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Cloud className="size-4" />
-                <span>VDS серверы ({vdsServers.length})</span>
-              </div>
-              {vdsServers.map((vds) => (
-                <VdsCard
-                  key={vds.id}
-                  vds={vds}
-                  isExpanded={expandedVdsId === vds.id}
-                  onToggle={() => setExpandedVdsId(expandedVdsId === vds.id ? null : vds.id)}
-                  openingPanelId={openingPanelId}
-                  onOpenPanel={openVdsPanel}
-                  onRenew={onRenewVds}
-                  renewingId={renewingVdsId}
-                  userBalance={user.balance}
-                  onChangePassword={() => setPasswordModalVds(vds)}
-                  onReinstallClick={() => setReinstallModalVds(vds)}
-                  reinstallingId={reinstallingVdsId}
-                />
-              ))}
+            {/* Вкладки категорий */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+              {[
+                { key: "ALL", label: "Все", count: totalServers },
+                { key: "MINECRAFT", label: "Minecraft", count: servers.filter(s => (s.plan?.category || 'MINECRAFT') === 'MINECRAFT').length },
+                { key: "VDS", label: "VDS", count: vdsServers.length },
+                { key: "CODING", label: "Coding", count: servers.filter(s => s.plan?.category === 'CODING').length },
+                ...(otherServicesCount > 0 ? [{ key: "OTHER", label: "Другие", count: otherServicesCount }] : []),
+              ].filter(t => t.count > 0 || t.key === "ALL").map((tab) => {
+                const isActive = categoryFilter === tab.key
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setCategoryFilter(tab.key)}
+                    className={`px-3 py-2 rounded-xl text-xs font-medium transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                      isActive
+                        ? "bg-foreground text-background font-semibold shadow-sm"
+                        : "bg-card/50 hover:bg-accent border border-border/50 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-background/20 text-background' : 'bg-muted text-muted-foreground'}`}>
+                      {tab.count}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Другие сервисы (Dedicated, Домены, StorageBox) - ВСЕГДА рендерим */}
-          <OtherServicesSection 
-            userBalance={user.balance}
-            onBalanceUpdate={async () => {
-              // Reload user data
-              const res = await fetch('/api/auth/me')
-              if (res.ok) {
-                const data = await res.json()
-                // User balance will be updated in parent
-              }
-            }}
-            onServicesLoaded={(count) => setOtherServicesCount(count)}
-          />
-
-          {/* Группировка серверов по категориям */}
-          {(() => {
-            // Получаем уникальные категории из существующих серверов
-            const presentCategories = Array.from(new Set(servers.map(s => s.plan?.category || 'MINECRAFT')))
-            
-            return presentCategories.map((catKey) => {
-              const catServers = servers.filter(s => (s.plan?.category || 'MINECRAFT') === catKey)
-              if (catServers.length === 0) return null
-              
-              const catInfo = categoriesConfig.find(c => c.key === catKey)
-              const catName = catInfo?.name || (catKey === 'MINECRAFT' ? 'Игровые серверы' : catKey === 'CODING' ? 'Coding серверы' : catKey)
-              const isCoding = catKey === 'CODING'
-
-              return (
-                <div key={catKey} className="space-y-4">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    {catKey === 'MINECRAFT' ? <Server className="size-4" /> : catKey === 'CODING' ? <Code className="size-4" /> : <Zap className="size-4" />}
-                    <span>{catName} ({catServers.length})</span>
-                  </div>
-                  {catServers.map((server) => {
-                    const isExpanded = expandedServerId === server.id
-                    return (
-                      <ServerCard
-                        key={server.id}
-                        server={server}
-                        user={user}
-                        isExpanded={isExpanded}
-                        onToggle={() => setExpandedServerId(isExpanded ? null : server.id)}
-                        onDeleteClick={() => onDeleteClick(server)}
-                        onRenewServer={onRenewServer}
-                        isRenewing={renewingServerId === server.id}
-                        isCoding={isCoding}
-                        onStartupClick={() => setStartupModalServer(server)}
-                        onPowerAction={onPowerAction}
-                        powerActionLoading={powerActionLoading}
-                      />
-                    )
-                  })}
+        {isLoading ? (
+          <div className="flex items-center justify-center py-24">
+            <Loader2 className="size-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Пустое состояние - если вообще нет серверов */}
+            {totalServers === 0 && (
+              <div className="rounded-3xl border border-dashed border-border/80 bg-card/30 p-10 text-center space-y-3">
+                <div className="size-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mx-auto">
+                  <Server className="size-7" />
                 </div>
-              )
-            })
-          })()}
-        </div>
-      )}
+                <h2 className="font-heading text-lg font-bold text-foreground">У вас пока нет активных серверов</h2>
+                <p className="text-muted-foreground text-xs max-w-md mx-auto">
+                  Создайте свой первый игровой сервер или VDS инстанс за пару минут.
+                </p>
+                <div className="pt-2">
+                  <Link 
+                    href="/client/create"
+                    className="inline-flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-xs font-semibold text-background hover:opacity-90 transition-all shadow-md"
+                  >
+                    <Plus className="size-4" />
+                    Создать первый сервер
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Если поиск не дал результатов */}
+            {totalServers > 0 && !hasResults && (
+              <div className="rounded-2xl border border-dashed border-border/60 bg-card/20 p-8 text-center text-xs text-muted-foreground">
+                <p className="font-semibold text-foreground text-sm">Ничего не найдено</p>
+                <p className="mt-1">По запросу «{searchQuery}» нет совпадающих серверов.</p>
+                <button
+                  type="button"
+                  onClick={() => { setSearchQuery(""); setCategoryFilter("ALL") }}
+                  className="mt-3 text-primary hover:underline font-medium"
+                >
+                  Сбросить фильтры
+                </button>
+              </div>
+            )}
+
+            {/* VDS серверы */}
+            {filteredVds.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <Cloud className="size-4 text-blue-400" />
+                  <span>VDS инстансы ({filteredVds.length})</span>
+                </div>
+                {filteredVds.map((vds) => (
+                  <VdsCard
+                    key={vds.id}
+                    vds={vds}
+                    isExpanded={expandedVdsId === vds.id}
+                    onToggle={() => setExpandedVdsId(expandedVdsId === vds.id ? null : vds.id)}
+                    openingPanelId={openingPanelId}
+                    onOpenPanel={openVdsPanel}
+                    onRenew={onRenewVds}
+                    renewingId={renewingVdsId}
+                    userBalance={user.balance}
+                    onChangePassword={() => setPasswordModalVds(vds)}
+                    onReinstallClick={() => setReinstallModalVds(vds)}
+                    reinstallingId={reinstallingVdsId}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Другие сервисы (Dedicated, Домены, StorageBox) */}
+            {showOtherServices && (
+              <OtherServicesSection 
+                userBalance={user.balance}
+                onBalanceUpdate={async () => {
+                  const res = await fetch('/api/auth/me')
+                  if (res.ok) {
+                    const data = await res.json()
+                  }
+                }}
+                onServicesLoaded={(count) => setOtherServicesCount(count)}
+              />
+            )}
+
+            {/* Группировка серверов по категориям */}
+            {(() => {
+              const presentCategories = Array.from(new Set(filteredServers.map(s => s.plan?.category || 'MINECRAFT')))
+              
+              return presentCategories.map((catKey) => {
+                const catServers = filteredServers.filter(s => (s.plan?.category || 'MINECRAFT') === catKey)
+                if (catServers.length === 0) return null
+                
+                const catInfo = categoriesConfig.find(c => c.key === catKey)
+                const catName = catInfo?.name || (catKey === 'MINECRAFT' ? 'Игровые серверы' : catKey === 'CODING' ? 'Coding серверы' : catKey)
+                const isCoding = catKey === 'CODING'
+
+                return (
+                  <div key={catKey} className="space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      {catKey === 'MINECRAFT' ? <Server className="size-4 text-emerald-400" /> : catKey === 'CODING' ? <Code className="size-4 text-purple-400" /> : <Zap className="size-4 text-amber-400" />}
+                      <span>{catName} ({catServers.length})</span>
+                    </div>
+                    {catServers.map((server) => {
+                      const isExpanded = expandedServerId === server.id
+                      return (
+                        <ServerCard
+                          key={server.id}
+                          server={server}
+                          user={user}
+                          isExpanded={isExpanded}
+                          onToggle={() => setExpandedServerId(isExpanded ? null : server.id)}
+                          onDeleteClick={() => onDeleteClick(server)}
+                          onRenewServer={onRenewServer}
+                          isRenewing={renewingServerId === server.id}
+                          isCoding={isCoding}
+                          onStartupClick={() => setStartupModalServer(server)}
+                          onPowerAction={onPowerAction}
+                          powerActionLoading={powerActionLoading}
+                        />
+                      )
+                    })}
+                  </div>
+                )
+              })
+            })()}
+          </div>
+        )}
       </div>
 
       {/* Модальное окно смены пароля VDS - на уровне всего экрана */}
@@ -753,27 +872,56 @@ function VdsCard({ vds, isExpanded, onToggle, openingPanelId, onOpenPanel, onRen
 
   return (
     <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
-      isExpanded ? 'border-border bg-card/50' : 'border-border/50 bg-card/30 hover:border-border'
+      isExpanded 
+        ? 'border-blue-500/50 bg-card/70 shadow-2xl ring-1 ring-blue-500/20' 
+        : 'border-border/60 bg-card/40 backdrop-blur-md hover:border-border hover:bg-card/60'
     }`}>
-      <div className="flex items-center gap-4 p-5 cursor-pointer" onClick={onToggle}>
-        <div className={`size-12 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300 ${
-          isExpanded ? 'bg-foreground' : 'bg-muted/40'
+      <div className="flex items-center gap-4 p-4 sm:p-5 cursor-pointer" onClick={onToggle}>
+        <div className={`size-11 sm:size-12 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300 ${
+          isExpanded 
+            ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 ring-1 ring-blue-500/20' 
+            : 'bg-muted/50 text-muted-foreground'
         }`}>
           {osLogo ? (
-            <img src={osLogo} alt="" className="size-6" />
+            <img src={osLogo} alt="" className="size-6 object-contain" />
           ) : (
-            <Cloud className={`size-5 transition-colors duration-300 ${isExpanded ? 'text-background' : 'text-muted-foreground'}`} />
+            <Cloud className="size-5" />
           )}
         </div>
         
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 mb-0.5">
-            <h3 className="font-heading font-bold text-foreground truncate">{vds.name}</h3>
+          <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
+            <h3 className="font-heading font-bold text-foreground text-sm sm:text-base truncate">{vds.name}</h3>
+            <div className={`shrink-0 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-${status.color}-500/10 text-${status.color}-400 border border-${status.color}-500/20`}>
+              <span className={`size-1.5 rounded-full bg-${status.color}-500 ${status.color === 'emerald' ? 'animate-pulse' : ''}`} />
+              {status.label}
+            </div>
           </div>
-          <p className="text-sm text-muted-foreground flex items-center gap-2">
-            VDS • 
+          <div className="flex items-center gap-2 flex-wrap text-xs">
+            <span className="font-semibold text-foreground/90 px-2 py-0.5 rounded-md bg-muted/40 border border-border/40 text-[11px]">
+              {vds.planName || 'VDS'}
+            </span>
+            {vds.ram && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+                <MemoryStick className="size-3 text-purple-400" />
+                {vds.ram} GB
+              </span>
+            )}
+            {vds.cpu && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+                <Cpu className="size-3 text-blue-400" />
+                {vds.cpu}c
+              </span>
+            )}
+            {vds.disk && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+                <HardDrive className="size-3 text-emerald-400" />
+                {vds.disk} GB
+              </span>
+            )}
+            <span className="text-muted-foreground/40">•</span>
             <span 
-              className={`font-mono cursor-pointer transition-all duration-300 ${showIp ? '' : 'blur-[4px] hover:blur-[2px]'}`}
+              className={`font-mono text-[11px] cursor-pointer transition-all duration-300 ${showIp ? 'text-foreground' : 'text-muted-foreground blur-[4px] hover:blur-[2px]'}`}
               onClick={(e) => { e.stopPropagation(); setShowIp(!showIp) }}
               title={showIp ? 'Скрыть IP' : 'Показать IP'}
             >
@@ -781,11 +929,11 @@ function VdsCard({ vds, isExpanded, onToggle, openingPanelId, onOpenPanel, onRen
             </span>
             <button
               onClick={(e) => { e.stopPropagation(); setShowIp(!showIp) }}
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
-              {showIp ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+              {showIp ? <EyeOff className="size-3" /> : <Eye className="size-3" />}
             </button>
-          </p>
+          </div>
         </div>
         
         <div className="flex items-center gap-2 shrink-0">
@@ -796,191 +944,182 @@ function VdsCard({ vds, isExpanded, onToggle, openingPanelId, onOpenPanel, onRen
                 onOpenPanel(vds.vmmanager6_host_id)
               }}
               disabled={openingPanelId === vds.vmmanager6_host_id}
-              className="flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-background hover:bg-foreground/90 transition-colors duration-200 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-3.5 py-2 text-xs font-semibold text-background hover:bg-foreground/90 transition-all shadow-sm cursor-pointer disabled:opacity-50"
             >
               {openingPanelId === vds.vmmanager6_host_id ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <ExternalLink className="size-4" />
+                <ExternalLink className="size-3.5" />
               )}
-              Панель
+              <span className="hidden sm:inline">Панель</span>
             </button>
           )}
-          <div className={`size-9 rounded-xl flex items-center justify-center transition-all duration-300 ${
-            isExpanded ? 'bg-muted/50 text-foreground' : 'text-muted-foreground hover:text-foreground'
+          <div className={`size-8 rounded-xl flex items-center justify-center transition-all bg-muted/30 hover:bg-muted/60 ${
+            isExpanded ? 'text-foreground' : 'text-muted-foreground'
           }`}>
             <ChevronDown className={`size-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
           </div>
         </div>
       </div>
 
-      <div className={`border-t border-border/50 bg-muted/10 overflow-hidden transition-all duration-300 ${
-        isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
+      {/* Развернутое состояние */}
+      <div className={`border-t border-border/50 bg-background/30 overflow-hidden transition-all duration-300 ${
+        isExpanded ? 'max-h-[800px] opacity-100 p-4 sm:p-5 space-y-4' : 'max-h-0 opacity-0 p-0'
       }`}>
-        <div className="p-5 grid gap-4 sm:grid-cols-3">
-          {/* Сеть */}
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Сеть</p>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Globe className="size-3.5" />
-                  IP адрес
+        {/* Tier 1: Параметры VDS */}
+        <div>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
+            Ресурсы виртуального сервера
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1">
+              <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+                <Cpu className="size-3.5 text-blue-400" />
+                Процессор
+              </span>
+              <p className="font-semibold text-foreground text-sm">{vds.cpu ? `${vds.cpu} vCPU` : '—'}</p>
+            </div>
+            <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1">
+              <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+                <MemoryStick className="size-3.5 text-purple-400" />
+                Память RAM
+              </span>
+              <p className="font-semibold text-foreground text-sm">{vds.ram ? `${vds.ram} GB` : '—'}</p>
+            </div>
+            <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1">
+              <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+                <HardDrive className="size-3.5 text-emerald-400" />
+                NVMe Диск
+              </span>
+              <p className="font-semibold text-foreground text-sm">{vds.disk ? `${vds.disk} GB` : '—'}</p>
+            </div>
+            <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1">
+              <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+                <Globe className="size-3.5 text-amber-400" />
+                Канал сети
+              </span>
+              <p className="font-semibold text-foreground text-sm">1 Гбит/с</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Tier 2: Сеть, ОС и Период */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div className="rounded-xl border border-border/50 bg-card/40 p-3 space-y-2">
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              Сеть и доступ
+            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">IP адрес</span>
+              <div className="flex items-center gap-1.5">
+                <span className={`font-mono font-medium ${showIp ? 'text-foreground' : 'text-muted-foreground blur-[4px]'}`}>
+                  {ipAddress}
                 </span>
-                <div className="flex items-center gap-2">
-                  <span 
-                    className={`text-foreground font-mono font-medium cursor-pointer transition-all duration-300 ${showIp ? '' : 'blur-[4px]'}`}
-                    onClick={() => setShowIp(!showIp)}
-                  >
-                    {ipAddress}
-                  </span>
+                <button
+                  onClick={() => setShowIp(!showIp)}
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  {showIp ? <EyeOff className="size-3" /> : <Eye className="size-3" />}
+                </button>
+                {ipAddress !== '—' && ipAddress !== 'Назначается...' && showIp && (
                   <button
-                    onClick={() => setShowIp(!showIp)}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={copyIp}
+                    className="text-muted-foreground hover:text-foreground cursor-pointer"
+                    title="Скопировать"
                   >
-                    {showIp ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                    {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
                   </button>
-                  {ipAddress !== '—' && ipAddress !== 'Назначается...' && showIp && (
-                    <button
-                      onClick={copyIp}
-                      className="text-muted-foreground hover:text-foreground transition-colors"
-                      title="Скопировать"
-                    >
-                      {copied ? (
-                        <Check className="size-3.5 text-emerald-500" />
-                      ) : (
-                        <Copy className="size-3.5" />
-                      )}
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Операционная система</span>
+              <span className="font-medium text-foreground flex items-center gap-1.5">
+                {osLogo && <img src={osLogo} alt="" className="size-3.5 object-contain" />}
+                <span>{osName || '—'}</span>
+              </span>
             </div>
           </div>
 
-          {/* Система */}
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Система</p>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Activity className="size-3.5" />
-                  Статус
-                </span>
-                <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-${status.color}-500/10 text-${status.color}-500`}>
-                  <span className={`size-1.5 rounded-full bg-${status.color}-500`}></span>
-                  {status.label}
-                </div>
-              </div>
-              {vds.expiresAt && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <Calendar className="size-3.5" />
-                    Активен до
-                  </span>
-                  <span className="text-foreground font-medium">
-                    {new Date(vds.expiresAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  </span>
-                </div>
-              )}
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Monitor className="size-3.5" />
-                  ОС
-                </span>
-                <span className="text-foreground font-medium flex items-center gap-1.5">
-                  {osLogo && <img src={osLogo} alt="" className="size-4" />}
-                  {osName || '—'}
+          <div className="rounded-xl border border-border/50 bg-card/40 p-3 space-y-2">
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              Период аренды
+            </span>
+            {vds.expiresAt && (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Активен до</span>
+                <span className="font-semibold text-foreground">
+                  {new Date(vds.expiresAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <MemoryStick className="size-3.5" />
-                  RAM
-                </span>
-                <span className="text-foreground font-medium">{vds.ram ? `${vds.ram} GB` : '—'}</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Cpu className="size-3.5" />
-                  CPU
-                </span>
-                <span className="text-foreground font-medium">{vds.cpu ? `${vds.cpu} ядер` : '—'}</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <HardDrive className="size-3.5" />
-                  Диск
-                </span>
-                <span className="text-foreground font-medium">{vds.disk ? `${vds.disk} GB` : '—'}</span>
-              </div>
+            )}
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Статус инстанса</span>
+              <span className="text-foreground font-medium flex items-center gap-1">
+                <span className={`size-1.5 rounded-full bg-${status.color}-500`} />
+                {status.label}
+              </span>
             </div>
           </div>
+        </div>
 
-          {/* Действия */}
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Действия</p>
-            <div className="space-y-2">
-              {vds.vmmanager6_host_id && (
-                <button 
-                  onClick={() => onOpenPanel(vds.vmmanager6_host_id)}
-                  disabled={openingPanelId === vds.vmmanager6_host_id}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-foreground py-2 text-sm font-medium text-background hover:bg-foreground/90 transition-colors duration-200 disabled:opacity-50"
-                >
-                  {openingPanelId === vds.vmmanager6_host_id ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <ExternalLink className="size-4" />
-                  )}
-                  Открыть панель
-                </button>
-              )}
-              {vds.vmmanager6_host_id && onRenew && vds.price !== undefined && (
-                <>
-                  <button 
-                    onClick={() => onRenew(vds.vmmanager6_host_id)}
-                    disabled={renewingId === vds.vmmanager6_host_id || (vds.price > 0 && userBalance !== undefined && userBalance < vds.price)}
-                    className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 py-2 text-sm font-medium text-emerald-500 hover:bg-emerald-500/20 transition-colors duration-200 disabled:opacity-50"
-                  >
-                    {renewingId === vds.vmmanager6_host_id ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <RefreshCw className="size-4" />
-                    )}
-                    Продлить {vds.price > 0 ? `(${vds.price} ₽)` : '(бесплатно)'}
-                  </button>
-                  {vds.price > 0 && userBalance !== undefined && userBalance < vds.price && (
-                    <p className="text-xs text-amber-500 text-center">
-                      Недостаточно средств
-                    </p>
-                  )}
-                </>
-              )}
-              {/* Дата истечения убрана - теперь в секции Система */}
-              {vds.vmmanager6_host_id && onReinstallClick && (
-                <button 
-                  onClick={onReinstallClick}
-                  disabled={reinstallingId === vds.vmmanager6_host_id}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 py-2 text-sm font-medium text-amber-500 hover:bg-amber-500/20 transition-colors duration-200 disabled:opacity-50"
-                >
-                  {reinstallingId === vds.vmmanager6_host_id ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="size-4" />
-                  )}
-                  Переустановить ОС
-                </button>
-              )}
-              {vds.vmmanager6_host_id && onChangePassword && (
-                <button 
-                  onClick={onChangePassword}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-500/10 border border-blue-500/20 py-2 text-sm font-medium text-blue-500 hover:bg-blue-500/20 transition-colors duration-200"
-                >
-                  <Key className="size-4" />
-                  Сменить пароль
-                </button>
-              )}
-            </div>
+        {/* Tier 3: Панель действий */}
+        <div className="pt-2 border-t border-border/40 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {vds.vmmanager6_host_id && (
+              <button 
+                onClick={() => onOpenPanel(vds.vmmanager6_host_id)}
+                disabled={openingPanelId === vds.vmmanager6_host_id}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-semibold text-background hover:bg-foreground/90 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {openingPanelId === vds.vmmanager6_host_id ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <ExternalLink className="size-3.5" />
+                )}
+                <span>Открыть панель</span>
+              </button>
+            )}
+
+            {vds.vmmanager6_host_id && onReinstallClick && (
+              <button 
+                onClick={onReinstallClick}
+                disabled={reinstallingId === vds.vmmanager6_host_id}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-card/80 border border-border/70 hover:border-border px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {reinstallingId === vds.vmmanager6_host_id ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-3.5 text-amber-400" />
+                )}
+                <span>Переустановить ОС</span>
+              </button>
+            )}
+
+            {vds.vmmanager6_host_id && onChangePassword && (
+              <button 
+                onClick={onChangePassword}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-card/80 border border-border/70 hover:border-border px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all cursor-pointer"
+              >
+                <Key className="size-3.5 text-blue-400" />
+                <span>Сменить пароль</span>
+              </button>
+            )}
+
+            {vds.vmmanager6_host_id && onRenew && vds.price !== undefined && (
+              <button 
+                onClick={() => onRenew(vds.vmmanager6_host_id)}
+                disabled={renewingId === vds.vmmanager6_host_id || (vds.price > 0 && userBalance !== undefined && userBalance < vds.price)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-card/80 border border-border/70 hover:border-border px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {renewingId === vds.vmmanager6_host_id ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-3.5 text-emerald-400" />
+                )}
+                <span>Продлить {vds.price > 0 ? `(${vds.price} ₽)` : '(бесплатно)'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -1026,6 +1165,16 @@ function ServerCard({
   const usedCpu = res ? `${res.cpu_absolute.toFixed(2)}%` : (isOff ? '0%' : null)
   const usedDisk = res ? formatUsedBytes(res.disk_bytes) : null
 
+  const ramPercent = res && server.plan.ram > 0
+    ? Math.min(100, Math.round((res.memory_bytes / server.plan.ram) * 100))
+    : 0
+  const cpuPercent = res
+    ? Math.min(100, Math.round(res.cpu_absolute))
+    : 0
+  const diskPercent = res && server.plan.disk > 0
+    ? Math.min(100, Math.round((res.disk_bytes / server.plan.disk) * 100))
+    : 0
+
   const statusConfig = {
     ACTIVE: { color: 'emerald', label: 'Онлайн' },
     INSTALLING: { color: 'amber', label: 'Установка' },
@@ -1039,33 +1188,56 @@ function ServerCard({
 
   return (
     <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
-      isExpanded ? 'border-border bg-card/50' : 'border-border/50 bg-card/30 hover:border-border'
+      isExpanded 
+        ? 'border-primary/50 bg-card/70 shadow-2xl ring-1 ring-primary/20' 
+        : 'border-border/60 bg-card/40 backdrop-blur-md hover:border-border hover:bg-card/60'
     }`}>
-      <div className="flex items-center gap-4 p-5 cursor-pointer" onClick={onToggle}>
-        <div className={`size-12 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300 ${
-          isExpanded ? 'bg-foreground' : 'bg-muted/40'
+      <div className="flex items-center gap-4 p-4 sm:p-5 cursor-pointer" onClick={onToggle}>
+        <div className={`size-11 sm:size-12 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300 ${
+          isExpanded 
+            ? 'bg-primary/20 text-primary border border-primary/30 ring-1 ring-primary/20' 
+            : 'bg-muted/50 text-muted-foreground'
         }`}>
           {isCoding ? (
-            <Code className={`size-5 transition-colors duration-300 ${isExpanded ? 'text-background' : 'text-muted-foreground'}`} />
+            <Code className="size-5" />
           ) : (
-            <Server className={`size-5 transition-colors duration-300 ${isExpanded ? 'text-background' : 'text-muted-foreground'}`} />
+            <Server className="size-5" />
           )}
         </div>
         
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 mb-0.5">
-            <h3 className="font-heading font-bold text-foreground truncate">{server.name}</h3>
-            <div className={`shrink-0 flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-${status.color}-500/10 text-${status.color}-500`}>
-              <span className={`size-1.5 rounded-full bg-${status.color}-500`}></span>
+          <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
+            <h3 className="font-heading font-bold text-foreground text-sm sm:text-base truncate">{server.name}</h3>
+            <div className={`shrink-0 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-${status.color}-500/10 text-${status.color}-400 border border-${status.color}-500/20`}>
+              <span className={`size-1.5 rounded-full bg-${status.color}-500 ${status.color === 'emerald' ? 'animate-pulse' : ''}`} />
               {status.label}
             </div>
           </div>
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5 flex-wrap">
-            {server.plan.name}
-            <span className="inline-flex items-center gap-0.5"><MemoryStick className="size-3" />{formatBytes(server.plan.ram)}</span>
-            <span className="inline-flex items-center gap-0.5"><Cpu className="size-3" />{server.plan.cpu}%</span>
-            <span className="inline-flex items-center gap-0.5"><HardDrive className="size-3" />{formatBytes(server.plan.disk)}</span>
-          </p>
+          <div className="flex items-center gap-2 flex-wrap text-xs">
+            <span className="font-semibold text-foreground/90 px-2 py-0.5 rounded-md bg-muted/40 border border-border/40 text-[11px]">
+              {server.plan.name}
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+              <MemoryStick className="size-3 text-purple-400" />
+              {formatBytes(server.plan.ram)}
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+              <Cpu className="size-3 text-blue-400" />
+              {server.plan.cpu}%
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+              <HardDrive className="size-3 text-emerald-400" />
+              {formatBytes(server.plan.disk)}
+            </span>
+            {server.node && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
+                {server.node.countryCode && locationFlags[server.node.countryCode] && (
+                  <img src={locationFlags[server.node.countryCode]} alt="" className="size-3.5 rounded-sm" />
+                )}
+                <span>{server.node.locationName || server.node.name}</span>
+              </span>
+            )}
+          </div>
         </div>
         
         <div className="flex items-center gap-2 shrink-0">
@@ -1075,256 +1247,268 @@ function ServerCard({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-background hover:bg-foreground/90 transition-colors duration-200"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-3.5 py-2 text-xs font-semibold text-background hover:bg-foreground/90 transition-all shadow-sm cursor-pointer"
             >
-              <ExternalLink className="size-4" />
-              Панель
+              <ExternalLink className="size-3.5" />
+              <span className="hidden sm:inline">Панель</span>
             </a>
           ) : (
-            <div className="flex items-center gap-2 rounded-xl bg-muted/50 px-4 py-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
+            <div className="flex items-center gap-1.5 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin" />
             </div>
           )}
-          <div className={`size-9 rounded-xl flex items-center justify-center transition-all ${
-            isExpanded ? 'bg-muted/50 text-foreground' : 'text-muted-foreground hover:text-foreground'
+          <div className={`size-8 rounded-xl flex items-center justify-center transition-all bg-muted/30 hover:bg-muted/60 ${
+            isExpanded ? 'text-foreground' : 'text-muted-foreground'
           }`}>
             <ChevronDown className={`size-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
           </div>
         </div>
       </div>
 
-      <div className={`border-t border-border/50 bg-muted/10 overflow-hidden transition-all duration-300 ${
-        isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
+      {/* Развернутое состояние */}
+      <div className={`border-t border-border/50 bg-background/30 overflow-hidden transition-all duration-300 ${
+        isExpanded ? 'max-h-[800px] opacity-100 p-4 sm:p-5 space-y-4' : 'max-h-0 opacity-0 p-0'
       }`}>
-        <div className="p-5 grid gap-4 sm:grid-cols-4">
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <span>Ресурсы</span>
-              {server.status === 'ACTIVE' && (
-                <span className="inline-flex items-center gap-1 text-[10px] lowercase font-normal text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">
-                  <span className="size-1 rounded-full bg-emerald-400 animate-pulse" />
-                  live
+        {/* Tier 1: Живой мониторинг ресурсов с прогресс-барами */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Activity className="size-3.5 text-primary" />
+              Ресурсы инстанса
+            </span>
+            {server.status === 'ACTIVE' && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Live
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {/* RAM */}
+            <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
+                  <MemoryStick className="size-3.5 text-purple-400" />
+                  Память
                 </span>
-              )}
-            </p>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5"><MemoryStick className="size-3.5" />RAM</span>
-                <span className="text-foreground font-medium">
-                  {usedRam && (
-                    <>
-                      <span className={isOff ? "text-muted-foreground font-normal" : "text-emerald-400 font-semibold"}>
-                        {usedRam}
-                      </span>
-                      <span className="text-muted-foreground/60 mx-1">/</span>
-                    </>
-                  )}
-                  {formatBytes(server.plan.ram)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5"><Cpu className="size-3.5" />CPU</span>
-                <span className="text-foreground font-medium">
-                  {usedCpu && (
-                    <>
-                      <span className={isOff ? "text-muted-foreground font-normal" : "text-emerald-400 font-semibold"}>
-                        {usedCpu}
-                      </span>
-                      <span className="text-muted-foreground/60 mx-1">/</span>
-                    </>
-                  )}
-                  {server.plan.cpu}%
+                <span className="font-semibold text-foreground">
+                  {usedRam || "0 МБ"} <span className="text-muted-foreground font-normal">/ {formatBytes(server.plan.ram)}</span>
                 </span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5"><HardDrive className="size-3.5" />Диск</span>
-                <span className="text-foreground font-medium">
-                  {usedDisk && (
-                    <>
-                      <span className={isOff ? "text-muted-foreground font-normal" : "text-emerald-400 font-semibold"}>
-                        {usedDisk}
-                      </span>
-                      <span className="text-muted-foreground/60 mx-1">/</span>
-                    </>
-                  )}
-                  {formatBytes(server.plan.disk)}
+              <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
+                <div 
+                  className={`h-full transition-all duration-500 rounded-full ${ramPercent > 85 ? 'bg-red-500' : ramPercent > 65 ? 'bg-amber-500' : 'bg-purple-500'}`}
+                  style={{ width: `${isOff ? 0 : Math.max(3, ramPercent)}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground">
+                <span>Использование</span>
+                <span className="font-mono font-medium text-foreground">{isOff ? '0%' : `${ramPercent}%`}</span>
+              </div>
+            </div>
+
+            {/* CPU */}
+            <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
+                  <Cpu className="size-3.5 text-blue-400" />
+                  Процессор
                 </span>
+                <span className="font-semibold text-foreground">
+                  {usedCpu || "0%"} <span className="text-muted-foreground font-normal">/ {server.plan.cpu}%</span>
+                </span>
+              </div>
+              <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
+                <div 
+                  className={`h-full transition-all duration-500 rounded-full ${cpuPercent > 85 ? 'bg-red-500' : cpuPercent > 65 ? 'bg-amber-500' : 'bg-blue-500'}`}
+                  style={{ width: `${isOff ? 0 : Math.max(3, cpuPercent)}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground">
+                <span>Нагрузка</span>
+                <span className="font-mono font-medium text-foreground">{isOff ? '0%' : `${cpuPercent}%`}</span>
+              </div>
+            </div>
+
+            {/* Disk */}
+            <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
+                  <HardDrive className="size-3.5 text-emerald-400" />
+                  NVMe Диск
+                </span>
+                <span className="font-semibold text-foreground">
+                  {usedDisk || "0 МБ"} <span className="text-muted-foreground font-normal">/ {formatBytes(server.plan.disk)}</span>
+                </span>
+              </div>
+              <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
+                <div 
+                  className={`h-full transition-all duration-500 rounded-full ${diskPercent > 85 ? 'bg-red-500' : diskPercent > 65 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                  style={{ width: `${isOff ? 0 : Math.max(3, diskPercent)}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground">
+                <span>Занято</span>
+                <span className="font-mono font-medium text-foreground">{isOff ? '0%' : `${diskPercent}%`}</span>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Тариф</p>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Server className="size-3.5" />
-                  План
+        {/* Tier 2: Инфо о тарифе и биллинге */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div className="rounded-xl border border-border/50 bg-card/40 p-3 space-y-2">
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              Параметры инстанса
+            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Тариф</span>
+              <span className="font-semibold text-foreground">{server.plan.name} ({server.plan.price} ₽/мес)</span>
+            </div>
+            {server.node && (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Локация</span>
+                <span className="font-medium text-foreground flex items-center gap-1.5">
+                  {server.node.countryCode && locationFlags[server.node.countryCode] && (
+                    <img src={locationFlags[server.node.countryCode]} alt="" className="size-3.5 rounded-sm" />
+                  )}
+                  {server.node.locationName || server.node.name}
                 </span>
-                <span className="text-foreground font-medium">{server.plan.name}</span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Wallet className="size-3.5" />
-                  Цена
-                </span>
-                <span className="text-foreground font-medium">{server.plan.price} ₽/мес</span>
-              </div>
-              {server.node && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <Globe className="size-3.5" />
-                    Локация
-                  </span>
-                  <span className="text-foreground font-medium flex items-center gap-1.5">
-                    {server.node.countryCode && locationFlags[server.node.countryCode] && (
-                      <img src={locationFlags[server.node.countryCode]} alt="" className="size-4 rounded-sm" />
-                    )}
-                    {server.node.locationName || server.node.name}
-                  </span>
-                </div>
-              )}
+            )}
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Защита</span>
+              <span className="text-emerald-400 font-medium">Game Anti-DDoS L3-L7</span>
             </div>
           </div>
 
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Время</p>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Calendar className="size-3.5" />
-                  Оплата
-                </span>
-                <span className="text-foreground font-medium">
-                  {server.expiresAt 
-                    ? new Date(server.expiresAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
-                    : '—'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Clock className="size-3.5" />
-                  Осталось
-                </span>
-                <span className="text-foreground font-medium">{formatTimeRemaining(server)}</span>
-              </div>
-              {calculateRefund(server) > 0 && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <RefreshCw className="size-3.5" />
-                    Возврат
-                  </span>
-                  <span className="text-emerald-500 font-medium">{calculateRefund(server)} ₽</span>
-                </div>
-              )}
+          <div className="rounded-xl border border-border/50 bg-card/40 p-3 space-y-2">
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              Период и биллинг
+            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Дата оплаты</span>
+              <span className="font-semibold text-foreground">
+                {server.expiresAt 
+                  ? new Date(server.expiresAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+                  : '—'}
+              </span>
             </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Осталось</span>
+              <span className="font-medium text-foreground font-mono">{formatTimeRemaining(server)}</span>
+            </div>
+            {calculateRefund(server) > 0 && (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Возврат при отказе</span>
+                <span className="text-emerald-400 font-semibold">{calculateRefund(server)} ₽</span>
+              </div>
+            )}
           </div>
+        </div>
 
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Действия</p>
-            <div className="space-y-2">
-              {server.pterodactylIdentifier && (
-                <a 
-                  href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}/server/${server.pterodactylIdentifier}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-foreground py-2 text-sm font-medium text-background hover:bg-foreground/90 transition-colors duration-200"
-                >
-                  <ExternalLink className="size-4" />
-                  Открыть панель
-                </a>
-              )}
-              
-              {/* Управление питанием */}
-              {onPowerAction && (server.pterodactylIdentifier || server.pterodactylId) && !isSuspended && !isDeleted && (
-                <>
-                  {isInstalling ? (
-                    <div className="w-full flex items-center justify-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 py-2 text-sm font-medium text-amber-500">
-                      <Loader2 className="size-4 animate-spin" />
-                      Установка сервера...
-                    </div>
-                  ) : isOff ? (
-                    <button
-                      onClick={() => onPowerAction(server.id, 'start')}
-                      disabled={Boolean(powerActionLoading)}
-                      className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 py-2 text-sm font-medium text-emerald-500 hover:bg-emerald-500/20 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {powerActionLoading === `${server.id}-start` ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : (
-                        <Play className="size-4 fill-current" />
-                      )}
-                      Запустить
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => onPowerAction(server.id, 'restart')}
-                        disabled={Boolean(powerActionLoading) || server.status === 'RESTARTING'}
-                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 py-2 text-sm font-medium text-amber-500 hover:bg-amber-500/20 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {powerActionLoading === `${server.id}-restart` ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <RotateCw className="size-4" />
-                        )}
-                        Перезагрузить
-                      </button>
-                      <button
-                        onClick={() => onPowerAction(server.id, 'stop')}
-                        disabled={Boolean(powerActionLoading) || server.status === 'RESTARTING'}
-                        className="w-full flex items-center justify-center gap-2 rounded-lg bg-red-500/10 border border-red-500/20 py-2 text-sm font-medium text-red-500 hover:bg-red-500/20 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {powerActionLoading === `${server.id}-stop` ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <Square className="size-4 fill-current" />
-                        )}
-                        Остановить
-                      </button>
-                    </>
-                  )}
-                </>
-              )}
-              
-              {!isCoding && onStartupClick && (
-                <button
-                  onClick={onStartupClick}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-500/10 border border-blue-500/20 py-2 text-sm font-medium text-blue-500 hover:bg-blue-500/20 transition-colors duration-200"
-                >
-                  <Terminal className="size-4" />
-                  Команда запуска
-                </button>
-              )}
-              
-              {!server.plan.isFree && onRenewServer && (
-                <button
-                  onClick={() => onRenewServer(server.id)}
-                  disabled={isRenewing}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 py-2 text-sm font-medium text-emerald-500 hover:bg-emerald-500/20 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isRenewing ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="size-4" />
-                  )}
-                  Продлить ({server.plan.price + (server.node?.priceModifier ?? 0)} ₽)
-                </button>
-              )}
-              {!server.plan.isFree && user.balance < (server.plan.price + (server.node?.priceModifier ?? 0)) && (
-                <p className="text-xs text-amber-500 text-center">
-                  Недостаточно средств для продления
-                </p>
-              )}
-              <button
-                onClick={onDeleteClick}
-                className="w-full flex items-center justify-center gap-2 rounded-lg bg-red-500/10 border border-red-500/20 py-2 text-sm font-medium text-red-500 hover:bg-red-500/20 transition-colors duration-200"
+        {/* Tier 3: Панель действий */}
+        <div className="pt-2 border-t border-border/40 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {server.pterodactylIdentifier && (
+              <a 
+                href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}/server/${server.pterodactylIdentifier}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-semibold text-background hover:bg-foreground/90 transition-all shadow-sm cursor-pointer"
               >
-                <Trash2 className="size-4" />
-                Удалить сервер
+                <ExternalLink className="size-3.5" />
+                <span>Открыть панель</span>
+              </a>
+            )}
+
+            {/* Управление питанием */}
+            {onPowerAction && (server.pterodactylIdentifier || server.pterodactylId) && !isSuspended && !isDeleted && (
+              <>
+                {isInstalling ? (
+                  <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 px-3.5 py-2 text-xs font-semibold text-amber-400">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    <span>Установка...</span>
+                  </div>
+                ) : isOff ? (
+                  <button
+                    onClick={() => onPowerAction(server.id, 'start')}
+                    disabled={Boolean(powerActionLoading)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-3.5 py-2 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 transition-all disabled:opacity-50 cursor-pointer"
+                  >
+                    {powerActionLoading === `${server.id}-start` ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Play className="size-3.5 fill-current" />
+                    )}
+                    <span>Запустить</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => onPowerAction(server.id, 'restart')}
+                      disabled={Boolean(powerActionLoading) || server.status === 'RESTARTING'}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 px-3.5 py-2 text-xs font-semibold text-amber-400 hover:bg-amber-500/25 transition-all disabled:opacity-50 cursor-pointer"
+                    >
+                      {powerActionLoading === `${server.id}-restart` ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <RotateCw className="size-3.5" />
+                      )}
+                      <span>Перезагрузить</span>
+                    </button>
+                    <button
+                      onClick={() => onPowerAction(server.id, 'stop')}
+                      disabled={Boolean(powerActionLoading) || server.status === 'RESTARTING'}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-red-500/15 border border-red-500/30 px-3.5 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/25 transition-all disabled:opacity-50 cursor-pointer"
+                    >
+                      {powerActionLoading === `${server.id}-stop` ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Square className="size-3.5 fill-current" />
+                      )}
+                      <span>Остановить</span>
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+
+            {!server.plan.isFree && onRenewServer && (
+              <button
+                onClick={() => onRenewServer(server.id)}
+                disabled={isRenewing}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-card/80 border border-border/70 hover:border-border px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {isRenewing ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-3.5 text-primary" />
+                )}
+                <span>Продлить ({server.plan.price + (server.node?.priceModifier ?? 0)} ₽)</span>
               </button>
-            </div>
+            )}
+
+            {!isCoding && onStartupClick && (
+              <button
+                onClick={onStartupClick}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-card/80 border border-border/70 hover:border-border px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all cursor-pointer"
+              >
+                <Terminal className="size-3.5 text-blue-400" />
+                <span>Команда запуска</span>
+              </button>
+            )}
           </div>
+
+          {/* Удаление */}
+          <button
+            onClick={onDeleteClick}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/20 hover:border-red-500/40 transition-all cursor-pointer"
+          >
+            <Trash2 className="size-3.5" />
+            <span>Удалить сервер</span>
+          </button>
         </div>
       </div>
     </div>

@@ -1,9 +1,14 @@
 "use client"
 
-import { Settings, Shield, Link2, LogOut, Plus, Check, ExternalLink, RefreshCw, Eye, EyeOff, Copy, Loader2, Mail, CheckCircle, XCircle } from "lucide-react"
+import { 
+  Settings, Shield, Link2, LogOut, Plus, Check, ExternalLink, 
+  RefreshCw, Eye, EyeOff, Copy, Loader2, Mail, CheckCircle, 
+  XCircle, User as UserIcon, Key, AlertTriangle, Sparkles
+} from "lucide-react"
 import { User } from "../types"
 import { useState } from "react"
 import { VerifyEmailModal } from "../modals/verify-email-modal"
+import { notify } from "@/lib/notify"
 
 interface PteroAccount {
   linked: boolean
@@ -43,6 +48,8 @@ export function SettingsTab({
   verificationLoading = false,
 }: SettingsTabProps) {
   const [showVerifyModal, setShowVerifyModal] = useState(false)
+  const [userName, setUserName] = useState(user.name || '')
+  const [savingName, setSavingName] = useState(false)
 
   const handleResendVerification = async () => {
     if (onResendVerification) {
@@ -52,220 +59,315 @@ export function SettingsTab({
   }
 
   const handleVerificationSuccess = () => {
-    // Перезагрузить страницу чтобы обновить статус
     window.location.reload()
   }
-  return (
-    <div className="max-w-5xl mx-auto pb-8">
-      {/* Hero */}
-      <div className="relative rounded-2xl overflow-hidden mb-6 border border-border/50 bg-card/30 animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <div 
-          className="absolute inset-0"
-          style={{ backgroundImage: 'url(/waves.jpg)', backgroundPosition: 'center', backgroundSize: 'cover' }}
-        />
-        <div className="absolute inset-0 bg-black/40" />
-        
-        <div className="relative z-10 p-6">
-          <h1 className="font-heading text-2xl font-bold text-white">Настройки</h1>
-          <p className="text-white/60 text-sm mt-1">Управление аккаунтом и безопасностью</p>
-        </div>
-      </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border/50 bg-card/30 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300" style={{ animationDelay: '100ms', animationFillMode: 'both' }}>
-          <div className="px-5 py-4 border-b border-border/30 bg-muted/20">
-            <h2 className="font-heading font-bold text-foreground flex items-center gap-2">
-              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Settings className="size-4 text-primary" />
-              </div>
-              Профиль
-            </h2>
-          </div>
-          <div className="p-5 space-y-4">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Email</label>
-              <div className="mt-1.5 px-4 py-2.5 rounded-xl bg-muted/30 border border-border/30 text-sm text-muted-foreground flex items-center justify-between">
-                <span>{user.email}</span>
-                {user.emailVerified ? (
-                  <div className="flex items-center gap-1.5 text-emerald-500">
-                    <CheckCircle className="size-4" />
-                    <span className="text-xs font-medium">Подтвержден</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1.5 text-red-500">
-                    <XCircle className="size-4" />
-                    <span className="text-xs font-medium">Не подтвержден</span>
-                  </div>
+  const handleSaveName = async () => {
+    setSavingName(true)
+    try {
+      const res = await fetch('/api/user/password', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: userName })
+      })
+      if (res.ok) {
+        notify.success('Имя успешно обновлено')
+      } else {
+        notify.error('Не удалось сохранить имя')
+      }
+    } catch {
+      notify.error('Ошибка сети')
+    }
+    setSavingName(false)
+  }
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-500 max-w-5xl mx-auto">
+      
+      {/* Hero: User Profile Header */}
+      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-br from-card/90 via-card/60 to-accent/20 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
+        <div className="pointer-events-none absolute -right-20 -top-20 size-80 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute right-1/4 -bottom-20 size-72 rounded-full bg-purple-500/10 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <div className="size-16 rounded-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-transparent border border-primary/30 flex items-center justify-center font-heading text-2xl font-bold text-foreground shrink-0 shadow-lg">
+              {(user.name || user.email)[0].toUpperCase()}
+            </div>
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="font-heading text-2xl font-extrabold text-foreground tracking-tight truncate">
+                  {user.name || user.email.split('@')[0]}
+                </h1>
+                {user.role === 'ADMIN' && (
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/30">
+                    Admin
+                  </span>
                 )}
               </div>
-              {!user.emailVerified && onResendVerification && (
-                <button
-                  onClick={handleResendVerification}
-                  disabled={verificationLoading}
-                  className="mt-2 flex items-center gap-2 text-xs text-primary hover:text-primary/80 disabled:opacity-50"
-                >
-                  {verificationLoading ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <Mail className="size-3.5" />
-                  )}
-                  Отправить код подтверждения
-                </button>
-              )}
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Имя</label>
-              <input 
-                type="text" 
-                defaultValue={user.name || ''}
-                placeholder="Ваше имя"
-                className="w-full mt-1.5 rounded-xl border border-border/50 bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200" 
-              />
-            </div>
-            <button className="w-full mt-2 rounded-xl bg-foreground py-2.5 text-sm font-medium text-background hover:bg-foreground/90 hover:scale-[1.01] active:scale-[0.99] transition-all duration-200">
-              Сохранить
-            </button>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-border/50 bg-card/30 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300" style={{ animationDelay: '150ms', animationFillMode: 'both' }}>
-          <div className="px-5 py-4 border-b border-border/30 bg-muted/20">
-            <h2 className="font-heading font-bold text-foreground flex items-center gap-2">
-              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Shield className="size-4 text-primary" />
+              <p className="text-xs text-muted-foreground font-mono truncate">{user.email}</p>
+              <div className="flex items-center gap-2 pt-0.5">
+                {user.emailVerified ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                    <CheckCircle className="size-3" />
+                    Почта подтверждена
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-full">
+                    <XCircle className="size-3" />
+                    Почта не подтверждена
+                  </span>
+                )}
               </div>
-              Безопасность
-            </h2>
+            </div>
           </div>
-          <div className="p-5">
-            <p className="text-sm text-muted-foreground mb-4">
-              Управление паролем от аккаунта на сайте
-            </p>
-            <button 
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
               onClick={onShowPasswordModal}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border border-border/50 bg-muted/20 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted/40 hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent/60 hover:bg-accent border border-border/80 text-xs font-semibold text-foreground transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             >
-              <RefreshCw className="size-4" />
+              <Key className="size-3.5" />
               Сменить пароль
             </button>
           </div>
         </div>
+      </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-border/50 bg-card/30 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300" style={{ animationDelay: '200ms', animationFillMode: 'both' }}>
-          <div className="px-5 py-4 border-b border-border/30 bg-muted/20">
-            <h2 className="font-heading font-bold text-foreground flex items-center gap-2">
-              <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Link2 className="size-4 text-primary" />
-              </div>
-              Панель управления серверами
-            </h2>
+      {/* Main Settings Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        {/* Профиль и данные */}
+        <div className="rounded-3xl border border-border/80 bg-card/60 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border/40">
+            <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+              <UserIcon className="size-4" />
+            </div>
+            <h2 className="font-heading font-bold text-base text-foreground">Данные профиля</h2>
           </div>
-          <div className="p-5">
+
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Электронная почта
+              </label>
+              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-accent/20 border border-border/50 text-sm font-mono text-muted-foreground flex items-center justify-between">
+                <span className="truncate">{user.email}</span>
+                {user.emailVerified ? (
+                  <span className="text-emerald-400 text-xs flex items-center gap-1 shrink-0 font-sans font-medium">
+                    <CheckCircle className="size-3.5" /> Подтвержден
+                  </span>
+                ) : (
+                  <span className="text-rose-400 text-xs flex items-center gap-1 shrink-0 font-sans font-medium">
+                    <XCircle className="size-3.5" /> Не подтвержден
+                  </span>
+                )}
+              </div>
+
+              {!user.emailVerified && onResendVerification && (
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={verificationLoading}
+                  className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  {verificationLoading ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <Mail className="size-3" />
+                  )}
+                  <span>Отправить код подтверждения на почту</span>
+                </button>
+              )}
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Отображаемое имя
+              </label>
+              <input
+                type="text"
+                value={userName}
+                onChange={(e) => setUserName(e.target.value)}
+                placeholder="Ваше имя"
+                className="w-full mt-1.5 px-4 py-3 rounded-2xl border border-border/70 bg-accent/20 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 focus:bg-accent/40 transition-all"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSaveName}
+              disabled={savingName}
+              className="w-full py-3 rounded-2xl bg-foreground text-background font-bold text-xs hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer shadow-md"
+            >
+              {savingName ? 'Сохранение...' : 'Сохранить изменения'}
+            </button>
+          </div>
+        </div>
+
+        {/* Безопасность и пароли */}
+        <div className="rounded-3xl border border-border/80 bg-card/60 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border/40">
+            <div className="size-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
+              <Shield className="size-4" />
+            </div>
+            <h2 className="font-heading font-bold text-base text-foreground">Безопасность</h2>
+          </div>
+
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl bg-accent/20 border border-border/40 space-y-2">
+              <p className="text-xs font-semibold text-foreground">Пароль учётной записи</p>
+              <p className="text-xs text-muted-foreground">
+                Рекомендуем использовать сложный пароль из букв, цифр и спецсимволов.
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={onShowPasswordModal}
+                  className="w-full py-2.5 rounded-xl border border-border/70 bg-card/70 hover:bg-card text-xs font-semibold text-foreground transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <RefreshCw className="size-3.5" />
+                  Сменить пароль от аккаунта
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-accent/20 border border-border/40 space-y-1">
+              <p className="text-xs font-semibold text-foreground">Двухфакторная защита</p>
+              <p className="text-xs text-muted-foreground">
+                Уведомления о входе и важные коды безопасности отправляются на ваш подтверждённый email.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Панель управления Pterodactyl (на всю ширину) */}
+        <div className="md:col-span-2 rounded-3xl border border-border/80 bg-card/60 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+          <div className="flex items-center justify-between pb-2 border-b border-border/40">
+            <div className="flex items-center gap-2.5">
+              <div className="size-8 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400">
+                <Link2 className="size-4" />
+              </div>
+              <div>
+                <h2 className="font-heading font-bold text-base text-foreground">Игровая панель Pterodactyl</h2>
+                <p className="text-xs text-muted-foreground">Интеграция с консолью управления серверами</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
             {pteroAccount === null ? (
               <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-                <Loader2 className="size-5 animate-spin" />
-                <span className="text-sm">Загрузка...</span>
+                <Loader2 className="size-5 animate-spin text-primary" />
+                <span className="text-xs">Загрузка данных панели...</span>
               </div>
             ) : !pteroAccount.linked ? (
-              <div className="text-center py-6">
-                <div className="size-16 rounded-2xl bg-muted/30 flex items-center justify-center mx-auto mb-4">
-                  <Link2 className="size-7 text-muted-foreground" />
+              <div className="text-center py-6 border border-dashed border-border/60 rounded-2xl p-6 space-y-3">
+                <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mx-auto">
+                  <Link2 className="size-6" />
                 </div>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Создайте аккаунт для доступа к панели управления серверами
+                <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                  Создайте аккаунт в Pterodactyl Panel для прямого доступа к SFTP, консоли и файлам ваших серверов.
                 </p>
                 <button
+                  type="button"
                   onClick={onCreatePteroAccount}
                   disabled={pteroLoading}
-                  className="inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-sm font-medium text-background hover:bg-foreground/90 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-xs font-bold text-background hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer shadow-md"
                 >
                   {pteroLoading ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-                  Создать аккаунт
+                  Создать аккаунт Pterodactyl
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-center gap-4 p-4 rounded-xl bg-muted/20 border border-border/30">
-                  <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <Check className="size-6 text-primary" />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-accent/20 border border-border/40">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="size-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+                      <Check className="size-5" />
+                    </div>
+                    <div className="min-w-0 text-xs">
+                      <p className="font-semibold text-foreground text-sm">{pteroAccount.username}</p>
+                      <p className="text-muted-foreground font-mono truncate">{pteroAccount.email}</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground">{pteroAccount.username}</p>
-                    <p className="text-sm text-muted-foreground truncate">{pteroAccount.email}</p>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-foreground text-background font-bold text-xs hover:opacity-90 transition-all shadow-md"
+                    >
+                      <span>Открыть панель</span>
+                      <ExternalLink className="size-3.5" />
+                    </a>
                   </div>
-                  <a
-                    href={process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-background hover:bg-foreground/90 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
-                  >
-                    <ExternalLink className="size-4" />
-                    Открыть
-                  </a>
                 </div>
-                
+
                 {pteroPassword && (
-                  <div className="p-4 rounded-xl bg-muted/30 border border-border/50 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <p className="text-sm text-muted-foreground font-medium mb-3">Ваш новый пароль:</p>
+                  <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-2 animate-in fade-in duration-300">
+                    <p className="text-xs font-semibold text-emerald-400">Сгенерированный пароль для входа:</p>
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 px-4 py-3 rounded-xl bg-background border border-border/50 select-all">
-                        <span className="text-base font-normal text-foreground">
-                          {showPteroPassword ? pteroPassword : '••••••••••••'}
-                        </span>
+                      <div className="flex-1 px-4 py-2.5 rounded-xl bg-background border border-border/70 font-mono text-sm select-all">
+                        {showPteroPassword ? pteroPassword : '••••••••••••••••'}
                       </div>
                       <button
+                        type="button"
                         onClick={() => setShowPteroPassword(!showPteroPassword)}
-                        className="size-11 rounded-xl flex items-center justify-center hover:bg-muted/50 hover:scale-105 active:scale-95 text-muted-foreground transition-all duration-200"
+                        className="p-2.5 rounded-xl border border-border/60 hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                         title={showPteroPassword ? "Скрыть" : "Показать"}
                       >
-                        {showPteroPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                        {showPteroPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
                       <button
+                        type="button"
                         onClick={() => pteroPassword && onCopyToClipboard(pteroPassword)}
-                        className="size-11 rounded-xl flex items-center justify-center hover:bg-muted/50 hover:scale-105 active:scale-95 text-muted-foreground transition-all duration-200"
-                        title="Копировать"
+                        className="p-2.5 rounded-xl border border-border/60 hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        title="Скопировать"
                       >
-                        <Copy className="size-5" />
+                        <Copy className="size-4" />
                       </button>
                     </div>
                   </div>
                 )}
-                
+
                 <button
+                  type="button"
                   onClick={onResetPteroPassword}
                   disabled={pteroLoading}
-                  className="flex items-center gap-2 rounded-xl border border-border/50 bg-muted/20 px-4 py-2.5 text-sm text-foreground hover:bg-muted/40 hover:scale-[1.01] active:scale-[0.99] transition-all duration-200 disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border/70 hover:bg-accent text-xs font-medium text-foreground transition-all disabled:opacity-50 cursor-pointer"
                 >
-                  {pteroLoading ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-                  Сбросить пароль панели
+                  {pteroLoading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+                  <span>Сбросить пароль от панели Pterodactyl</span>
                 </button>
               </div>
             )}
           </div>
         </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-red-500/20 bg-red-500/5 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300" style={{ animationDelay: '250ms', animationFillMode: 'both' }}>
-          <div className="px-5 py-4 border-b border-red-500/20 bg-red-500/10">
-            <h2 className="font-heading font-bold text-red-400 flex items-center gap-2">
-              <div className="size-8 rounded-lg bg-red-500/20 flex items-center justify-center">
-                <LogOut className="size-4 text-red-400" />
-              </div>
-              Опасная зона
-            </h2>
-          </div>
-          <div className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-foreground">Удалить аккаунт</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Все данные и серверы будут удалены навсегда</p>
+        {/* Опасная зона (Danger Zone) */}
+        <div className="md:col-span-2 rounded-3xl border border-rose-500/30 bg-rose-500/5 backdrop-blur-xl p-6 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-rose-400">
+              <AlertTriangle className="size-4.5" />
+              <h3 className="font-heading font-bold text-sm text-foreground">Удаление учётной записи</h3>
             </div>
-            <button 
-              onClick={onShowDeleteAccountModal}
-              className="flex items-center gap-2 rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
-            >
-              Удалить
-            </button>
+            <p className="text-xs text-muted-foreground max-w-lg">
+              Безвозвратное удаление вашего аккаунта, конфигураций и всех связанных игровых серверов и VDS без возможности восстановления.
+            </p>
           </div>
+
+          <button
+            type="button"
+            onClick={onShowDeleteAccountModal}
+            className="px-5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-bold text-xs hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer shrink-0"
+          >
+            Удалить аккаунт
+          </button>
         </div>
+
       </div>
 
       {showVerifyModal && (

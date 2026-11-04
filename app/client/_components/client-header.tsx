@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationsDropdown } from "@/components/notifications-dropdown"
 import { Logo } from "@/components/logo"
-import { Server, Plus, Settings, LogOut, Home, Wallet, Shield } from "lucide-react"
+import { Server, Plus, Settings, LogOut, LayoutDashboard, Wallet, Shield } from "lucide-react"
 import { User } from "./types"
 
 interface ClientHeaderProps {
@@ -14,10 +14,10 @@ interface ClientHeaderProps {
 }
 
 const navItems = [
-  { href: "/client", icon: Home, label: "Главная", exact: true },
+  { href: "/client", icon: LayoutDashboard, label: "Обзор", exact: true },
   { href: "/client/servers", icon: Server, label: "Серверы" },
   { href: "/client/create", icon: Plus, label: "Создать" },
-  { href: "/client/billing", icon: Wallet, label: "Баланс" },
+  { href: "/client/billing", icon: Wallet, label: "Финансы" },
   { href: "/client/settings", icon: Settings, label: "Настройки" },
 ]
 
@@ -27,6 +27,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
   return (
     <nav className="fixed top-3.5 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-300">
       <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border/70 bg-card/85 backdrop-blur-xl p-1.5 shadow-2xl">
+        
         {/* Логотип */}
         <Link
           href="/"

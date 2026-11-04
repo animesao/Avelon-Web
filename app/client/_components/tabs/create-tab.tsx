@@ -1,13 +1,19 @@
 "use client"
 
-import React, { useState, useEffect, useRef, useCallback } from "react"
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { useRouter } from "next/navigation"
-import { Server, Loader2, Check, ChevronRight, ChevronDown, Cloud, Code, MemoryStick, Cpu, HardDrive, Monitor, Eye, EyeOff, RefreshCw, Copy, Zap, Shield, Globe, Lock, Clock, Database, Archive, Radio } from "lucide-react"
+import Link from "next/link"
+import { 
+  Server, Loader2, Check, ChevronRight, ChevronDown, ChevronLeft,
+  Cloud, Code, MemoryStick, Cpu, HardDrive, Monitor, Eye, EyeOff, 
+  RefreshCw, Copy, Zap, Shield, Globe, Lock, Clock, Database, 
+  Archive, Radio, Sparkles, CheckCircle2, AlertCircle, ArrowRight,
+  Wallet, Layers, Wifi, ShieldCheck, Terminal, Flame, Info
+} from "lucide-react"
 import { type User, type ServerData, type Plan, type VdsPlan, type Node, type Currency, type VdsOsImage, currencies, locationFlags } from "../types"
 import { formatPrice, formatBytes, calculateNodeLoad } from "../utils"
 import { notify } from "@/lib/notify"
 import { formatDurationRu } from "@/lib/duration"
-
 
 const osLogos: Record<string, string> = {
   ubuntu: "https://cdn.simpleicons.org/ubuntu/E95420",
@@ -40,14 +46,46 @@ function generateVdsName(): string {
   return `vds-${suffix}`
 }
 
-interface CreateTabProps {
-  user: User; servers: ServerData[]; plans: Plan[]; vdsPlans: VdsPlan[]; nodes: Node[]
-  loadingPlans: boolean; loadingVdsPlans: boolean
-  onCreateServer: (planId: string, nodeId: string, name: string, eggId: string | null, promoCode: string | null, periodDays?: number, language?: string | null) => Promise<void>
-  creating: boolean; createError: string | null; onVdsCreated?: () => void
+function generateGameName(category: string): string {
+  const prefix = category === "CODING" ? "app" : "mc"
+  const num = Math.floor(100 + Math.random() * 900)
+  return `${prefix}-srv-${num}`
 }
 
-export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingVdsPlans, onCreateServer, creating, createError, onVdsCreated }: CreateTabProps) {
+interface CreateTabProps {
+  user: User
+  servers: ServerData[]
+  plans: Plan[]
+  vdsPlans: VdsPlan[]
+  nodes: Node[]
+  loadingPlans: boolean
+  loadingVdsPlans: boolean
+  onCreateServer: (
+    planId: string, 
+    nodeId: string, 
+    name: string, 
+    eggId: string | null, 
+    promoCode: string | null, 
+    periodDays?: number, 
+    language?: string | null
+  ) => Promise<void>
+  creating: boolean
+  createError: string | null
+  onVdsCreated?: () => void
+}
+
+export function CreateTab({ 
+  user, 
+  plans, 
+  vdsPlans, 
+  nodes, 
+  loadingPlans, 
+  loadingVdsPlans, 
+  onCreateServer, 
+  creating, 
+  createError, 
+  onVdsCreated 
+}: CreateTabProps) {
   const router = useRouter()
   const [currency, setCurrency] = useState<Currency>("₽")
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
@@ -57,8 +95,8 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const [vdsError, setVdsError] = useState<string | null>(null)
   const [serverName, setServerName] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("MINECRAFT")
-  const [vdsSubCategory, setVdsSubCategory] = useState<string>("PROMO") // Добавляем подкатегорию для VDS
-  const [vdsLocation, setVdsLocation] = useState<string>("DE") // Локация для VDS: DE или RU
+  const [vdsSubCategory, setVdsSubCategory] = useState<string>("PROMO")
+  const [vdsLocation, setVdsLocation] = useState<string>("DE")
   const [promoCode, setPromoCode] = useState("")
   const [promoLoading, setPromoLoading] = useState(false)
   const [promoResult, setPromoResult] = useState<{ valid: boolean; discount?: number; message?: string } | null>(null)
@@ -75,24 +113,13 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const [selectedPeriodDays, setSelectedPeriodDays] = useState<number>(30)
   const [selectedLanguage, setSelectedLanguage] = useState<string>("nodejs")
 
-  const LANGUAGE_INFO: Record<string, { name: string; icon?: string; badge?: string }> = {
-    nodejs: { name: "Node.js", icon: "/nodejs.png" },
-    python: { name: "Python", icon: "/python.png" },
-    java: { name: "Java", badge: "☕" },
-    go: { name: "Go", badge: "🐹" },
-    rust: { name: "Rust", badge: "🦀" },
-    php: { name: "PHP", badge: "🐘" },
-    csharp: { name: "C# / .NET", badge: "🔷" },
-    bun: { name: "Bun", badge: "🥟" },
-  }
-
   const getEggDisplayInfo = (eggName: string) => {
     const name = (eggName || "").toLowerCase()
     if (name.includes("node") || name.includes("js") || name.includes("javascript")) {
-      return { name: eggName, langKey: "nodejs", label: "Node.js", icon: "/nodejs.png" }
+      return { name: eggName, langKey: "nodejs", label: "Node.js", badge: "🟢" }
     }
     if (name.includes("python")) {
-      return { name: eggName, langKey: "python", label: "Python", icon: "/python.png" }
+      return { name: eggName, langKey: "python", label: "Python", badge: "🐍" }
     }
     if (name.includes("rust")) {
       return { name: eggName, langKey: "rust", label: "Rust", badge: "🦀" }
@@ -110,29 +137,30 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
       return { name: eggName, langKey: "csharp", label: "C# / .NET", badge: "🔷" }
     }
     if (name.includes("paper")) {
-      return { name: eggName, langKey: "java", label: "Paper", badge: "📜" }
+      return { name: eggName, langKey: "java", label: "Paper", badge: "📜", desc: "Оптимально для плагинов" }
     }
     if (name.includes("purpur")) {
-      return { name: eggName, langKey: "java", label: "Purpur", badge: "🟣" }
+      return { name: eggName, langKey: "java", label: "Purpur", badge: "🟣", desc: "Максимальная производительность" }
     }
     if (name.includes("forge")) {
-      return { name: eggName, langKey: "java", label: "Forge", badge: "🔨" }
+      return { name: eggName, langKey: "java", label: "Forge", badge: "🔨", desc: "Для модов и сборок" }
     }
     if (name.includes("fabric")) {
-      return { name: eggName, langKey: "java", label: "Fabric", badge: "🧵" }
+      return { name: eggName, langKey: "java", label: "Fabric", badge: "🧵", desc: "Легковесный моддинг" }
     }
     if (name.includes("bungee") || name.includes("velocity") || name.includes("waterfall")) {
-      return { name: eggName, langKey: "proxy", label: eggName, badge: "🌐" }
+      return { name: eggName, langKey: "proxy", label: eggName, badge: "🌐", desc: "Прокси-сервер сети" }
     }
     if (name.includes("vanilla")) {
-      return { name: eggName, langKey: "java", label: "Vanilla", badge: "⛏️" }
+      return { name: eggName, langKey: "java", label: "Vanilla", badge: "⛏️", desc: "Оригинальный Minecraft" }
     }
-    return { name: eggName, langKey: "other", label: eggName, badge: "⚙️" }
+    return { name: eggName, langKey: "other", label: eggName, badge: "⚙️", desc: "Пользовательское ядро" }
   }
+
   const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([
     { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
-    { key: "VDS", name: "VDS", visible: true, order: 2 },
-    { key: "CODING", name: "Coding", visible: true, order: 3 },
+    { key: "VDS", name: "VDS Серверы", visible: true, order: 2 },
+    { key: "CODING", name: "Coding / Боты", visible: true, order: 3 },
   ])
 
   useEffect(() => {
@@ -151,10 +179,10 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
       })
       .catch(() => {})
   }, [])
+
   const [openOsDropdown, setOpenOsDropdown] = useState<string | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as HTMLElement)) {
@@ -171,10 +199,8 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const generateAnimatedPassword = useCallback(() => {
     setIsGeneratingPassword(true)
     setRootPassword('')
-    
     const targetPassword = generatePassword()
     let currentIndex = 0
-    
     const interval = setInterval(() => {
       if (currentIndex <= targetPassword.length) {
         setRootPassword(targetPassword.slice(0, currentIndex))
@@ -183,17 +209,15 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
         clearInterval(interval)
         setIsGeneratingPassword(false)
       }
-    }, 30)
+    }, 25)
   }, [])
 
   // Анимация генерации названия
   const generateAnimatedName = useCallback(() => {
     setIsGeneratingName(true)
     setServerName('')
-    
-    const targetName = generateVdsName()
+    const targetName = selectedCategory === "VDS" ? generateVdsName() : generateGameName(selectedCategory)
     let currentIndex = 0
-    
     const interval = setInterval(() => {
       if (currentIndex <= targetName.length) {
         setServerName(targetName.slice(0, currentIndex))
@@ -202,14 +226,29 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
         clearInterval(interval)
         setIsGeneratingName(false)
       }
-    }, 50)
+    }, 35)
+  }, [selectedCategory])
+
+  useEffect(() => { 
+    fetch("/api/settings/global-discount")
+      .then(r => r.json())
+      .then(d => setGlobalDiscount(d.discount || 0))
+      .catch(() => {}) 
   }, [])
 
-  useEffect(() => { fetch("/api/settings/global-discount").then(r => r.json()).then(d => setGlobalDiscount(d.discount || 0)).catch(() => {}) }, [])
   useEffect(() => {
     if (selectedCategory === "VDS") {
       setLoadingOs(true)
-      fetch("/api/vds/os-images").then(r => r.json()).then(d => { if (Array.isArray(d)) { setVdsOsImages(d); if (d.length > 0 && !selectedOsId) setSelectedOsId(d[0].vmManagerId) } }).catch(() => {}).finally(() => setLoadingOs(false))
+      fetch("/api/vds/os-images")
+        .then(r => r.json())
+        .then(d => { 
+          if (Array.isArray(d)) { 
+            setVdsOsImages(d)
+            if (d.length > 0 && !selectedOsId) setSelectedOsId(d[0].vmManagerId) 
+          } 
+        })
+        .catch(() => {})
+        .finally(() => setLoadingOs(false))
     }
   }, [selectedCategory])
 
@@ -218,7 +257,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const selectedGamePlanData = selectedCategory !== "VDS" ? plans.find(p => p.id === selectedPlan) : null
   const selectedNodeData = nodes.find(n => n.id === selectedNode)
 
-  // Расчёт стоимости (фиксированный период по умолчанию из тарифа)
+  // Расчёт стоимости
   const rawPlanPrice = selectedPlanData ? (selectedPlanData.isFree ? 0 : selectedPlanData.price) : 0
   const rawNodeModifier = selectedCategory !== "VDS" && selectedNodeData ? (selectedNodeData.priceModifier || 0) : 0
   const basePrice = rawPlanPrice + rawNodeModifier
@@ -229,8 +268,8 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const totalPrice = Math.max(0, basePrice - discount)
   const planDurationText = selectedPlanData ? formatDurationRu(selectedPlanData.durationValue, selectedPlanData.durationUnit) : "1 месяц (30 дней)"
 
-  // Доступные ядра (eggs) для выбранного тарифа (объединяем основное ядро и опции)
-  const availableEggsForPlan = React.useMemo(() => {
+  // Доступные ядра (eggs) для выбранного тарифа
+  const availableEggsForPlan = useMemo(() => {
     if (!selectedGamePlanData) return []
     const map = new Map<string, { id: string; name: string; nestName?: string | null }>()
     if (selectedGamePlanData.egg) {
@@ -291,9 +330,17 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
     return true
   })
 
+  // Автовыбор первой доступной ноды
+  useEffect(() => {
+    if (selectedCategory !== "VDS" && availableNodes.length > 0 && !selectedNode) {
+      setSelectedNode(availableNodes[0].id)
+    }
+  }, [availableNodes, selectedCategory, selectedNode])
+
   const checkPromo = async () => {
     if (!promoCode.trim() || !basePrice) return
-    setPromoLoading(true); setPromoResult(null)
+    setPromoLoading(true)
+    setPromoResult(null)
     try {
       const res = await fetch("/api/promo/check", { 
         method: "POST", 
@@ -304,10 +351,13 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
       if (res.ok && data.valid) {
         const discVal = data.type === "BALANCE" ? data.bonus : data.discount
         setPromoResult({ valid: true, discount: discVal, message: data.message })
+        notify.success("Промокод применен!")
       } else {
         setPromoResult({ valid: false, message: data.error || "Недействителен" })
       }
-    } catch { setPromoResult({ valid: false, message: "Ошибка" }) }
+    } catch { 
+      setPromoResult({ valid: false, message: "Ошибка проверки промокода" }) 
+    }
     setPromoLoading(false)
   }
 
@@ -327,430 +377,704 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
 
   const handleCreateVds = async () => {
     if (!selectedPlan || !serverName.trim() || !selectedOsId || !rootPassword) return
-    if (rootPassword.length < 8) { setVdsError("Пароль минимум 8 символов"); return }
-    setVdsCreating(true); setVdsError(null)
+    if (rootPassword.length < 8) { 
+      setVdsError("Пароль минимум 8 символов")
+      notify.error("Пароль минимум 8 символов")
+      return 
+    }
+    setVdsCreating(true)
+    setVdsError(null)
     try {
-      const res = await fetch('/api/vds/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planId: selectedPlan, osId: selectedOsId, name: serverName.trim(), password: rootPassword }) })
+      const res = await fetch('/api/vds/create', { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify({ 
+          planId: selectedPlan, 
+          osId: selectedOsId, 
+          name: serverName.trim(), 
+          password: rootPassword 
+        }) 
+      })
       const data = await res.json()
-      if (res.ok && data.success) { notify.success('VDS создан!'); router.push('/client'); onVdsCreated?.() }
-      else { setVdsError(data.error || 'Ошибка'); notify.error(data.error || 'Ошибка') }
-    } catch { setVdsError('Ошибка сети') }
+      if (res.ok && data.success) { 
+        notify.success('VDS сервер успешно создан!')
+        router.push('/client/servers')
+        onVdsCreated?.() 
+      } else { 
+        setVdsError(data.error || 'Ошибка при создании VDS')
+        notify.error(data.error || 'Ошибка создания') 
+      }
+    } catch { 
+      setVdsError('Ошибка сети при создании VDS') 
+      notify.error('Ошибка сети')
+    }
     setVdsCreating(false)
   }
 
-  const supportedLanguagesList: string[] = (() => {
-    if (selectedGamePlanData?.supportedLanguages) {
-      try {
-        const parsed = JSON.parse(selectedGamePlanData.supportedLanguages)
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed
-      } catch {}
-    }
-    if (selectedCategory === "CODING") return ["nodejs", "python"]
-    return []
-  })()
-
-  const availablePeriodsList: number[] = (() => {
-    if (selectedPlanData?.billingPeriods) {
-      try {
-        const parsed = JSON.parse(selectedPlanData.billingPeriods)
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed
-      } catch {}
-    }
-    return [1, 3, 7, 14, 30, 60, 90, 180, 365]
-  })()
-
   const canStep2 = selectedPlan !== null
-  const canStep3 = selectedCategory === "VDS" ? (selectedPlan && serverName.trim() && selectedOsId && rootPassword.length >= 8) : (selectedPlan && selectedNode && serverName.trim())
+  const canStep3 = selectedCategory === "VDS" 
+    ? (selectedPlan && serverName.trim() && selectedOsId && rootPassword.length >= 8) 
+    : (selectedPlan && selectedNode && serverName.trim())
   const canStep4 = canStep3 && selectedPeriodDays > 0
 
-  if (loadingPlans || loadingVdsPlans) return <div className="flex items-center justify-center min-h-[50vh]"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>
+  if (loadingPlans || loadingVdsPlans) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
+        <Loader2 className="size-8 animate-spin text-primary" />
+        <p className="text-xs text-muted-foreground">Загрузка доступных тарифов...</p>
+      </div>
+    )
+  }
 
   return (
-    <div className="max-w-5xl mx-auto pb-8 animate-in fade-in slide-in-from-bottom-4 duration-300">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+    <div className="max-w-5xl mx-auto pb-12 animate-in fade-in slide-in-from-bottom-4 duration-300 space-y-6">
+      
+      {/* Шапка раздела */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-xl font-bold text-foreground">Создать сервер</h1>
-          <p className="text-muted-foreground text-sm">Выберите тариф и настройте</p>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
+              <Sparkles className="size-3" />
+              Конструктор
+            </span>
+            <span className="text-xs text-muted-foreground font-mono">Шаг {step} из {selectedCategory === "VDS" ? 3 : 4}</span>
+          </div>
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">Создать сервер</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            Выберите конфигурацию, локацию и операционную систему для мгновенного развертывания
+          </p>
         </div>
-        <div className="flex gap-0.5 rounded-full border border-border/50 bg-card/50 p-0.5">
+
+        {/* Валютный переключатель */}
+        <div className="flex items-center gap-1 self-start sm:self-auto rounded-xl border border-border/60 bg-card/40 backdrop-blur-md p-1 shadow-sm">
           {(Object.keys(currencies) as Currency[]).map(cur => (
-            <button key={cur} onClick={() => setCurrency(cur)} className={`rounded-full px-2.5 py-1 text-[10px] font-medium transition-all duration-200 ${currency === cur ? "bg-foreground text-background scale-105" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"}`}>{cur}</button>
+            <button
+              key={cur}
+              onClick={() => setCurrency(cur)}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all duration-200 ${
+                currency === cur 
+                  ? "bg-foreground text-background shadow-sm scale-105" 
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+              }`}
+            >
+              {cur}
+            </button>
           ))}
         </div>
       </div>
 
-      {/* Steps */}
-      <div className="flex items-center justify-between mb-6">
-        {[
-          { n: 1, l: "Тариф" }, 
-          { n: 2, l: "Локация" }, 
-          { n: 3, l: "Ядро" }, 
-          { n: 4, l: "Оплата" }
-        ].map((s, i) => (
-          <React.Fragment key={s.n}>
-            <button 
-              onClick={() => { 
-                if (s.n === 1) setStep(1); 
-                else if (s.n === 2 && canStep2) setStep(2); 
-                else if (s.n === 3 && canStep3) setStep(3);
-                else if (s.n === 4 && canStep4) setStep(4);
-              }}
-              disabled={s.n === 2 ? !canStep2 : s.n === 3 ? !canStep3 : s.n === 4 ? !canStep4 : false}
-              className={`flex items-center gap-2 transition-all duration-300 ${(s.n === 2 && !canStep2) || (s.n === 3 && !canStep3) || (s.n === 4 && !canStep4) ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}`}>
-              <div className={`size-9 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 ${
-                step === s.n 
-                  ? "bg-foreground text-background scale-110" 
-                  : step > s.n 
-                    ? "bg-emerald-500 text-white" 
-                    : "bg-muted text-muted-foreground"
-              }`}>
-                {step > s.n ? <Check className="size-3.5" /> : s.n}
-              </div>
-              <span className={`text-sm font-medium transition-all duration-300 ${step === s.n ? "text-foreground" : step > s.n ? "text-emerald-500" : "text-muted-foreground"}`}>{s.l}</span>
-            </button>
-            {i < 3 && <div className={`flex-1 h-px mx-4 transition-all duration-500 ${step > s.n ? "bg-emerald-500" : "bg-border"}`} />}
-          </React.Fragment>
-        ))}
+      {/* Индикатор шагов (Stepper) */}
+      <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-xl p-3 sm:p-4 shadow-lg">
+        <div className="flex items-center justify-between gap-2">
+          {[
+            { n: 1, title: "Тариф", sub: "Выбор плана" },
+            { n: 2, title: "Параметры", sub: "Локация & ОС" },
+            ...(selectedCategory !== "VDS" ? [{ n: 3, title: "Ядро", sub: "Среда сервера" }] : []),
+            { n: 4, title: "Оплата", sub: "Итог & Запуск" },
+          ].map((s, idx, arr) => {
+            const isActive = step === s.n
+            const isCompleted = step > s.n || (selectedCategory === "VDS" && s.n === 4 && step === 4)
+            const isClickable = s.n === 1 || 
+              (s.n === 2 && canStep2) || 
+              (s.n === 3 && canStep3) || 
+              (s.n === 4 && canStep4)
+
+            return (
+              <React.Fragment key={s.n}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isClickable) setStep(s.n)
+                  }}
+                  disabled={!isClickable}
+                  className={`flex items-center gap-2.5 sm:gap-3 text-left transition-all duration-200 ${
+                    isClickable ? "cursor-pointer group" : "cursor-not-allowed opacity-40"
+                  }`}
+                >
+                  <div className={`size-8 sm:size-9 rounded-xl flex items-center justify-center text-xs font-bold transition-all duration-300 ${
+                    isActive 
+                      ? "bg-foreground text-background shadow-lg shadow-foreground/10 ring-2 ring-primary/40 scale-105" 
+                      : isCompleted 
+                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" 
+                        : "bg-muted/50 text-muted-foreground border border-border/40"
+                  }`}>
+                    {isCompleted ? <Check className="size-4 text-emerald-400" /> : s.n}
+                  </div>
+                  <div className="hidden sm:block">
+                    <p className={`text-xs font-bold leading-tight ${isActive ? "text-foreground" : isCompleted ? "text-foreground/90" : "text-muted-foreground"}`}>
+                      {s.title}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground/70 leading-tight">
+                      {s.sub}
+                    </p>
+                  </div>
+                </button>
+
+                {idx < arr.length - 1 && (
+                  <div className="flex-1 h-0.5 mx-1 sm:mx-3 bg-muted/40 relative overflow-hidden rounded-full">
+                    <div className={`absolute inset-0 bg-primary/60 transition-all duration-500 ${
+                      step > s.n ? "w-full" : "w-0"
+                    }`} />
+                  </div>
+                )}
+              </React.Fragment>
+            )
+          })}
+        </div>
       </div>
 
-      {/* Step 1 */}
-      <div className={`transition-all duration-300 ${step === 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {categoriesConfig
-              .filter(cat => cat.visible)
-              .sort((a, b) => a.order - b.order)
-              .map((cat) => {
-                const IconComponent = cat.key === "MINECRAFT" ? Server : cat.key === "VDS" ? Cloud : cat.key === "CODING" ? Code : Zap
-                const imageSrc = cat.key === "MINECRAFT" ? "/client/crystalminecraft.png" : cat.key === "VDS" ? "/client/crystalvdscategory.png" : cat.key === "CODING" ? "/client/crystalcoding.png" : null
-                const colorGradient = cat.key === "MINECRAFT" ? "from-emerald-500/20" : cat.key === "VDS" ? "from-blue-500/20" : cat.key === "CODING" ? "from-purple-500/20" : "from-amber-500/20"
+      {/* ШАГ 1: ВЫБОР КАТЕГОРИИ И ТАРИФА */}
+      {step === 1 && (
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          
+          {/* Категории */}
+          <div className="space-y-3">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+              <Layers className="size-3.5 text-primary" />
+              Выберите тип инстанса
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {categoriesConfig
+                .filter(cat => cat.visible)
+                .sort((a, b) => a.order - b.order)
+                .map((cat) => {
+                  const isSelected = selectedCategory === cat.key
+                  const IconComponent = cat.key === "MINECRAFT" ? Server : cat.key === "VDS" ? Cloud : cat.key === "CODING" ? Code : Zap
+                  const imageSrc = cat.key === "MINECRAFT" ? "/client/crystalminecraft.png" : cat.key === "VDS" ? "/client/crystalvdscategory.png" : cat.key === "CODING" ? "/client/crystalcoding.png" : null
+                  const badgeText = cat.key === "MINECRAFT" ? "Игровые серверы" : cat.key === "VDS" ? "KVM Виртуализация" : cat.key === "CODING" ? "Боты & Скрипты" : "Облачный сервис"
+                  const glowColor = cat.key === "MINECRAFT" ? "from-emerald-500/10" : cat.key === "VDS" ? "from-blue-500/10" : cat.key === "CODING" ? "from-purple-500/10" : "from-amber-500/10"
 
-                return (
-                  <button key={cat.key} onClick={() => { 
-                    setIsChangingCategory(true)
-                    setTimeout(() => {
-                      setSelectedCategory(cat.key)
-                      setSelectedPlan(null)
-                      setSelectedNode(null)
-                      setIsChangingCategory(false)
-                    }, 150)
-                  }}
-                    className={`relative rounded-xl border p-3 text-left overflow-hidden transition-all duration-200 ${selectedCategory === cat.key ? "border-foreground/30 bg-gradient-to-br " + colorGradient + " to-transparent ring-1 ring-foreground/20" : "border-border/50 bg-card/30 hover:border-border"}`}>
-                    {imageSrc && <img src={imageSrc} alt="" className={`absolute -right-6 -bottom-8 h-24 w-auto -rotate-12 drop-shadow-lg transition-all duration-300 ${selectedCategory === cat.key ? 'opacity-100 scale-110' : 'opacity-40 scale-100'}`} />}
-                    <div className={`size-8 rounded-lg flex items-center justify-center mb-2 transition-all duration-300 ${selectedCategory === cat.key ? "bg-foreground/10" : "bg-muted/50"}`}>
-                      <IconComponent className={`size-4 transition-colors duration-300 ${selectedCategory === cat.key ? "text-foreground" : "text-muted-foreground"}`} />
-                    </div>
-                    <h3 className={`font-medium text-sm transition-colors duration-300 ${selectedCategory === cat.key ? "text-foreground font-semibold" : "text-muted-foreground"}`}>{cat.name}</h3>
-                  </button>
-                )
-              })}
+                  return (
+                    <button
+                      key={cat.key}
+                      onClick={() => {
+                        setIsChangingCategory(true)
+                        setTimeout(() => {
+                          setSelectedCategory(cat.key)
+                          setSelectedPlan(null)
+                          setSelectedNode(null)
+                          setIsChangingCategory(false)
+                        }, 120)
+                      }}
+                      className={`relative rounded-2xl border p-4 text-left overflow-hidden transition-all duration-300 group ${
+                        isSelected 
+                          ? `border-primary/50 bg-gradient-to-br ${glowColor} via-card/70 to-card/40 ring-1 ring-primary/30 shadow-xl shadow-primary/5` 
+                          : "border-border/60 bg-card/30 hover:border-border hover:bg-card/50"
+                      }`}
+                    >
+                      {imageSrc && (
+                        <img 
+                          src={imageSrc} 
+                          alt="" 
+                          className={`absolute -right-5 -bottom-6 h-28 w-auto -rotate-12 pointer-events-none drop-shadow-xl transition-all duration-500 ${
+                            isSelected ? "opacity-100 scale-105 translate-y-0" : "opacity-35 scale-95 translate-y-2 group-hover:opacity-50"
+                          }`} 
+                        />
+                      )}
+                      
+                      <div className="relative z-10 flex items-start justify-between mb-3">
+                        <div className={`size-10 rounded-xl flex items-center justify-center transition-all ${
+                          isSelected ? "bg-foreground text-background shadow-md" : "bg-muted/60 text-muted-foreground group-hover:text-foreground"
+                        }`}>
+                          <IconComponent className="size-5" />
+                        </div>
+                        {isSelected && (
+                          <span className="size-5 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-md">
+                            <Check className="size-3" />
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="relative z-10">
+                        <h3 className={`font-heading text-base font-bold transition-colors ${isSelected ? "text-foreground" : "text-foreground/90"}`}>
+                          {cat.name}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {badgeText}
+                        </p>
+                      </div>
+                    </button>
+                  )
+                })}
+            </div>
           </div>
 
-          <div>
-            <h3 className="text-xs font-medium text-muted-foreground mb-2">Тарифы</h3>
-            <div className={`transition-all duration-300 ${isChangingCategory ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}>
-            {selectedCategory === "VDS" ? (
-              <>
-                {/* VDS Sub-categories */}
-                <div className="grid grid-cols-2 gap-4 mb-4">
+          {/* VDS Подкатегории и Локации */}
+          {selectedCategory === "VDS" && (
+            <div className="space-y-4 rounded-2xl border border-border/60 bg-card/30 backdrop-blur-md p-4 sm:p-5">
+              <div>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2.5">
+                  Линейка VDS
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
-                    onClick={() => { 
+                    onClick={() => {
                       setIsChangingCategory(true)
                       setTimeout(() => {
                         setVdsSubCategory("PROMO")
-                        setVdsLocation("DE") // Для PROMO всегда Германия
+                        setVdsLocation("DE")
                         setSelectedPlan(null)
                         setIsChangingCategory(false)
-                      }, 150)
+                      }, 120)
                     }}
-                    className={`relative rounded-xl border p-3 text-left overflow-hidden transition-all duration-200 ${vdsSubCategory === "PROMO" ? "border-foreground/30 bg-gradient-to-br from-amber-500/20 to-transparent" : "border-border/50 bg-card/30 hover:border-border"}`}
+                    className={`relative rounded-xl border p-3.5 text-left overflow-hidden transition-all duration-200 ${
+                      vdsSubCategory === "PROMO" 
+                        ? "border-amber-500/50 bg-gradient-to-br from-amber-500/15 via-card/70 to-card/40 ring-1 ring-amber-500/30" 
+                        : "border-border/50 bg-card/30 hover:border-border"
+                    }`}
                   >
-                    <img src="/client/crystalvdspromo.png" alt="" className={`absolute -right-6 -bottom-8 h-24 w-auto -rotate-12 drop-shadow-lg transition-all duration-300 ${vdsSubCategory === "PROMO" ? 'opacity-100 scale-110' : 'opacity-50 scale-100'}`} />
-                    <div className={`size-8 rounded-lg flex items-center justify-center mb-2 transition-all duration-300 ${vdsSubCategory === "PROMO" ? "bg-foreground/10" : "bg-muted/50"}`}>
-                      <Zap className={`size-4 transition-colors duration-300 ${vdsSubCategory === "PROMO" ? "text-foreground" : "text-muted-foreground"}`} />
+                    <img src="/client/crystalvdspromo.png" alt="" className={`absolute -right-4 -bottom-6 h-20 w-auto -rotate-12 pointer-events-none transition-all ${vdsSubCategory === "PROMO" ? "opacity-100 scale-105" : "opacity-40"}`} />
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="size-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                        <Zap className="size-3.5" />
+                      </div>
+                      <span className="font-heading font-bold text-sm text-foreground">PROMO VDS</span>
+                      <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">Германия</span>
                     </div>
-                    <h3 className={`font-medium text-sm transition-colors duration-300 ${vdsSubCategory === "PROMO" ? "text-foreground" : "text-muted-foreground"}`}>PROMO</h3>
+                    <p className="text-xs text-muted-foreground max-w-[200px]">Бюджетный старт на мощных процессорах в ЕС</p>
                   </button>
+
                   <button
-                    onClick={() => { 
+                    onClick={() => {
                       setIsChangingCategory(true)
                       setTimeout(() => {
                         setVdsSubCategory("STANDARD")
                         setSelectedPlan(null)
                         setIsChangingCategory(false)
-                      }, 150)
+                      }, 120)
                     }}
-                    className={`relative rounded-xl border p-3 text-left overflow-hidden transition-all duration-200 ${vdsSubCategory === "STANDARD" ? "border-foreground/30 bg-gradient-to-br from-blue-500/20 to-transparent" : "border-border/50 bg-card/30 hover:border-border"}`}
+                    className={`relative rounded-xl border p-3.5 text-left overflow-hidden transition-all duration-200 ${
+                      vdsSubCategory === "STANDARD" 
+                        ? "border-blue-500/50 bg-gradient-to-br from-blue-500/15 via-card/70 to-card/40 ring-1 ring-blue-500/30" 
+                        : "border-border/50 bg-card/30 hover:border-border"
+                    }`}
                   >
-                    <img src="/client/crystalvds.png" alt="" className={`absolute -right-6 -bottom-8 h-24 w-auto -rotate-12 drop-shadow-lg transition-all duration-300 ${vdsSubCategory === "STANDARD" ? 'opacity-100 scale-110' : 'opacity-50 scale-100'}`} />
-                    <div className={`size-8 rounded-lg flex items-center justify-center mb-2 transition-all duration-300 ${vdsSubCategory === "STANDARD" ? "bg-foreground/10" : "bg-muted/50"}`}>
-                      <Cloud className={`size-4 transition-colors duration-300 ${vdsSubCategory === "STANDARD" ? "text-foreground" : "text-muted-foreground"}`} />
+                    <img src="/client/crystalvds.png" alt="" className={`absolute -right-4 -bottom-6 h-20 w-auto -rotate-12 pointer-events-none transition-all ${vdsSubCategory === "STANDARD" ? "opacity-100 scale-105" : "opacity-40"}`} />
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="size-7 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center">
+                        <Cloud className="size-3.5" />
+                      </div>
+                      <span className="font-heading font-bold text-sm text-foreground">STANDARD VDS</span>
+                      <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">DE / RU</span>
                     </div>
-                    <h3 className={`font-medium text-sm transition-colors duration-300 ${vdsSubCategory === "STANDARD" ? "text-foreground" : "text-muted-foreground"}`}>VDS</h3>
+                    <p className="text-xs text-muted-foreground max-w-[200px]">Высокая производительность с выбором локации</p>
                   </button>
                 </div>
+              </div>
 
-                {/* VDS Location Selection - только для STANDARD */}
-                {vdsSubCategory === "STANDARD" && (
-                  <div className="mb-4">
-                    <h3 className="text-xs font-medium text-muted-foreground mb-2">Локация</h3>
-                    <div className="flex gap-3">
-                      <button
-                        onClick={() => {
-                          setVdsLocation("DE")
-                          setSelectedPlan(null)
-                        }}
-                        className={`flex-1 flex items-center justify-center gap-2.5 rounded-xl border px-4 py-3 transition-all duration-200 ${
-                          vdsLocation === "DE" 
-                            ? "border-foreground bg-foreground text-background scale-[1.02]" 
-                            : "border-border/50 bg-card/30 text-foreground hover:border-border hover:bg-card/50"
-                        }`}
-                      >
-                        <img src="/de.png" alt="Germany" className="size-5 rounded" />
-                        <span className="font-medium text-sm">Germany</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          setVdsLocation("RU")
-                          setSelectedPlan(null)
-                        }}
-                        className={`flex-1 flex items-center justify-center gap-2.5 rounded-xl border px-4 py-3 transition-all duration-200 ${
-                          vdsLocation === "RU" 
-                            ? "border-foreground bg-foreground text-background scale-[1.02]" 
-                            : "border-border/50 bg-card/30 text-foreground hover:border-border hover:bg-card/50"
-                        }`}
-                      >
-                        <img src="/ru.png" alt="Russia" className="size-5 rounded" />
-                        <span className="font-medium text-sm">Russia</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {vdsPlans.filter(p => {
-                  const planName = p.name.toUpperCase()
-                  
-                  const matchesSubCategory = p.vdsType 
-                    ? (vdsSubCategory === "PROMO" ? p.vdsType === "PROMO" : p.vdsType === "STANDARD")
-                    : (vdsSubCategory === "PROMO" ? planName.includes("PROMO") : !planName.includes("PROMO"))
-                  
-                  const matchesLocation = vdsSubCategory === "PROMO"
-                    ? (p.vdsLocation ? p.vdsLocation === "DE" : planName.includes("DE"))
-                    : (p.vdsLocation 
-                        ? p.vdsLocation === vdsLocation 
-                        : (vdsLocation === "DE" ? planName.includes("DE") : planName.includes("RU")))
-                  
-                  return matchesSubCategory && matchesLocation
-                }).length === 0 ? (
-                  <div className="col-span-full flex flex-col items-center justify-center py-10 sm:py-16 animate-in fade-in duration-300">
-                    <div className="rounded-2xl border border-dashed border-border/50 bg-card/30 backdrop-blur-sm p-6 sm:p-10 text-center max-w-md">
-                      <div className="flex justify-center mb-3 sm:mb-4">
-                        <div className="rounded-full bg-muted/50 p-3 sm:p-4">
-                          <Lock className="size-8 sm:size-10 text-foreground" />
-                        </div>
-                      </div>
-                      <h3 className="font-heading text-lg sm:text-xl font-semibold text-foreground mb-2">
-                        {vdsSubCategory === "PROMO" ? "PROMO тарифы временно недоступны" : "VDS тарифы временно недоступны"}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-muted-foreground">
-                        Мы работаем над улучшением наших VDS серверов. Скоро они станут доступны.
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {vdsPlans.filter(p => {
-                      // Используем поля vdsType и vdsLocation из плана, с fallback на проверку названия
-                      const planName = p.name.toUpperCase()
-                      
-                      const matchesSubCategory = p.vdsType 
-                        ? (vdsSubCategory === "PROMO" ? p.vdsType === "PROMO" : p.vdsType === "STANDARD")
-                        : (vdsSubCategory === "PROMO" ? planName.includes("PROMO") : !planName.includes("PROMO"))
-                      
-                      const matchesLocation = vdsSubCategory === "PROMO"
-                        ? (p.vdsLocation ? p.vdsLocation === "DE" : planName.includes("DE"))
-                        : (p.vdsLocation 
-                            ? p.vdsLocation === vdsLocation 
-                            : (vdsLocation === "DE" ? planName.includes("DE") : planName.includes("RU")))
-                      
-                      return matchesSubCategory && matchesLocation
-                    }).map((plan) => (
-                    <button key={plan.id} onClick={() => setSelectedPlan(plan.id)}
-                      className={`group relative text-left rounded-xl border p-4 overflow-hidden transition-colors duration-200 ${selectedPlan === plan.id ? "border-foreground/30 bg-foreground/5 ring-1 ring-foreground/20" : "border-border/50 bg-card/30 hover:border-border"}`}>
-                      {/* Decorative circles */}
-                      <svg className="absolute -right-8 -bottom-8 size-20" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="39" stroke="white" strokeWidth="1"/></svg>
-                      <svg className="absolute -right-4 -bottom-4 size-12" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="23" stroke="white" strokeWidth="1"/></svg>
-                      <svg className="absolute -right-1 -bottom-1 size-6" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" stroke="white" strokeWidth="1"/></svg>
-                      <div className="flex items-start justify-between mb-2.5">
-                        <div className={`size-9 rounded-lg flex items-center justify-center ${selectedPlan === plan.id ? "bg-blue-500/20" : "bg-muted/50"}`}>
-                          {plan.customIcon ? <img src={plan.customIcon} alt="" className="size-6 rounded" /> : <Cloud className={`size-4 ${selectedPlan === plan.id ? "text-blue-500" : "text-muted-foreground"}`} />}
-                        </div>
-                        {selectedPlan === plan.id && <div className="size-5 rounded-full bg-foreground flex items-center justify-center"><Check className="size-2.5 text-background" /></div>}
-                      </div>
-                      <h3 className="font-semibold text-sm text-foreground mb-0.5">{plan.name}</h3>
-                      {plan.description && <p className="text-[10px] text-muted-foreground mb-2 line-clamp-2">{plan.description}</p>}
-                      <div className="flex flex-wrap gap-1 mb-2.5">
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Cpu className="size-2.5" />{plan.cpu} Ядро</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><MemoryStick className="size-2.5" />{Math.round(plan.ram/1024)} GB ОЗУ</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><HardDrive className="size-2.5" />{Math.round(plan.disk/1024)}GB Диск</span>
-                        {(plan as any).cpuModel && <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-500 text-[10px] font-medium">{(plan as any).cpuModel}</span>}
-                        {(plan as any).bandwidth && <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 text-[10px] font-medium">{(plan as any).bandwidth}</span>}
-                      </div>
-                      <div className="flex items-end justify-between">
-                        {(() => {
-                          const pDisc = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
-                          return (
-                            <>
-                              <div className="flex items-baseline gap-1.5">
-                                <p className="font-bold text-lg text-foreground">
-                                  {formatPrice(pDisc > 0 ? Math.round(plan.price * (1 - pDisc / 100)) : plan.price, currency)}
-                                </p>
-                                {pDisc > 0 && (
-                                  <span className="text-xs text-muted-foreground line-through">{formatPrice(plan.price, currency)}</span>
-                                )}
-                              </div>
-                              {pDisc > 0 && <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white">-{pDisc}%</span>}
-                            </>
-                          )
-                        })()}
-                      </div>
+              {/* Выбор локации для STANDARD */}
+              {vdsSubCategory === "STANDARD" && (
+                <div className="pt-2 border-t border-border/40">
+                  <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2.5">
+                    Локация дата-центра
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => { setVdsLocation("DE"); setSelectedPlan(null) }}
+                      className={`flex items-center justify-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-all ${
+                        vdsLocation === "DE" 
+                          ? "border-foreground bg-foreground text-background shadow-md scale-[1.01]" 
+                          : "border-border/50 bg-card/40 text-muted-foreground hover:text-foreground hover:border-border"
+                      }`}
+                    >
+                      <img src="/de.png" alt="Germany" className="size-4 rounded-sm" />
+                      <span>Германия (Frankfurt)</span>
                     </button>
-                  ))}
-                </div>
-                )}
-              </>
-            ) : (
-              plans.filter(p => p.category === selectedCategory).length === 0 ? (
-                <div className="col-span-full flex flex-col items-center justify-center py-10 sm:py-16 animate-in fade-in duration-300">
-                  <div className="rounded-2xl border border-dashed border-border/50 bg-card/30 backdrop-blur-sm p-6 sm:p-10 text-center max-w-md">
-                    <div className="flex justify-center mb-3 sm:mb-4">
-                      <div className="rounded-full bg-muted/50 p-3 sm:p-4">
-                        <Lock className="size-8 sm:size-10 text-foreground" />
-                      </div>
-                    </div>
-                    <h3 className="font-heading text-lg sm:text-xl font-semibold text-foreground mb-2">
-                      Тарифы категории {categoriesConfig.find(c => c.key === selectedCategory)?.name || selectedCategory} временно недоступны
-                    </h3>
-                    <p className="text-xs sm:text-sm text-muted-foreground">
-                      Мы работаем над улучшением наших серверов. Скоро они станут доступны.
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => { setVdsLocation("RU"); setSelectedPlan(null) }}
+                      className={`flex items-center justify-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-all ${
+                        vdsLocation === "RU" 
+                          ? "border-foreground bg-foreground text-background shadow-md scale-[1.01]" 
+                          : "border-border/50 bg-card/40 text-muted-foreground hover:text-foreground hover:border-border"
+                      }`}
+                    >
+                      <img src="/ru.png" alt="Russia" className="size-4 rounded-sm" />
+                      <span>Россия (Москва)</span>
+                    </button>
                   </div>
                 </div>
-              ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {plans.filter(p => p.category === selectedCategory).map((plan) => {
-                    const isCoding = selectedCategory === "CODING"
+              )}
+            </div>
+          )}
+
+          {/* Сетка тарифов */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <Cpu className="size-3.5 text-primary" />
+                Доступные тарифные планы
+              </h2>
+              {selectedPlan && (
+                <span className="text-xs text-primary font-medium flex items-center gap-1">
+                  <CheckCircle2 className="size-3" />
+                  Тариф выбран
+                </span>
+              )}
+            </div>
+
+            <div className={`transition-all duration-300 ${isChangingCategory ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}>
+              {selectedCategory === "VDS" ? (
+                (() => {
+                  const filteredVdsPlans = vdsPlans.filter(p => {
+                    const planName = p.name.toUpperCase()
+                    const matchesSubCategory = p.vdsType 
+                      ? (vdsSubCategory === "PROMO" ? p.vdsType === "PROMO" : p.vdsType === "STANDARD")
+                      : (vdsSubCategory === "PROMO" ? planName.includes("PROMO") : !planName.includes("PROMO"))
+                    const matchesLoc = vdsSubCategory === "PROMO"
+                      ? (p.vdsLocation ? p.vdsLocation === "DE" : planName.includes("DE"))
+                      : (p.vdsLocation 
+                          ? p.vdsLocation === vdsLocation 
+                          : (vdsLocation === "DE" ? planName.includes("DE") : planName.includes("RU")))
+                    return matchesSubCategory && matchesLoc
+                  })
+
+                  if (filteredVdsPlans.length === 0) {
                     return (
-                    <button key={plan.id} onClick={() => { 
-                      setSelectedPlan(plan.id); 
-                      setSelectedNode(null); 
-                      const eggsMap = new Map<string, any>()
-                      if (plan.egg) eggsMap.set(plan.egg.id, plan.egg)
-                      if (plan.eggOptions?.length) {
-                        plan.eggOptions.forEach(opt => { if (opt?.egg) eggsMap.set(opt.egg.id, opt.egg) })
-                      }
-                      const eggs = Array.from(eggsMap.values())
-                      if (eggs.length > 0) {
-                        setSelectedEggId(eggs[0].id)
-                        const info = getEggDisplayInfo(eggs[0].name)
-                        if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy") {
-                          setSelectedLanguage(info.langKey)
-                        }
-                      } else {
-                        setSelectedEggId(null)
-                      }
-                    }}
-                      className={`group relative text-left rounded-xl border p-4 overflow-hidden transition-colors duration-200 ${selectedPlan === plan.id ? "border-foreground/30 bg-foreground/5 ring-1 ring-foreground/20" : "border-border/50 bg-card/30 hover:border-border"}`}>
-                      {/* Decorative circles */}
-                      <svg className="absolute -right-8 -bottom-8 size-20" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="39" stroke="white" strokeWidth="1"/></svg>
-                      <svg className="absolute -right-4 -bottom-4 size-12" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="23" stroke="white" strokeWidth="1"/></svg>
-                      <svg className="absolute -right-1 -bottom-1 size-6" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" stroke="white" strokeWidth="1"/></svg>
-                      <div className="flex items-start justify-between mb-2.5">
-                        <div className={`size-9 rounded-lg flex items-center justify-center ${selectedPlan === plan.id ? (isCoding ? "bg-purple-500/20" : "bg-emerald-500/20") : "bg-muted/50"}`}>
-                          {plan.customIcon ? <img src={plan.customIcon} alt="" className="size-6 rounded" /> : plan.mobIcon ? <img src={`https://mc-heads.net/head/${plan.mobIcon}`} alt="" className="size-6 rounded" /> : isCoding ? <Code className={`size-4 ${selectedPlan === plan.id ? "text-purple-500" : "text-muted-foreground"}`} /> : <Server className={`size-4 ${selectedPlan === plan.id ? "text-emerald-500" : "text-muted-foreground"}`} />}
-                        </div>
-                        {selectedPlan === plan.id && <div className="size-5 rounded-full bg-foreground flex items-center justify-center"><Check className="size-2.5 text-background" /></div>}
+                      <div className="rounded-2xl border border-dashed border-border/60 bg-card/20 p-10 text-center">
+                        <Lock className="size-8 mx-auto text-muted-foreground mb-2" />
+                        <h3 className="font-heading font-semibold text-foreground text-sm">Тарифы временно распроданы</h3>
+                        <p className="text-xs text-muted-foreground mt-1">В этой локации нет свободных слотов, попробуйте другую подкатегорию.</p>
                       </div>
-                      <h3 className="font-semibold text-sm text-foreground mb-1">{plan.name}</h3>
-                      <div className="flex flex-wrap gap-1 mb-2.5">
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><MemoryStick className="size-2.5" />{formatBytes(plan.ram)}</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Cpu className="size-2.5" />{plan.cpu}%</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><HardDrive className="size-2.5" />{formatBytes(plan.disk)}</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Database className="size-2.5" />{plan.databases ?? 1} БД</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Archive className="size-2.5" />{plan.backups ?? 3} бэк.</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Radio className="size-2.5" />{plan.allocations ?? 1} порт.</span>
-                      </div>
-                      <div className="flex items-end justify-between">
-                        {(() => {
-                          const pDisc = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
-                          return (
-                            <>
-                              <div className="flex items-baseline gap-1.5">
-                                <p className="font-bold text-lg text-foreground">
-                                  {formatPrice(pDisc > 0 ? Math.round(plan.price * (1 - pDisc / 100)) : plan.price, currency)}
-                                </p>
-                                {pDisc > 0 && (
-                                  <span className="text-xs text-muted-foreground line-through">{formatPrice(plan.price, currency)}</span>
+                    )
+                  }
+
+                  return (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {filteredVdsPlans.map((plan) => {
+                        const isSelected = selectedPlan === plan.id
+                        const pDisc = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
+                        const discountedPrice = pDisc > 0 ? Math.round(plan.price * (1 - pDisc / 100)) : plan.price
+
+                        return (
+                          <div
+                            key={plan.id}
+                            onClick={() => setSelectedPlan(plan.id)}
+                            className={`relative rounded-2xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
+                              isSelected 
+                                ? "border-primary/60 bg-card/70 ring-2 ring-primary/40 shadow-xl shadow-primary/5 -translate-y-0.5" 
+                                : "border-border/60 bg-card/40 hover:border-border hover:bg-card/60"
+                            }`}
+                          >
+                            <div>
+                              <div className="flex items-start justify-between gap-3 mb-3">
+                                <div className="flex items-center gap-2.5">
+                                  <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                    isSelected ? "bg-primary text-primary-foreground shadow-md" : "bg-muted/60 text-muted-foreground"
+                                  }`}>
+                                    {plan.customIcon ? <img src={plan.customIcon} alt="" className="size-6 rounded" /> : <Cloud className="size-5" />}
+                                  </div>
+                                  <div>
+                                    <h3 className="font-heading font-bold text-foreground text-sm leading-tight">{plan.name}</h3>
+                                    {(plan as any).cpuModel && (
+                                      <p className="text-[10px] text-muted-foreground font-mono truncate max-w-[140px]">
+                                        {(plan as any).cpuModel}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                {isSelected ? (
+                                  <span className="size-5 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
+                                    <Check className="size-3" />
+                                  </span>
+                                ) : (
+                                  <span className="size-5 rounded-full border border-border/60 group-hover:border-foreground/40 transition-colors" />
                                 )}
                               </div>
-                              {pDisc > 0 && <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white">-{pDisc}%</span>}
-                            </>
-                          )
-                        })()}
+
+                              {/* Спецификации */}
+                              <div className="grid grid-cols-2 gap-1.5 my-3.5">
+                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                  <Cpu className="size-3.5 text-blue-400 shrink-0" />
+                                  <span className="font-medium text-foreground">{plan.cpu} vCPU</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                  <MemoryStick className="size-3.5 text-purple-400 shrink-0" />
+                                  <span className="font-medium text-foreground">{Math.round(plan.ram / 1024)} GB RAM</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                  <HardDrive className="size-3.5 text-emerald-400 shrink-0" />
+                                  <span className="font-medium text-foreground">{Math.round(plan.disk / 1024)} GB NVMe</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                  <Wifi className="size-3.5 text-amber-400 shrink-0" />
+                                  <span className="font-medium text-foreground">{(plan as any).bandwidth || "1 Гбит/с"}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Цена */}
+                            <div className="pt-3 border-t border-border/40 flex items-center justify-between">
+                              <div>
+                                <div className="flex items-baseline gap-1.5">
+                                  <span className="text-xl font-heading font-bold text-foreground">
+                                    {formatPrice(discountedPrice, currency)}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">/ мес</span>
+                                </div>
+                                {pDisc > 0 && (
+                                  <span className="text-[10px] text-muted-foreground line-through block">
+                                    {formatPrice(plan.price, currency)}
+                                  </span>
+                                )}
+                              </div>
+                              {pDisc > 0 && (
+                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-500/15 text-red-400 border border-red-500/30">
+                                  -{pDisc}%
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )
+                })()
+              ) : (
+                (() => {
+                  const filteredPlans = plans.filter(p => p.category === selectedCategory)
+                  if (filteredPlans.length === 0) {
+                    return (
+                      <div className="rounded-2xl border border-dashed border-border/60 bg-card/20 p-10 text-center">
+                        <Lock className="size-8 mx-auto text-muted-foreground mb-2" />
+                        <h3 className="font-heading font-semibold text-foreground text-sm">Тарифы временно недоступны</h3>
+                        <p className="text-xs text-muted-foreground mt-1">Скоро мы добавим новые слоты в этой категории.</p>
                       </div>
-                    </button>
-                  )})}
-                </div>
-              )
-            )}
+                    )
+                  }
+
+                  const isCoding = selectedCategory === "CODING"
+
+                  return (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {filteredPlans.map((plan) => {
+                        const isSelected = selectedPlan === plan.id
+                        const pDisc = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
+                        const discountedPrice = pDisc > 0 ? Math.round(plan.price * (1 - pDisc / 100)) : plan.price
+
+                        return (
+                          <div
+                            key={plan.id}
+                            onClick={() => {
+                              setSelectedPlan(plan.id)
+                              setSelectedNode(null)
+                              const eggsMap = new Map<string, any>()
+                              if (plan.egg) eggsMap.set(plan.egg.id, plan.egg)
+                              if (plan.eggOptions?.length) {
+                                plan.eggOptions.forEach(opt => { if (opt?.egg) eggsMap.set(opt.egg.id, opt.egg) })
+                              }
+                              const eggs = Array.from(eggsMap.values())
+                              if (eggs.length > 0) {
+                                setSelectedEggId(eggs[0].id)
+                                const info = getEggDisplayInfo(eggs[0].name)
+                                if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy") {
+                                  setSelectedLanguage(info.langKey)
+                                }
+                              } else {
+                                setSelectedEggId(null)
+                              }
+                            }}
+                            className={`relative rounded-2xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
+                              isSelected 
+                                ? "border-primary/60 bg-card/70 ring-2 ring-primary/40 shadow-xl shadow-primary/5 -translate-y-0.5" 
+                                : "border-border/60 bg-card/40 hover:border-border hover:bg-card/60"
+                            }`}
+                          >
+                            <div>
+                              <div className="flex items-start justify-between gap-3 mb-3">
+                                <div className="flex items-center gap-2.5">
+                                  <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                    isSelected ? "bg-primary text-primary-foreground shadow-md" : "bg-muted/60 text-muted-foreground"
+                                  }`}>
+                                    {plan.customIcon ? (
+                                      <img src={plan.customIcon} alt="" className="size-6 rounded" />
+                                    ) : plan.mobIcon ? (
+                                      <img src={`https://mc-heads.net/head/${plan.mobIcon}`} alt="" className="size-6 rounded" />
+                                    ) : isCoding ? (
+                                      <Code className="size-5" />
+                                    ) : (
+                                      <Server className="size-5" />
+                                    )}
+                                  </div>
+                                  <div>
+                                    <h3 className="font-heading font-bold text-foreground text-sm leading-tight">{plan.name}</h3>
+                                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                                      {plan.isFree ? "Бесплатный тариф" : isCoding ? "Coding Node" : "Minecraft Server"}
+                                    </p>
+                                  </div>
+                                </div>
+                                {isSelected ? (
+                                  <span className="size-5 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
+                                    <Check className="size-3" />
+                                  </span>
+                                ) : (
+                                  <span className="size-5 rounded-full border border-border/60 group-hover:border-foreground/40 transition-colors" />
+                                )}
+                              </div>
+
+                              {/* Спецификации */}
+                              <div className="grid grid-cols-2 gap-1.5 my-3.5">
+                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                  <MemoryStick className="size-3.5 text-purple-400 shrink-0" />
+                                  <span className="font-medium text-foreground">{formatBytes(plan.ram)} RAM</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                  <Cpu className="size-3.5 text-blue-400 shrink-0" />
+                                  <span className="font-medium text-foreground">{plan.cpu}% CPU</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                  <HardDrive className="size-3.5 text-emerald-400 shrink-0" />
+                                  <span className="font-medium text-foreground">{formatBytes(plan.disk)} NVMe</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                  <Database className="size-3.5 text-amber-400 shrink-0" />
+                                  <span className="font-medium text-foreground">{plan.databases ?? 1} БД • {plan.backups ?? 3} бэк.</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Цена */}
+                            <div className="pt-3 border-t border-border/40 flex items-center justify-between">
+                              <div>
+                                <div className="flex items-baseline gap-1.5">
+                                  <span className="text-xl font-heading font-bold text-foreground">
+                                    {plan.isFree ? "Бесплатно" : formatPrice(discountedPrice, currency)}
+                                  </span>
+                                  {!plan.isFree && <span className="text-xs text-muted-foreground">/ мес</span>}
+                                </div>
+                                {!plan.isFree && pDisc > 0 && (
+                                  <span className="text-[10px] text-muted-foreground line-through block">
+                                    {formatPrice(plan.price, currency)}
+                                  </span>
+                                )}
+                              </div>
+                              {!plan.isFree && pDisc > 0 && (
+                                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-500/15 text-red-400 border border-red-500/30">
+                                  -{pDisc}%
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )
+                })()
+              )}
             </div>
           </div>
-          <div className="flex justify-end pt-2">
-            <button onClick={() => setStep(2)} disabled={!canStep2} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium disabled:opacity-50 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]">Далее<ChevronRight className="size-3.5" /></button>
+
+          {/* Навигация шага */}
+          <div className="flex items-center justify-between pt-4 border-t border-border/40">
+            <div className="text-xs text-muted-foreground">
+              {selectedPlanData ? (
+                <span>Выбран тариф: <strong className="text-foreground">{selectedPlanData.name}</strong></span>
+              ) : (
+                <span>Выберите тариф для перехода к следующему шагу</span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              disabled={!canStep2}
+              className="inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-xs font-semibold text-background hover:bg-foreground/90 disabled:opacity-40 transition-all shadow-md cursor-pointer disabled:cursor-not-allowed"
+            >
+              <span>Далее к настройке</span>
+              <ChevronRight className="size-4" />
+            </button>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Step 2 */}
-      <div className={`transition-all duration-300 ${step === 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                <Server className="size-3" />
-                Название
-              </label>
-              <div className="flex gap-1.5">
-                <input type="text" value={serverName} onChange={e => setServerName(e.target.value)} placeholder={selectedCategory === "VDS" ? "my-vds" : "MyServer"} maxLength={selectedCategory === "VDS" ? 10 : 32}
-                  className="flex-1 rounded-lg border border-border/50 bg-card/30 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none" />
-                {selectedCategory === "VDS" && (
-                  <button type="button" onClick={generateAnimatedName} disabled={isGeneratingName} className="size-10 shrink-0 rounded-lg border border-border/50 bg-card/30 text-muted-foreground hover:text-foreground flex items-center justify-center disabled:opacity-50" title="Сгенерировать название">
-                    <RefreshCw className={`size-3.5 ${isGeneratingName ? 'animate-spin' : ''}`} />
-                  </button>
-                )}
+      {/* ШАГ 2: НАСТРОЙКА И КОНФИГУРАЦИЯ */}
+      {step === 2 && (
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          
+          <div className="grid gap-6 md:grid-cols-2">
+            
+            {/* Имя сервера */}
+            <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Terminal className="size-3.5 text-primary" />
+                  Имя сервера
+                </label>
+                <button
+                  type="button"
+                  onClick={generateAnimatedName}
+                  disabled={isGeneratingName}
+                  className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium cursor-pointer"
+                >
+                  <RefreshCw className={`size-3 ${isGeneratingName ? 'animate-spin' : ''}`} />
+                  Сгенерировать
+                </button>
               </div>
+
+              <div className="relative">
+                <input
+                  type="text"
+                  value={serverName}
+                  onChange={e => setServerName(e.target.value)}
+                  placeholder={selectedCategory === "VDS" ? "my-vds-server" : "Survival World"}
+                  maxLength={selectedCategory === "VDS" ? 16 : 32}
+                  className="w-full rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Отображается в панели управления и списке ваших активных серверов.
+              </p>
             </div>
 
+            {/* Локация (для Game/Coding) */}
             {selectedCategory !== "VDS" && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                  <Globe className="size-3" />
-                  Локация
+              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-3">
+                <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Globe className="size-3.5 text-primary" />
+                  Локация сервера
                 </label>
-                {availableNodes.length === 0 ? <div className="rounded-lg border border-border/50 bg-card/30 px-3 py-2.5 text-sm text-muted-foreground">Нет локаций</div> : (
-                  <div className="space-y-1.5">
-                    {availableNodes.slice(0, 3).map(node => {
+
+                {availableNodes.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
+                    Нет доступных нод для этого тарифа
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {availableNodes.map(node => {
                       const load = calculateNodeLoad(node)
+                      const isSelected = selectedNode === node.id
                       return (
-                        <button key={node.id} onClick={() => setSelectedNode(node.id)}
-                          className={`w-full flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${selectedNode === node.id ? "border-foreground/30 bg-foreground/5" : "border-border/50 bg-card/30 hover:border-border"}`}>
-                          <div className="flex items-center gap-2">
-                            {node.countryCode && locationFlags[node.countryCode] ? <img src={locationFlags[node.countryCode]} alt="" className="size-4 rounded" /> : <Globe className="size-4 text-muted-foreground" />}
-                            <span className="font-medium">{node.name}</span>
+                        <button
+                          key={node.id}
+                          type="button"
+                          onClick={() => setSelectedNode(node.id)}
+                          className={`w-full flex items-center justify-between rounded-xl border p-3 text-xs transition-all cursor-pointer ${
+                            isSelected 
+                              ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/20" 
+                              : "border-border/50 bg-background/40 text-muted-foreground hover:border-border hover:text-foreground"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            {node.countryCode && locationFlags[node.countryCode] ? (
+                              <img src={locationFlags[node.countryCode]} alt="" className="size-4 rounded-sm" />
+                            ) : (
+                              <Globe className="size-4 text-muted-foreground" />
+                            )}
+                            <div className="text-left">
+                              <p className="font-semibold text-foreground">{node.name}</p>
+                              <p className="text-[10px] text-muted-foreground">{node.locationName || "Стандартная зона"}</p>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${load > 80 ? "bg-red-500/10 text-red-500" : load > 60 ? "bg-amber-500/10 text-amber-500" : "bg-emerald-500/10 text-emerald-500"}`}>{load}%</span>
-                            {selectedNode === node.id && <Check className="size-3.5 text-foreground" />}
+                          
+                          <div className="flex items-center gap-2">
+                            <div className="text-right">
+                              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                                load > 80 ? "bg-red-500/15 text-red-400" : load > 60 ? "bg-amber-500/15 text-amber-400" : "bg-emerald-500/15 text-emerald-400"
+                              }`}>
+                                {load}% нагр.
+                              </span>
+                            </div>
+                            {isSelected && <Check className="size-4 text-primary" />}
                           </div>
                         </button>
                       )
@@ -761,25 +1085,80 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
             )}
           </div>
 
+          {/* VDS Настройки (Пароль Root + ОС) */}
           {selectedCategory === "VDS" && (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground flex items-center gap-1.5"><Shield className="size-3" />Пароль Root</label>
-                <div className="flex gap-1.5">
+            <div className="space-y-6">
+              
+              {/* Пароль root */}
+              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
+                    <Shield className="size-3.5 text-primary" />
+                    Пароль Root доступа
+                  </label>
+                  <span className={`text-[11px] font-medium ${rootPassword.length >= 8 ? "text-emerald-400" : "text-amber-400"}`}>
+                    {rootPassword.length >= 8 ? "✓ Пароль надёжен" : "Минимум 8 символов"}
+                  </span>
+                </div>
+
+                <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <input type={showPassword ? "text" : "password"} value={rootPassword} onChange={e => setRootPassword(e.target.value)} placeholder="Минимум 8 символов"
-                      className="w-full rounded-lg border border-border/50 bg-card/30 px-3 py-2.5 pr-10 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none" />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">{showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}</button>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={rootPassword}
+                      onChange={e => setRootPassword(e.target.value)}
+                      placeholder="Пароль администратора (root)"
+                      className="w-full rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 pr-10 font-mono text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
                   </div>
-                  <button type="button" onClick={() => navigator.clipboard.writeText(rootPassword).then(() => notify.success('Скопировано!'))} className="size-10 shrink-0 rounded-lg border border-border/50 bg-card/30 text-muted-foreground hover:text-foreground flex items-center justify-center"><Copy className="size-3.5" /></button>
-                  <button type="button" onClick={generateAnimatedPassword} disabled={isGeneratingPassword} className="size-10 shrink-0 rounded-lg border border-border/50 bg-card/30 text-muted-foreground hover:text-foreground flex items-center justify-center disabled:opacity-50"><RefreshCw className={`size-3.5 ${isGeneratingPassword ? 'animate-spin' : ''}`} /></button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(rootPassword)
+                      notify.success("Пароль скопирован в буфер!")
+                    }}
+                    className="size-10 rounded-xl border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
+                    title="Скопировать пароль"
+                  >
+                    <Copy className="size-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={generateAnimatedPassword}
+                    disabled={isGeneratingPassword}
+                    className="size-10 rounded-xl border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
+                    title="Сгенерировать новый пароль"
+                  >
+                    <RefreshCw className={`size-4 ${isGeneratingPassword ? 'animate-spin' : ''}`} />
+                  </button>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-foreground flex items-center gap-1.5"><Monitor className="size-3" />Операционная система</label>
-                {loadingOs ? <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />Загрузка...</div> : vdsOsImages.length === 0 ? <p className="text-xs text-muted-foreground">Нет ОС</p> : (
-                  <div ref={dropdownRef} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {/* Операционная система */}
+              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-4">
+                <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Monitor className="size-3.5 text-primary" />
+                  Операционная система
+                </label>
+
+                {loadingOs ? (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground py-4">
+                    <Loader2 className="size-4 animate-spin text-primary" />
+                    Загрузка доступных образов ОС...
+                  </div>
+                ) : vdsOsImages.length === 0 ? (
+                  <p className="text-xs text-muted-foreground py-2">Образы ОС временно недоступны</p>
+                ) : (
+                  <div ref={dropdownRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {(() => {
                       const groups: Record<string, typeof vdsOsImages> = {}
                       vdsOsImages.forEach(os => {
@@ -794,79 +1173,59 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                         if (!groups[group]) groups[group] = []
                         groups[group].push(os)
                       })
-                      
-                      const osColors: Record<string, { bg: string, border: string, selected: string }> = {
-                        "Ubuntu": { bg: "from-orange-500/20 to-orange-500/5", border: "border-orange-500/30", selected: "ring-orange-500/30" },
-                        "Debian": { bg: "from-red-500/20 to-red-500/5", border: "border-red-500/30", selected: "ring-red-500/30" },
-                        "CentOS": { bg: "from-purple-500/20 to-purple-500/5", border: "border-purple-500/30", selected: "ring-purple-500/30" },
-                        "AlmaLinux": { bg: "from-blue-500/20 to-blue-500/5", border: "border-blue-500/30", selected: "ring-blue-500/30" },
-                        "Rocky Linux": { bg: "from-emerald-500/20 to-emerald-500/5", border: "border-emerald-500/30", selected: "ring-emerald-500/30" },
-                        "Windows": { bg: "from-cyan-500/20 to-cyan-500/5", border: "border-cyan-500/30", selected: "ring-cyan-500/30" },
-                        "Другие": { bg: "from-gray-500/20 to-gray-500/5", border: "border-gray-500/30", selected: "ring-gray-500/30" }
-                      }
-                      
+
                       const groupOrder = ["Ubuntu", "Debian", "CentOS", "AlmaLinux", "Rocky Linux", "Windows", "Другие"]
                       const sortedGroups = groupOrder.filter(g => groups[g]?.length > 0)
-                      
+
                       return sortedGroups.map(groupName => {
                         const versions = groups[groupName].sort((a, b) => b.name.localeCompare(a.name))
                         const isSelected = versions.some(v => v.vmManagerId === selectedOsId)
                         const selectedVersion = versions.find(v => v.vmManagerId === selectedOsId)
                         const logo = getOsLogo(groupName)
-                        const colors = osColors[groupName] || osColors["Другие"]
                         const isOpen = openOsDropdown === groupName
-                        
+
                         return (
-                          <div 
+                          <div
                             key={groupName}
-                            className={`relative rounded-xl border p-3 transition-all duration-200 ${
+                            className={`relative rounded-xl border p-3.5 transition-all duration-200 ${
                               isSelected 
-                                ? `bg-gradient-to-br ${colors.bg} ${colors.border} ring-2 ${colors.selected}` 
-                                : `border-border/50 bg-card/30 hover:bg-card/50 hover:border-border`
+                                ? "border-primary/60 bg-primary/10 ring-1 ring-primary/30 shadow-md" 
+                                : "border-border/50 bg-background/40 hover:border-border"
                             }`}
                           >
-                            {isSelected && (
-                              <div className="absolute top-2 right-2 size-5 rounded-full bg-foreground flex items-center justify-center">
-                                <Check className="size-2.5 text-background" />
+                            <div className="flex items-center justify-between mb-2.5">
+                              <div className="flex items-center gap-2.5">
+                                <div className="size-8 rounded-lg bg-card flex items-center justify-center border border-border/40 shrink-0">
+                                  {logo ? <img src={logo} alt="" className="size-5 object-contain" /> : <Monitor className="size-4 text-muted-foreground" />}
+                                </div>
+                                <div>
+                                  <h4 className="font-semibold text-xs text-foreground">{groupName}</h4>
+                                  <p className="text-[10px] text-muted-foreground">{versions.length} версий</p>
+                                </div>
                               </div>
-                            )}
-                            
-                            <div className="flex items-center gap-2.5 mb-2.5">
-                              <div className={`size-10 rounded-lg flex items-center justify-center ${isSelected ? 'bg-white/20' : 'bg-muted/50'}`}>
-                                {logo ? <img src={logo} alt={groupName} className="size-6 object-contain" /> : <Monitor className="size-5 text-muted-foreground" />}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <h4 className="font-semibold text-sm text-foreground truncate">{groupName}</h4>
-                                <p className="text-[10px] text-muted-foreground">{versions.length} {versions.length === 1 ? 'версия' : versions.length < 5 ? 'версии' : 'версий'}</p>
-                              </div>
+                              {isSelected && <Check className="size-4 text-primary" />}
                             </div>
-                            
-                            {/* Custom Select */}
+
+                            {/* Выпадающий список версий */}
                             <div className="relative">
                               <button
                                 type="button"
                                 onClick={() => setOpenOsDropdown(isOpen ? null : groupName)}
-                                className={`w-full flex items-center justify-between rounded-lg border px-2.5 py-2 text-xs font-medium transition-all ${
-                                  isSelected 
-                                    ? 'border-foreground/20 bg-background/60 text-foreground' 
-                                    : 'border-border/50 bg-background/40 text-muted-foreground hover:text-foreground hover:border-border'
-                                }`}
+                                className="w-full flex items-center justify-between rounded-lg border border-border/50 bg-background/60 px-2.5 py-1.5 text-xs font-medium text-foreground hover:border-border cursor-pointer"
                               >
                                 <span className="truncate">
                                   {selectedVersion 
-                                    ? (selectedVersion.name.replace(/ubuntu|debian|centos|almalinux|rocky linux|windows/gi, '').trim() || selectedVersion.name)
-                                    : 'Выбрать версию'}
+                                    ? selectedVersion.name.replace(new RegExp(groupName, 'gi'), '').trim() || selectedVersion.name
+                                    : "Выбрать версию"}
                                 </span>
-                                <ChevronDown className={`size-3.5 shrink-0 ml-1 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`size-3.5 text-muted-foreground ml-1 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                               </button>
-                              
-                              {/* Dropdown */}
+
                               {isOpen && (
-                                <div className="absolute z-50 w-full mt-1 rounded-lg border border-border/50 bg-card shadow-lg overflow-hidden">
-                                  <div className="max-h-32 overflow-y-auto">
+                                <div className="absolute z-50 w-full mt-1 rounded-xl border border-border bg-card shadow-xl overflow-hidden py-1">
+                                  <div className="max-h-36 overflow-y-auto">
                                     {versions.map(v => {
-                                      const versionName = v.name.replace(/ubuntu|debian|centos|almalinux|rocky linux|windows/gi, '').trim() || v.name
-                                      const isVersionSelected = v.vmManagerId === selectedOsId
+                                      const isVerActive = v.vmManagerId === selectedOsId
                                       return (
                                         <button
                                           key={v.id}
@@ -875,14 +1234,12 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                                             setSelectedOsId(v.vmManagerId)
                                             setOpenOsDropdown(null)
                                           }}
-                                          className={`w-full flex items-center justify-between px-2.5 py-2 text-xs transition-colors ${
-                                            isVersionSelected 
-                                              ? 'bg-foreground/10 text-foreground font-medium' 
-                                              : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                                          className={`w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+                                            isVerActive ? "bg-primary/20 text-primary font-medium" : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
                                           }`}
                                         >
-                                          <span>{versionName}</span>
-                                          {isVersionSelected && <Check className="size-3 text-foreground" />}
+                                          <span>{v.name}</span>
+                                          {isVerActive && <Check className="size-3 text-primary" />}
                                         </button>
                                       )
                                     })}
@@ -900,192 +1257,298 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
             </div>
           )}
 
-          <div className="flex justify-between pt-2">
-            <button onClick={() => setStep(1)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">Назад</button>
-            <button onClick={() => setStep(selectedCategory === "VDS" ? 4 : 3)} disabled={!canStep3} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium disabled:opacity-50 transition-all duration-200 hover:scale-105">Далее<ChevronRight className="size-3.5" /></button>
+          {/* Навигация шага */}
+          <div className="flex items-center justify-between pt-4 border-t border-border/40">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="inline-flex items-center gap-2 rounded-xl border border-border/60 px-5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+              <span>Назад</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep(selectedCategory === "VDS" ? 4 : 3)}
+              disabled={!canStep3}
+              className="inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-xs font-semibold text-background hover:bg-foreground/90 disabled:opacity-40 transition-all shadow-md cursor-pointer disabled:cursor-not-allowed"
+            >
+              <span>{selectedCategory === "VDS" ? "Далее к оплате" : "Далее к выбору ядра"}</span>
+              <ChevronRight className="size-4" />
+            </button>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Step 3: Ядро и срок аренды */}
-      <div className={`transition-all duration-300 ${step === 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* Ядро (по яйцам, доступным данному тарифу) */}
-          {selectedCategory !== "VDS" && (
-            <div className="space-y-3">
-              <div>
-                <h3 className="font-heading text-sm font-semibold text-foreground">
-                  Ядро
-                </h3>
-              </div>
-
-              {availableEggsForPlan.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                  {availableEggsForPlan.map((egg: { id: string; name: string; nestName?: string | null }) => {
-                    const info = getEggDisplayInfo(egg.name)
-                    const isSelected = selectedEggId === egg.id
-
-                    return (
-                      <button
-                        key={egg.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedEggId(egg.id)
-                          if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy") {
-                            setSelectedLanguage(info.langKey)
-                          }
-                        }}
-                        className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-all ${
-                          isSelected 
-                            ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30 scale-[1.02]' 
-                            : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
-                        }`}
-                      >
-                        <span className="text-sm font-semibold truncate text-foreground">{egg.name}</span>
-                        {isSelected && <Check className="size-4 text-purple-400 shrink-0" />}
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : (
-                <div className="rounded-xl border border-border/50 bg-card/30 p-3.5 text-xs text-muted-foreground flex items-center gap-2.5">
-                  <Server className="size-4 text-muted-foreground" />
-                  <span>{selectedGamePlanData?.egg?.name || "Стандартное ядро тарифа"}</span>
-                </div>
-              )}
+      {/* ШАГ 3: ВЫБОР ЯДРА / ПО (ДЛЯ ИГРОВЫХ И CODING) */}
+      {step === 3 && selectedCategory !== "VDS" && (
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-4">
+            <div>
+              <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <Code className="size-3.5 text-primary" />
+                Выберите ядро или язык программирования
+              </h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                Вы можете изменить ядро или переустановить сервер в любой момент в панели управления.
+              </p>
             </div>
-          )}
 
-          <div className="flex justify-between pt-2">
-            <button onClick={() => setStep(2)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">
-              Назад
+            {availableEggsForPlan.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                {availableEggsForPlan.map(egg => {
+                  const info = getEggDisplayInfo(egg.name)
+                  const isSelected = selectedEggId === egg.id
+
+                  return (
+                    <button
+                      key={egg.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedEggId(egg.id)
+                        if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy") {
+                          setSelectedLanguage(info.langKey)
+                        }
+                      }}
+                      className={`flex items-start justify-between gap-3 p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                        isSelected 
+                          ? "border-primary bg-primary/10 ring-1 ring-primary/30 shadow-md scale-[1.01]" 
+                          : "border-border/50 bg-background/40 hover:border-border hover:bg-card/60"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <span className="text-xl leading-none mt-0.5">{info.badge}</span>
+                        <div>
+                          <p className="font-heading font-bold text-sm text-foreground">{egg.name}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{info.desc || "Готовое окружение"}</p>
+                        </div>
+                      </div>
+                      {isSelected && <Check className="size-4 text-primary shrink-0 mt-0.5" />}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border/50 bg-background/40 p-4 text-xs text-muted-foreground flex items-center gap-2">
+                <Server className="size-4 text-primary" />
+                <span>Будет установлено стандартное ядро: {selectedGamePlanData?.egg?.name || "Стандартное ядро тарифа"}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Навигация шага */}
+          <div className="flex items-center justify-between pt-4 border-t border-border/40">
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="inline-flex items-center gap-2 rounded-xl border border-border/60 px-5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+              <span>Назад</span>
             </button>
-            <button onClick={() => setStep(4)} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium transition-all duration-200 hover:scale-105">
-              К оплате
-              <ChevronRight className="size-3.5" />
+            <button
+              type="button"
+              onClick={() => setStep(4)}
+              className="inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-xs font-semibold text-background hover:bg-foreground/90 transition-all shadow-md cursor-pointer"
+            >
+              <span>К оплате и запуску</span>
+              <ChevronRight className="size-4" />
             </button>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Step 4: Оплата */}
-      <div className={`transition-all duration-300 ${step === 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          <div className="grid gap-4 lg:grid-cols-5">
-            <div className="lg:col-span-3 space-y-3">
-              <h3 className="font-heading text-sm font-semibold text-foreground">Заказ</h3>
-              <div className="rounded-xl border border-border/50 bg-card/30 p-4 space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className={`size-10 rounded-lg flex items-center justify-center shrink-0 ${selectedCategory === "VDS" ? "bg-blue-500/10" : selectedCategory === "CODING" ? "bg-purple-500/10" : "bg-emerald-500/10"}`}>
-                    {selectedCategory === "VDS" ? <Cloud className="size-5 text-blue-500" /> : selectedCategory === "CODING" ? <Code className="size-5 text-purple-500" /> : <Server className="size-5 text-emerald-500" />}
+      {/* ШАГ 4: ОПЛАТА И ЗАПУСК */}
+      {step === 4 && (
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="grid gap-6 lg:grid-cols-5">
+            
+            {/* Левая колонка: Детали заказа */}
+            <div className="lg:col-span-3 space-y-4">
+              
+              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-4">
+                <h3 className="font-heading text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <CheckCircle2 className="size-4 text-primary" />
+                  Спецификация инстанса
+                </h3>
+
+                <div className="flex items-start gap-4 p-4 rounded-xl bg-background/50 border border-border/40">
+                  <div className="size-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    {selectedCategory === "VDS" ? <Cloud className="size-6" /> : selectedCategory === "CODING" ? <Code className="size-6" /> : <Server className="size-6" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-sm text-foreground">{selectedPlanData?.name}</h4>
-                    <p className="text-xs text-muted-foreground">{serverName || "Без названия"}</p>
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {selectedCategory === "VDS" && selectedVdsPlanData ? (
-                        <>
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Cpu className="size-2.5" />{selectedVdsPlanData.cpu}c</span>
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><MemoryStick className="size-2.5" />{Math.round(selectedVdsPlanData.ram/1024)}G</span>
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><HardDrive className="size-2.5" />{Math.round(selectedVdsPlanData.disk/1024)}G</span>
-                        </>
-                      ) : selectedPlanData ? (
-                        <>
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><MemoryStick className="size-2.5" />{formatBytes(selectedPlanData.ram)}</span>
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Cpu className="size-2.5" />{selectedPlanData.cpu}%</span>
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><HardDrive className="size-2.5" />{formatBytes(selectedPlanData.disk)}</span>
-                        </>
-                      ) : null}
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-heading font-bold text-base text-foreground truncate">{selectedPlanData?.name}</h4>
+                      <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20">
+                        {selectedCategory}
+                      </span>
                     </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Имя сервера: <strong className="text-foreground">{serverName || "Без названия"}</strong>
+                    </p>
                   </div>
                 </div>
-                <div className="border-t border-border/50 pt-3 space-y-1.5 text-xs">
-                  {selectedCategory !== "VDS" && selectedNodeData && (
-                    <div className="flex items-center justify-between"><span className="text-muted-foreground">Локация</span><span className="flex items-center gap-1.5 font-medium">{selectedNodeData.countryCode && locationFlags[selectedNodeData.countryCode] && <img src={locationFlags[selectedNodeData.countryCode]} alt="" className="size-3 rounded" />}{selectedNodeData.name}</span></div>
-                  )}
-                  {selectedCategory !== "VDS" && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Ядро</span>
-                      <span className="font-medium text-foreground">
-                        {(() => {
-                          const egg = availableEggsForPlan.find(e => e.id === selectedEggId) || selectedGamePlanData?.egg
-                          return egg ? egg.name : "—"
-                        })()}
-                      </span>
-                    </div>
-                  )}
-                  {selectedCategory === "VDS" && selectedOsId && (
-                    <div className="flex items-center justify-between"><span className="text-muted-foreground">ОС</span><span className="flex items-center gap-1.5 font-medium">{(() => { const os = vdsOsImages.find(o => o.vmManagerId === selectedOsId); const logo = os ? getOsLogo(os.name) : null; return <>{logo && <img src={logo} alt="" className="size-3" />}{os?.name}</> })()}</span></div>
-                  )}
-                  {selectedCategory !== "VDS" && selectedGamePlanData && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Параметры</span>
-                      <span className="font-medium text-foreground">
-                        {selectedGamePlanData.databases ?? 1} БД • {selectedGamePlanData.backups ?? 3} бэкап. • {selectedGamePlanData.allocations ?? 1} порт.
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Период аренды</span><span className="font-medium text-emerald-400">{planDurationText}</span></div>
+
+                {/* Таблица параметров */}
+                <div className="divide-y divide-border/40 text-xs">
+                  {selectedCategory === "VDS" && selectedVdsPlanData ? (
+                    <>
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Ресурсы</span><span className="font-semibold text-foreground">{selectedVdsPlanData.cpu} vCPU • {Math.round(selectedVdsPlanData.ram / 1024)} GB RAM • {Math.round(selectedVdsPlanData.disk / 1024)} GB NVMe</span></div>
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Локация</span><span className="font-semibold text-foreground">{vdsLocation === "DE" ? "🇩🇪 Германия" : "🇷🇺 Россия"}</span></div>
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">ОС</span><span className="font-semibold text-foreground">{vdsOsImages.find(o => o.vmManagerId === selectedOsId)?.name || "Выбранная ОС"}</span></div>
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Порт сети</span><span className="font-semibold text-emerald-400">1 Гбит/с Unmetered</span></div>
+                    </>
+                  ) : selectedPlanData ? (
+                    <>
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Ресурсы</span><span className="font-semibold text-foreground">{formatBytes(selectedPlanData.ram)} RAM • {selectedPlanData.cpu}% CPU • {formatBytes(selectedPlanData.disk)} NVMe</span></div>
+                      {selectedNodeData && <div className="flex justify-between py-2"><span className="text-muted-foreground">Локация ноды</span><span className="font-semibold text-foreground">{selectedNodeData.name} ({selectedNodeData.countryCode})</span></div>}
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Ядро</span><span className="font-semibold text-foreground">{availableEggsForPlan.find(e => e.id === selectedEggId)?.name || selectedGamePlanData?.egg?.name || "Стандарт"}</span></div>
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Базы & Бэкапы</span><span className="font-semibold text-foreground">{selectedGamePlanData?.databases ?? 1} БД • {selectedGamePlanData?.backups ?? 3} бэкап.</span></div>
+                    </>
+                  ) : null}
+                  <div className="flex justify-between py-2"><span className="text-muted-foreground">Защита от DDoS</span><span className="font-semibold text-emerald-400">Включена (Game L3-L7)</span></div>
+                  <div className="flex justify-between py-2"><span className="text-muted-foreground">Срок оплаты</span><span className="font-semibold text-primary">{planDurationText}</span></div>
                 </div>
               </div>
-                <div className="rounded-xl border border-border/50 bg-card/30 p-3 mt-3">
-                  <label className="text-xs font-medium text-foreground mb-1.5 block">Промокод</label>
-                  <div className="flex gap-1.5">
-                    <input 
-                      type="text" 
-                      value={promoCode} 
-                      onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null) }} 
-                      placeholder="Введите промокод" 
-                      className="flex-1 rounded-lg border border-border/50 bg-background/50 px-3 py-2 text-xs font-mono font-bold tracking-wider uppercase text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none" 
-                    />
-                    <button 
-                      onClick={checkPromo} 
-                      disabled={promoLoading || !promoCode.trim()} 
-                      className="px-3.5 py-2 rounded-lg bg-foreground text-background text-xs font-semibold hover:bg-foreground/90 disabled:opacity-50 cursor-pointer transition-colors"
-                    >
-                      {promoLoading ? <Loader2 className="size-3 animate-spin" /> : "Применить"}
-                    </button>
-                  </div>
-                  {promoResult && (
-                    <p className={`text-[11px] mt-2 font-medium ${promoResult.valid ? "text-emerald-500" : "text-red-500"}`}>
-                      {promoResult.message}
-                    </p>
-                  )}
+
+              {/* Промокод */}
+              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-4 space-y-2">
+                <label className="text-xs font-semibold text-foreground uppercase tracking-wider block">
+                  Промокод на скидку
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={promoCode}
+                    onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null) }}
+                    placeholder="ВВЕДИТЕ ПРОМОКОД"
+                    className="flex-1 rounded-xl border border-border/60 bg-background/50 px-3 py-2 text-xs font-mono font-bold uppercase text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={checkPromo}
+                    disabled={promoLoading || !promoCode.trim()}
+                    className="px-4 py-2 rounded-xl bg-foreground text-background text-xs font-semibold hover:bg-foreground/90 disabled:opacity-40 transition-colors cursor-pointer"
+                  >
+                    {promoLoading ? <Loader2 className="size-3.5 animate-spin" /> : "Применить"}
+                  </button>
                 </div>
+                {promoResult && (
+                  <p className={`text-xs font-medium mt-1.5 ${promoResult.valid ? "text-emerald-400" : "text-red-400"}`}>
+                    {promoResult.message}
+                  </p>
+                )}
+              </div>
             </div>
 
-            <div className="lg:col-span-2">
-              <h3 className="font-heading text-sm font-semibold text-foreground mb-3">Оплата</h3>
-              <div className="rounded-xl border border-border/50 bg-card/30 p-4 sticky top-4">
-                <div className="space-y-2 mb-4 text-xs">
-                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Тариф ({planDurationText})</span><span className="font-medium">{formatPrice(basePrice, currency)}</span></div>
+            {/* Правая колонка: Калькулятор и Оплата */}
+            <div className="lg:col-span-2 space-y-4">
+              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 sticky top-24 space-y-4 shadow-xl">
+                <h3 className="font-heading text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Wallet className="size-4 text-primary" />
+                  Расчет стоимости
+                </h3>
+
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>Базовая цена:</span>
+                    <span className="text-foreground font-medium">{formatPrice(basePrice, currency)}</span>
+                  </div>
+
                   {discount > 0 && (
-                    <div className="flex items-center justify-between text-emerald-500">
-                      <span>
-                        {promoResult?.valid && promoDiscountAmount >= planDiscountAmount
-                          ? `Промокод (${promoResult.message || `-${promoDiscountAmount} ₽`})`
-                          : `Скидка (-${effectivePlanDiscount}%)`}
-                      </span>
+                    <div className="flex items-center justify-between text-emerald-400 font-medium">
+                      <span>Скидка:</span>
                       <span>-{formatPrice(discount, currency)}</span>
                     </div>
                   )}
-                  <div className="border-t border-border/50 pt-2"><div className="flex items-center justify-between"><span className="font-medium text-foreground">Итого к оплате</span><span className="font-bold text-xl text-foreground">{formatPrice(totalPrice, currency)}</span></div></div>
+
+                  <div className="pt-2 border-t border-border/40 flex items-baseline justify-between">
+                    <span className="font-heading font-bold text-foreground text-sm">Итого:</span>
+                    <span className="font-heading font-bold text-2xl text-foreground">
+                      {formatPrice(totalPrice, currency)}
+                    </span>
+                  </div>
                 </div>
-                <div className="rounded-lg bg-muted/30 p-2.5 mb-3 text-xs">
-                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Баланс</span><span className={`font-medium ${user.balance >= totalPrice ? "text-emerald-500" : "text-red-500"}`}>{formatPrice(user.balance, currency)}</span></div>
-                  {user.balance < totalPrice && <p className="text-[10px] text-red-500 mt-1">Недостаточно средств на балансе</p>}
+
+                {/* Баланс пользователя */}
+                <div className={`p-3 rounded-xl border text-xs ${
+                  user.balance >= totalPrice 
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" 
+                    : "border-red-500/30 bg-red-500/10 text-red-400"
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <span>Ваш баланс:</span>
+                    <span className="font-bold text-foreground">{formatPrice(user.balance, currency)}</span>
+                  </div>
+                  {user.balance < totalPrice ? (
+                    <div className="mt-2 pt-2 border-t border-red-500/20 flex items-center justify-between gap-2">
+                      <span className="text-[11px]">Не хватает: {formatPrice(totalPrice - user.balance, currency)}</span>
+                      <Link 
+                        href="/client/billing" 
+                        className="px-2.5 py-1 rounded-lg bg-red-500 text-white font-semibold text-[10px] hover:bg-red-600 transition-colors"
+                      >
+                        Пополнить
+                      </Link>
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-emerald-400 mt-1">✓ Средств на балансе достаточно</p>
+                  )}
                 </div>
-                {(createError || vdsError) && <div className="rounded-lg bg-red-500/10 border border-red-500/20 p-2.5 mb-3"><p className="text-xs text-red-500">{createError || vdsError}</p></div>}
-                <button onClick={selectedCategory === "VDS" ? handleCreateVds : handleCreate} disabled={(creating || vdsCreating) || user.balance < totalPrice || (selectedCategory === "VDS" ? !canStep3 : (!selectedNode || !serverName.trim()))}
-                  className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-4 py-3 text-sm font-semibold text-background hover:bg-foreground/90 disabled:opacity-50 transition-all duration-200">
-                  {(creating || vdsCreating) ? <><Loader2 className="size-4 animate-spin" />Создание...</> : <><Zap className="size-4" />Оплатить и создать</>}
+
+                {/* Ошибки создания */}
+                {(createError || vdsError) && (
+                  <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs flex items-start gap-2">
+                    <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                    <span>{createError || vdsError}</span>
+                  </div>
+                )}
+
+                {/* Кнопка создания */}
+                <button
+                  type="button"
+                  onClick={selectedCategory === "VDS" ? handleCreateVds : handleCreate}
+                  disabled={
+                    creating || 
+                    vdsCreating || 
+                    user.balance < totalPrice || 
+                    (selectedCategory === "VDS" ? !canStep3 : (!selectedNode || !serverName.trim()))
+                  }
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-3 text-xs font-bold text-background hover:bg-foreground/90 disabled:opacity-40 transition-all shadow-lg cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {(creating || vdsCreating) ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      <span>Развертывание инстанса...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="size-4 text-primary fill-primary" />
+                      <span>Оплатить и создать сервер</span>
+                    </>
+                  )}
                 </button>
+
+                <p className="text-[10px] text-muted-foreground/70 text-center">
+                  Нажимая кнопку, вы подтверждаете согласие с условиями оферты и правилами хостинга.
+                </p>
               </div>
             </div>
           </div>
-          <button onClick={() => setStep(selectedCategory === "VDS" ? 2 : 3)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">Назад</button>
+
+          {/* Назад */}
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => setStep(selectedCategory === "VDS" ? 2 : 3)}
+              className="inline-flex items-center gap-2 rounded-xl border border-border/60 px-5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+              <span>Назад к параметрам</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
+
     </div>
   )
 }

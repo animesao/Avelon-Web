@@ -3,7 +3,11 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { User, ServerData } from "../types"
-import { Wallet, Plus, ArrowUpRight, ArrowDownRight, Zap, Receipt, CreditCard, Bitcoin } from "lucide-react"
+import { 
+  Wallet, Plus, ArrowUpRight, ArrowDownRight, Zap, Receipt, 
+  CreditCard, Bitcoin, ShieldCheck, Clock, ChevronLeft, ChevronRight,
+  TrendingDown, CheckCircle2, Sparkles, AlertCircle
+} from "lucide-react"
 import Image from "next/image"
 
 interface Transaction {
@@ -19,194 +23,322 @@ interface BillingTabProps {
   servers: ServerData[]
 }
 
+const PRESET_AMOUNTS = [100, 300, 500, 1000, 2500, 5000]
+
 export function BillingTab({ user, servers }: BillingTabProps) {
   const router = useRouter()
-  const [selectedAmount, setSelectedAmount] = useState<number | null>(null)
+  const [selectedAmount, setSelectedAmount] = useState<number | null>(300)
   const [customAmount, setCustomAmount] = useState("")
   const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [loadingTx, setLoadingTx] = useState(true)
   const [page, setPage] = useState(1)
 
   const monthlyExpenses = servers.reduce((acc, s) => acc + s.plan.price, 0)
-  const daysRemaining = monthlyExpenses > 0 ? Math.floor(user.balance / (monthlyExpenses / 30)) : Infinity
+  const dailyExpenses = monthlyExpenses > 0 ? (monthlyExpenses / 30) : 0
+  const daysRemaining = monthlyExpenses > 0 ? Math.floor(user.balance / dailyExpenses) : Infinity
 
   useEffect(() => {
-    fetch("/api/user/transactions").then(r => r.json()).then(d => setTransactions(Array.isArray(d) ? d : [])).catch(() => {})
+    setLoadingTx(true)
+    fetch("/api/user/transactions")
+      .then(r => r.json())
+      .then(d => {
+        setTransactions(Array.isArray(d) ? d : [])
+        setLoadingTx(false)
+      })
+      .catch(() => setLoadingTx(false))
   }, [])
 
   const handlePayment = () => {
     const amount = selectedAmount || parseInt(customAmount) || 0
-    if (amount >= 10) router.push(`/payments?amount=${amount}`)
+    if (amount >= 10) {
+      router.push(`/payments?amount=${amount}`)
+    }
   }
 
-  const amounts = [100, 250, 500, 1000]
-  const perPage = 5
-  const totalPages = Math.ceil(transactions.length / perPage)
+  const currentPayAmount = selectedAmount || (customAmount ? parseInt(customAmount) : 0)
+
+  const perPage = 6
+  const totalPages = Math.max(1, Math.ceil(transactions.length / perPage))
   const paginatedTx = transactions.slice((page - 1) * perPage, page * perPage)
 
   return (
-    <div className="max-w-5xl mx-auto pb-8">
-      {/* Hero */}
-      <div className="relative rounded-2xl overflow-hidden mb-6 border border-border/50 bg-card/30 animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <div className="absolute inset-0" style={{ backgroundImage: 'url(/pay.jpg)', backgroundPosition: 'center', backgroundSize: 'cover' }} />
-        <div className="absolute inset-0 bg-black/40" />
-        <div className="relative z-10 p-6">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-white/60 text-xs mb-1">Текущий баланс</p>
-              <h1 className="font-heading text-3xl font-bold text-white tabular-nums transition-all duration-300">{user.balance.toFixed(0)} ₽</h1>
-              <p className="text-white/60 text-sm mt-1">
-                {daysRemaining === Infinity ? "Нет активных серверов" : `Хватит на ~${daysRemaining} дней`}
-              </p>
+    <div className="space-y-6 animate-in fade-in duration-500 max-w-5xl mx-auto">
+      
+      {/* Hero: Balance & Status Card */}
+      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-br from-card/90 via-card/60 to-accent/20 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
+        <div className="pointer-events-none absolute -right-20 -top-20 size-80 rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute right-1/4 -bottom-20 size-72 rounded-full bg-primary/10 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono text-[11px]">
+                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Биллинг активен
+              </span>
+              <span>•</span>
+              <span>Личный счёт #{user.id.slice(0, 8)}</span>
             </div>
-            <div className="size-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center">
-              <Wallet className="size-7 text-white" />
+
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Текущий баланс</p>
+            <h1 className="font-heading text-4xl sm:text-5xl font-extrabold text-foreground tracking-tight font-mono">
+              {user.balance.toFixed(0)}{" "}
+              <span className="text-2xl sm:text-3xl font-sans text-muted-foreground font-normal">₽</span>
+            </h1>
+
+            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-2">
+              {daysRemaining === Infinity ? (
+                <span>Нет регулярных списаний</span>
+              ) : (
+                <>
+                  <Clock className="size-4 text-emerald-400" />
+                  <span>
+                    При расходе <strong className="text-foreground">{monthlyExpenses} ₽/мес</strong> баланса хватит примерно на{" "}
+                    <strong className="text-emerald-400 font-semibold">{daysRemaining} дн.</strong>
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">
+            <div className="rounded-2xl border border-border/70 bg-card/70 p-4 min-w-[200px]">
+              <div className="text-[11px] text-muted-foreground">Месячный расход</div>
+              <div className="text-lg font-bold font-mono text-foreground mt-0.5">
+                {monthlyExpenses} <span className="text-xs font-sans text-muted-foreground">₽/мес</span>
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-1">
+                ~{(monthlyExpenses / 30).toFixed(1)} ₽ в сутки
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Пополнение */}
-        <div className="rounded-2xl border border-border/50 bg-card/30 p-6 animate-in fade-in slide-in-from-bottom-4 duration-300" style={{ animationDelay: '100ms', animationFillMode: 'both' }}>
-          <div className="flex items-center gap-2 mb-4">
-            <Plus className="size-4 text-muted-foreground" />
-            <h2 className="font-heading font-semibold text-foreground">Пополнение</h2>
-          </div>
+      {/* Main Grid: Top-up Form + Payment Details & History */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        {/* Left Column: Top-up Form (7 cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="rounded-3xl border border-border/80 bg-card/60 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-6">
+            
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="size-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                  <CreditCard className="size-5" />
+                </div>
+                <div>
+                  <h2 className="font-heading font-bold text-base text-foreground">Пополнение баланса</h2>
+                  <p className="text-xs text-muted-foreground">Выберите сумму или введите своё значение</p>
+                </div>
+              </div>
+            </div>
 
-          <div className="grid grid-cols-2 gap-2 mb-4">
-            {amounts.map((amount) => (
-              <button
-                key={amount}
-                onClick={() => { setSelectedAmount(amount); setCustomAmount("") }}
-                className={`py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  selectedAmount === amount
-                    ? "bg-foreground text-background scale-[1.02]"
-                    : "border border-border/50 bg-card/50 text-foreground hover:border-foreground/30 hover:scale-[1.02]"
-                }`}
-              >
-                {amount} ₽
-              </button>
-            ))}
-          </div>
+            {/* Быстрые пресеты */}
+            <div className="grid grid-cols-3 gap-2.5">
+              {PRESET_AMOUNTS.map((amt) => {
+                const isSelected = selectedAmount === amt
+                return (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => {
+                      setSelectedAmount(amt)
+                      setCustomAmount("")
+                    }}
+                    className={`relative py-3.5 px-3 rounded-2xl text-center transition-all cursor-pointer border ${
+                      isSelected
+                        ? "bg-foreground text-background font-bold border-foreground shadow-lg shadow-foreground/10 scale-[1.02]"
+                        : "bg-accent/30 hover:bg-accent/60 border-border/60 hover:border-foreground/30 text-foreground font-semibold"
+                    }`}
+                  >
+                    <span className="font-mono text-sm sm:text-base">{amt} ₽</span>
+                  </button>
+                )
+              })}
+            </div>
 
-          <div className="flex gap-2">
-            <input
-              type="number"
-              value={customAmount}
-              onChange={(e) => { setCustomAmount(e.target.value); setSelectedAmount(null) }}
-              placeholder="Своя сумма (мин. 10 ₽)"
-              className="flex-1 px-4 py-3 rounded-xl border border-border/50 bg-card/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/50 transition-all duration-200"
-            />
+            {/* Произвольная сумма */}
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">
+                Или произвольная сумма:
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  type="number"
+                  min="10"
+                  max="100000"
+                  value={customAmount}
+                  onChange={(e) => {
+                    setCustomAmount(e.target.value)
+                    setSelectedAmount(null)
+                  }}
+                  placeholder="Введите сумму (от 10 ₽)"
+                  className="w-full px-4 py-3.5 rounded-2xl border border-border/70 bg-accent/20 text-sm font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 focus:bg-accent/40 transition-all"
+                />
+                <span className="absolute right-4 text-xs font-semibold text-muted-foreground pointer-events-none">
+                  RUB (₽)
+                </span>
+              </div>
+            </div>
+
+            {/* Кнопка Оплаты */}
             <button
+              type="button"
               onClick={handlePayment}
-              disabled={!selectedAmount && (!customAmount || parseInt(customAmount) < 10)}
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-foreground text-background text-sm font-semibold hover:bg-foreground/90 disabled:opacity-50 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              disabled={currentPayAmount < 10}
+              className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-foreground text-background font-bold text-sm hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xl shadow-foreground/10 cursor-pointer"
             >
               <Zap className="size-4 fill-current" />
-              Оплатить
+              <span>Перейти к оплате {currentPayAmount >= 10 ? `${currentPayAmount} ₽` : ''}</span>
             </button>
-          </div>
 
-          {/* Поддерживаемые способы оплаты */}
-          <div className="mt-5 pt-4 border-t border-border/40">
-            <div className="flex items-center justify-between text-xs text-muted-foreground mb-2.5">
-              <span className="font-medium text-foreground/80">Способы оплаты</span>
-              <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Моментальное зачисление
+            {/* Поддерживаемые платежные методы */}
+            <div className="pt-4 border-t border-border/40 space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-foreground/80">Доступные способы:</span>
+                <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
+                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Моментально без задержек
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 border border-border/40">
+                  <CreditCard className="size-4 text-sky-400 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">Карты РФ</p>
+                    <p className="text-[10px] text-muted-foreground truncate">МИР, Visa, MC</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 border border-border/40">
+                  <div className="size-4 relative shrink-0">
+                    <Image src="/sbp-icon.svg" alt="СБП" fill className="object-contain" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">СБП</p>
+                    <p className="text-[10px] text-muted-foreground truncate">QR код / Банк</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 border border-border/40">
+                  <div className="size-4 relative shrink-0 rounded-full overflow-hidden">
+                    <Image src="/yoomoney.png" alt="ЮMoney" fill className="object-cover" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">ЮMoney</p>
+                    <p className="text-[10px] text-muted-foreground truncate">Кошелек</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 border border-border/40">
+                  <Bitcoin className="size-4 text-amber-400 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">Крипта</p>
+                    <p className="text-[10px] text-muted-foreground truncate">USDT, TON, BTC</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* Right Column: Transactions History (5 cols) */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="rounded-3xl border border-border/80 bg-card/60 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-4">
+            
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Receipt className="size-4.5 text-primary" />
+                <h3 className="font-heading font-bold text-base text-foreground">История операций</h3>
+              </div>
+              <span className="text-xs font-mono text-muted-foreground">
+                {transactions.length} записей
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/20 border border-border/40 hover:border-border transition-colors">
-                <CreditCard className="size-4 text-sky-400 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground truncate">Карты</p>
-                  <p className="text-[10px] text-muted-foreground truncate">МИР, РФ</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/20 border border-border/40 hover:border-border transition-colors">
-                <div className="size-4 relative shrink-0">
-                  <Image src="/sbp-icon.svg" alt="СБП" fill className="object-contain" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground truncate">СБП</p>
-                  <p className="text-[10px] text-muted-foreground truncate">0% комиссия</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/20 border border-border/40 hover:border-border transition-colors">
-                <div className="size-4 relative shrink-0 rounded-full overflow-hidden">
-                  <Image src="/yoomoney.png" alt="ЮMoney" fill className="object-cover" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground truncate">ЮMoney</p>
-                  <p className="text-[10px] text-muted-foreground truncate">Кошелек</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-muted/20 border border-border/40 hover:border-border transition-colors">
-                <Bitcoin className="size-4 text-amber-400 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground truncate">Крипта</p>
-                  <p className="text-[10px] text-muted-foreground truncate">USDT, TON</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* История */}
-        <div className="rounded-2xl border border-border/50 bg-card/30 p-6 animate-in fade-in slide-in-from-bottom-4 duration-300" style={{ animationDelay: '200ms', animationFillMode: 'both' }}>
-          <div className="flex items-center gap-2 mb-4">
-            <Receipt className="size-4 text-muted-foreground" />
-            <h2 className="font-heading font-semibold text-foreground">История</h2>
-            {transactions.length > 0 && (
-              <span className="text-xs text-muted-foreground ml-auto">{transactions.length}</span>
-            )}
-          </div>
-
-          {transactions.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Операций пока нет</p>
-          ) : (
-            <>
-              <div className="space-y-2">
-                {paginatedTx.map((tx, index) => (
-                  <div 
-                    key={tx.id} 
-                    className="flex items-center gap-3 p-3 rounded-xl bg-muted/20 hover:bg-muted/30 transition-all duration-200 animate-in fade-in slide-in-from-right-2"
-                    style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'both' }}
-                  >
-                    <div className={`size-8 rounded-lg flex items-center justify-center ${tx.amount > 0 ? 'bg-emerald-500/10' : 'bg-red-500/10'}`}>
-                      {tx.amount > 0 ? <ArrowUpRight className="size-4 text-emerald-500" /> : <ArrowDownRight className="size-4 text-red-500" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-foreground truncate">{tx.description}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(tx.createdAt).toLocaleDateString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                      </p>
-                    </div>
-                    <p className={`text-sm font-medium tabular-nums ${tx.amount > 0 ? "text-emerald-500" : "text-red-500"}`}>
-                      {tx.amount > 0 ? "+" : ""}{tx.amount} ₽
-                    </p>
-                  </div>
-                ))}
+            {loadingTx ? (
+              <div className="py-12 text-center text-xs text-muted-foreground space-y-2">
+                <div className="size-5 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
+                <p>Загрузка операций...</p>
               </div>
-
-              {totalPages > 1 && (
-                <div className="flex justify-center gap-1 mt-4 pt-4 border-t border-border/30">
-                  {Array.from({ length: totalPages }, (_, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setPage(i + 1)}
-                      className={`size-8 rounded-lg text-xs font-medium transition-all duration-200 ${page === i + 1 ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted/40"}`}
+            ) : transactions.length === 0 ? (
+              <div className="py-12 text-center text-xs text-muted-foreground space-y-2 border border-dashed border-border/60 rounded-2xl p-6">
+                <Receipt className="size-8 mx-auto text-muted-foreground/40" />
+                <p className="font-medium text-foreground">История пуста</p>
+                <p>Здесь будут отображаться пополнения баланса и списания за аренду серверов.</p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {paginatedTx.map((tx) => {
+                  const isPositive = tx.type === 'DEPOSIT' || tx.amount > 0
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between p-3 rounded-2xl bg-accent/20 border border-border/40 hover:border-border transition-colors text-xs"
                     >
-                      {i + 1}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`size-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          isPositive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
+                        }`}>
+                          {isPositive ? <ArrowDownRight className="size-4" /> : <ArrowUpRight className="size-4" />}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground truncate">{tx.description || (isPositive ? 'Пополнение баланса' : 'Оплата сервера')}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {new Date(tx.createdAt).toLocaleDateString('ru-RU', {
+                              day: 'numeric',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <span className={`font-mono font-bold text-sm ${isPositive ? 'text-emerald-400' : 'text-foreground'}`}>
+                          {isPositive ? '+' : ''}{tx.amount} ₽
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })}
+
+                {/* Пагинация */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between pt-3 border-t border-border/40 text-xs">
+                    <button
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      className="p-1.5 rounded-lg border border-border/60 hover:bg-accent disabled:opacity-40 cursor-pointer"
+                    >
+                      <ChevronLeft className="size-4" />
                     </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+                    <span className="text-muted-foreground">
+                      Стр. {page} из {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages}
+                      onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                      className="p-1.5 rounded-lg border border-border/60 hover:bg-accent disabled:opacity-40 cursor-pointer"
+                    >
+                      <ChevronRight className="size-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+          </div>
         </div>
+
       </div>
+
     </div>
   )
 }
