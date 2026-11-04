@@ -60,7 +60,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
         <p className="text-center font-bold">ayeronode.pw</p>
-        <p className="text-center text-xs">ООО "АйероНод". ОГРН 1247700543210. ИНН 7701489230</p>
+        <p className="text-center text-xs">ИП Носов Роман Александрович • ayeronode.pw</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. ОБЩИЕ ПОЛОЖЕНИЯ</h3>
           <p>1.1. Настоящая публичная оферта является официальным предложением сервиса AyeroNode заключить договор на оказание услуг хостинга.</p>
@@ -82,7 +82,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
         <p className="text-center font-bold">ayeronode.pw</p>
-        <p className="text-center text-xs">ООО "АйероНод". ОГРН 1247700543210. ИНН 7701489230</p>
+        <p className="text-center text-xs">ИП Носов Роман Александрович • ayeronode.pw</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. ОБЩИЕ ПОЛОЖЕНИЯ</h3>
           <p>1.1. Настоящее Соглашение регулирует отношения между сервисом AyeroNode и пользователем услуг.</p>
@@ -100,7 +100,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
         <p className="text-center font-bold">ayeronode.pw</p>
-        <p className="text-center text-xs">ООО "АйероНод". ОГРН 1247700543210. ИНН 7701489230</p>
+        <p className="text-center text-xs">ИП Носов Роман Александрович • ayeronode.pw</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. СБОР ИНФОРМАЦИИ</h3>
           <p>1.1. Сервис собирает: email, платёжную информацию, IP-адреса.</p>
@@ -116,7 +116,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
         <p className="text-center font-bold">ayeronode.pw</p>
-        <p className="text-center text-xs">ООО "АйероНод". ОГРН 1247700543210. ИНН 7701489230</p>
+        <p className="text-center text-xs">ИП Носов Роман Александрович • ayeronode.pw</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. УСЛОВИЯ ВОЗВРАТА</h3>
           <p>1.1. Возврат возможен в течение 24 часов, если услуга не активирована.</p>
@@ -132,7 +132,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
         <p className="text-center font-bold">ayeronode.pw</p>
-        <p className="text-center text-xs">ООО "АйероНод". ОГРН 1247700543210. ИНН 7701489230</p>
+        <p className="text-center text-xs">ИП Носов Роман Александрович • ayeronode.pw</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. ГАРАНТИИ ДОСТУПНОСТИ</h3>
           <p>1.1. Сервис гарантирует доступность 99.5% в месяц.</p>
@@ -148,7 +148,7 @@ const documentContents: Record<string, { title: string; content: React.ReactNode
     content: (
       <div className="space-y-6 text-sm leading-relaxed">
         <p className="text-center font-bold">ayeronode.pw</p>
-        <p className="text-center text-xs">ООО "АйероНод". ОГРН 1247700543210. ИНН 7701489230</p>
+        <p className="text-center text-xs">ИП Носов Роман Александрович • ayeronode.pw</p>
         <div className="space-y-4">
           <h3 className="font-bold">1. ПРЕДЕЛЫ ОТВЕТСТВЕННОСТИ</h3>
           <p>1.1. Максимальная ответственность ограничена суммой за текущий период услуги.</p>
@@ -215,19 +215,11 @@ function DocumentModal({ docId, onClose }: { docId: string; onClose: () => void 
           <h1 className="text-center text-xl font-bold mb-8 tracking-wide">{doc.title}</h1>
           <div ref={contentRef}>{doc.content}</div>
           <div className="mt-16 pt-8 border-t border-gray-300">
-            <div className="grid grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <p className="font-bold text-xs">Директор AyeroNode</p>
-                <p className="text-sm">Кирилл Рязанов</p>
-                <SignatureRyazanov />
-                <div className="w-32 border-t border-black" />
-              </div>
-              <div className="space-y-2">
-                <p className="font-bold text-xs">Директор AyeroNode</p>
-                <p className="text-sm">Алексей Смирнов</p>
-                <SignatureFial />
-                <div className="w-32 border-t border-black" />
-              </div>
+            <div className="space-y-2 max-w-xs">
+              <p className="font-bold text-xs">Руководитель сервиса AyeroNode</p>
+              <p className="text-sm font-semibold">Носов Роман Александрович</p>
+              <SignatureRyazanov />
+              <div className="w-40 border-t border-black" />
             </div>
             <p className="text-xs text-gray-600 mt-6">Дата: {new Date().toLocaleDateString('ru-RU')}</p>
           </div>
@@ -302,8 +294,8 @@ export default function DocsPage() {
                 <p><span className="text-foreground font-medium">Abuse:</span> abuse@ayeronode.pw</p>
               </div>
               <div className="space-y-2 text-sm text-muted-foreground">
-                <p><span className="text-foreground font-medium">Директора:</span> Кирилл Рязанов, Алексей Смирнов</p>
-                <p><span className="text-foreground font-medium">Организация:</span> ООО "АйероНод". ИНН 7701489230</p>
+                <p><span className="text-foreground font-medium">Руководитель:</span> Носов Роман Александрович</p>
+                <p><span className="text-foreground font-medium">Исполнитель:</span> ИП Носов Роман Александрович</p>
               </div>
             </div>
           </div>

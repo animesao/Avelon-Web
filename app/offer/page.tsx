@@ -44,7 +44,7 @@ export default function OfferPage() {
             <div className="space-y-3">
               <h2 className="font-heading text-xl font-bold text-foreground">1. Общие положения</h2>
               <div className="space-y-2 text-muted-foreground text-sm pl-4">
-                <p>1.1. Настоящий документ представляет собой официальное предложение (публичную оферту) сервиса AyeroNode о заключении договора возмездного оказания услуг хостинга на указанных ниже условиях.</p>
+                <p>1.1. Настоящий документ представляет собой официальное предложение (публичную оферту) сервиса AyeroNode в лице Носова Романа Александровича (далее — «Исполнитель») о заключении договора возмездного оказания услуг хостинга на указанных ниже условиях.</p>
                 <p>1.2. Акцептом настоящей Оферты признается факт совершения Пользователем любых действий по регистрации учетной записи или оплате услуг на сайте ayeronode.pw.</p>
               </div>
             </div>
@@ -70,6 +70,15 @@ export default function OfferPage() {
               <div className="space-y-2 text-muted-foreground text-sm pl-4">
                 <p>4.1. Договор вступает в силу с момента акцепта Оферты и действует до полного исполнения Сторонами своих обязательств.</p>
                 <p>4.2. Сервис вправе расторгнуть договор в случае нарушения Заказчиком правил допустимого использования (DDoS, вредоносное ПО, спам).</p>
+              </div>
+            </div>
+
+            <div className="space-y-3 border-t border-border/40 pt-6">
+              <h2 className="font-heading text-xl font-bold text-foreground">5. Реквизиты и контакты Исполнителя</h2>
+              <div className="space-y-2 text-muted-foreground text-sm pl-4">
+                <p><strong className="text-foreground">Исполнитель:</strong> Носов Роман Александрович</p>
+                <p><strong className="text-foreground">Сайт сервиса:</strong> https://ayeronode.pw</p>
+                <p><strong className="text-foreground">Служба поддержки:</strong> support@ayeronode.pw</p>
               </div>
             </div>
           </div>

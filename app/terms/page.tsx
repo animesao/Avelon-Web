@@ -81,7 +81,7 @@ export default function TermsPage() {
               </h2>
               <div className="space-y-2 text-muted-foreground text-sm pl-9">
                 <p>
-                  1.1. Настоящее Пользовательское соглашение (далее — «Соглашение») регулирует отношения между сервисом <strong>AyeroNode</strong> (далее — «Исполнитель», «Сервис») и любым физическим или юридическим лицом, использующим услуги сайта <strong>ayeronode.pw</strong> (далее — «Пользователь», «Клиент»).
+                  1.1. Настоящее Пользовательское соглашение (далее — «Соглашение») регулирует отношения между сервисом <strong>AyeroNode</strong> в лице Носова Романа Александровича (далее — «Исполнитель», «Сервис») и любым физическим или юридическим лицом, использующим услуги сайта <strong>ayeronode.pw</strong> (далее — «Пользователь», «Клиент»).
                 </p>
                 <p>
                   1.2. Регистрация в биллинг-панели, пополнение лицевого счёта или заказ услуг означает полное и безоговорочное принятие (акцепт) всех условий настоящего документа.
@@ -204,6 +204,7 @@ export default function TermsPage() {
                   По всем вопросам, связанным с исполнением Соглашения, вы можете обратиться:
                 </p>
                 <ul className="space-y-1 text-foreground/90">
+                  <li>• Исполнитель: <strong>Носов Роман Александрович</strong></li>
                   <li>• Служба технической поддержки: <a href="mailto:support@ayeronode.pw" className="text-primary underline">support@ayeronode.pw</a></li>
                   <li>• Отдел по работе с жалобами и нарушениями: <a href="mailto:abuse@ayeronode.pw" className="text-primary underline">abuse@ayeronode.pw</a></li>
                   <li>• Discord-сообщество: <a href="https://dsc.gg/ayeronode" target="_blank" rel="noopener noreferrer" className="text-primary underline">dsc.gg/ayeronode</a></li>
