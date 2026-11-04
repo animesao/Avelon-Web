@@ -375,7 +375,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
         {[
           { n: 1, l: "Тариф" }, 
           { n: 2, l: "Локация" }, 
-          { n: 3, l: "Стек и срок" }, 
+          { n: 3, l: "Ядро и срок" }, 
           { n: 4, l: "Оплата" }
         ].map((s, i) => (
           <React.Fragment key={s.n}>
@@ -670,48 +670,6 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Archive className="size-2.5" />{plan.backups ?? 3} бэк.</span>
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Radio className="size-2.5" />{plan.allocations ?? 1} порт.</span>
                       </div>
-                      {/* Поддерживаемые языки */}
-                      {(() => {
-                        let langs: string[] = []
-                        if (plan.supportedLanguages) {
-                          try { langs = JSON.parse(plan.supportedLanguages) } catch {}
-                        }
-                        if (langs.length === 0) {
-                          const planEggs = [
-                            ...(plan.egg ? [plan.egg.name] : []),
-                            ...(plan.eggOptions || []).map((o: any) => o.egg?.name).filter(Boolean)
-                          ]
-                          planEggs.forEach(eName => {
-                            const info = getEggDisplayInfo(eName)
-                            if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy" && !langs.includes(info.langKey)) {
-                              langs.push(info.langKey)
-                            }
-                          })
-                        }
-                        if (langs.length === 0 && isCoding) {
-                          langs = ["nodejs", "python"]
-                        }
-                        if (langs.length === 0) return null
-
-                        return (
-                          <div className="flex items-center justify-between text-[11px] mb-2 pt-1.5 border-t border-border/40">
-                            <span className="text-muted-foreground flex items-center gap-1">
-                              <Code className="size-3" />
-                              Поддержка
-                            </span>
-                            <div className="flex items-center gap-1 bg-muted/40 px-1.5 py-0.5 rounded">
-                              {langs.map(l => {
-                                const info = LANGUAGE_INFO[l] || { name: l, badge: "⚙️" }
-                                return info.icon ? (
-                                  <img key={l} src={info.icon} alt={info.name} className="size-3.5 object-contain" title={info.name} />
-                                ) : (
-                                  <span key={l} className="text-[10px]" title={info.name}>{info.badge}</span>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        )
-                      })()}
                       <div className="flex items-end justify-between">
                         {(() => {
                           const pDisc = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
@@ -939,21 +897,19 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
         </div>
       </div>
 
-      {/* Step 3: Стек и срок аренды */}
+      {/* Step 3: Ядро и срок аренды */}
       <div className={`transition-all duration-300 ${step === 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* Стек / Ядро (по яйцам, доступным данному тарифу) */}
+          {/* Ядро (по яйцам, доступным данному тарифу) */}
           {selectedCategory !== "VDS" && (
             <div className="space-y-3">
               <div>
                 <h3 className="font-heading text-sm font-semibold text-foreground flex items-center gap-2">
-                  <Code className="size-4 text-purple-400" />
-                  {selectedCategory === "CODING" ? "Технологический стек / Ядро" : "Ядро сервера (Egg)"}
+                  <Server className="size-4 text-emerald-500" />
+                  Ядро сервера
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {selectedCategory === "CODING" 
-                    ? "Выберите технологию для развёртывания вашего проекта (доступные ядра тарифа):" 
-                    : "Выберите ядро, доступное для этого тарифа:"}
+                  Выберите ядро, доступное для этого тарифа:
                 </p>
               </div>
 
@@ -973,7 +929,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                             setSelectedLanguage(info.langKey)
                           }
                         }}
-                        className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                        className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all ${
                           isSelected 
                             ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30 scale-[1.02]' 
                             : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
@@ -981,46 +937,13 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                       >
                         <div className={`size-10 rounded-lg flex items-center justify-center shrink-0 ${isSelected ? 'bg-purple-500/20' : 'bg-muted/50'}`}>
                           {info.icon ? (
-                            <img src={info.icon} alt={info.label} className="size-6 object-contain" />
+                            <img src={info.icon} alt={egg.name} className="size-6 object-contain" />
                           ) : (
                             <span className="text-xl">{info.badge}</span>
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold truncate text-foreground">{egg.name}</p>
-                          <p className="text-[10px] text-muted-foreground truncate">
-                            {egg.nestName ? `Слот: ${egg.nestName}` : 'Доступно для тарифа'}
-                          </p>
-                        </div>
-                        {isSelected && <Check className="size-4 text-purple-400 shrink-0" />}
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : supportedLanguagesList.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {supportedLanguagesList.map((langKey) => {
-                    const info = LANGUAGE_INFO[langKey] || { name: langKey, badge: "⚙️" }
-                    const isSelected = selectedLanguage === langKey
-                    return (
-                      <button
-                        key={langKey}
-                        type="button"
-                        onClick={() => setSelectedLanguage(langKey)}
-                        className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
-                          isSelected 
-                            ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30 scale-[1.02]' 
-                            : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
-                        }`}
-                      >
-                        {info.icon ? (
-                          <img src={info.icon} alt={info.name} className="size-6 object-contain" />
-                        ) : (
-                          <span className="text-xl">{info.badge}</span>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold truncate text-foreground">{info.name}</p>
-                          <p className="text-[10px] text-muted-foreground">Поддерживается</p>
+                          <p className="text-sm font-semibold truncate text-foreground">{egg.name}</p>
                         </div>
                         {isSelected && <Check className="size-4 text-purple-400 shrink-0" />}
                       </button>
@@ -1028,8 +951,9 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                   })}
                 </div>
               ) : (
-                <div className="rounded-lg border border-border/50 bg-card/30 p-3 text-xs text-muted-foreground">
-                  Стандартное ядро тарифа
+                <div className="rounded-xl border border-border/50 bg-card/30 p-3.5 text-xs text-muted-foreground flex items-center gap-2.5">
+                  <Server className="size-4 text-muted-foreground" />
+                  <span>{selectedGamePlanData?.egg?.name || "Стандартное ядро тарифа"}</span>
                 </div>
               )}
             </div>
@@ -1140,7 +1064,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                   )}
                   {selectedCategory !== "VDS" && (
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Ядро / Стек</span>
+                      <span className="text-muted-foreground">Ядро</span>
                       <span className="flex items-center gap-1.5 font-medium text-foreground">
                         {(() => {
                           const egg = availableEggsForPlan.find(e => e.id === selectedEggId) || selectedGamePlanData?.egg
