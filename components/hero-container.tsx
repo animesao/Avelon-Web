@@ -86,7 +86,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
           </clipPath>
         </defs>
         <image 
-          href="/new.jpg" 
+          href="/hero-bg.png" 
           width="1320" 
           height="528" 
           preserveAspectRatio="xMidYMid slice"
