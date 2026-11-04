@@ -44,7 +44,7 @@ export function createFreeKassaPayment(options: FreeKassaPaymentOptions): FreeKa
   }
 
   return {
-    url: `https://pay.freekassa.com/?${params.toString()}`,
+    url: `https://pay.freekassa.net/?${params.toString()}`,
     orderId,
   }
 }
