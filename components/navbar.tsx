@@ -189,11 +189,16 @@ export function Navbar() {
           {/* Разделитель */}
           <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
 
-          {/* Колокольчик уведомлений */}
-          <NotificationsDropdown />
-
           {/* Переключатель темы */}
           <ThemeToggle />
+
+          {/* Колокольчик уведомлений (только для авторизованных пользователей) */}
+          {user && (
+            <>
+              <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
+              <NotificationsDropdown />
+            </>
+          )}
 
           {/* Разделитель перед блоком авторизации/профиля */}
           <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />

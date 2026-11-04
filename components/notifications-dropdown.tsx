@@ -29,6 +29,7 @@ export interface SystemNotification {
   startsAt: string
   expiresAt?: string | null
   createdAt: string
+  priority?: number
 }
 
 const typeStyles = {
@@ -50,7 +51,7 @@ const typeStyles = {
   ERROR: {
     icon: AlertCircle,
     color: "text-red-400 bg-red-500/10 border-red-500/20",
-    badge: "Ошибка",
+    badge: "Срочно",
   },
   MAINTENANCE: {
     icon: Wrench,
@@ -63,22 +64,27 @@ export function NotificationsDropdown() {
   const [open, setOpen] = useState(false)
   const [notifications, setNotifications] = useState<SystemNotification[]>([])
   const [readIds, setReadIds] = useState<string[]>([])
+  const [dismissedIds, setDismissedIds] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // Читаем прочитанные ID из localStorage
+    // Читаем прочитанные и скрытые ID из localStorage
     try {
-      const stored = localStorage.getItem("ayeronode_read_notifications")
-      if (stored) {
-        setReadIds(JSON.parse(stored))
+      const storedRead = localStorage.getItem("ayeronode_read_notifications")
+      if (storedRead) {
+        setReadIds(JSON.parse(storedRead))
+      }
+      const storedDismissed = localStorage.getItem("ayeronode_dismissed_notifications")
+      if (storedDismissed) {
+        setDismissedIds(JSON.parse(storedDismissed))
       }
     } catch {}
 
-    loadNotifications()
+    loadNotifications(true)
 
-    // Периодический опрос раз в 45 сек
-    const interval = setInterval(loadNotifications, 45000)
+    // Периодический тихий опрос раз в 45 сек (без переключения loading, чтобы не моргало)
+    const interval = setInterval(() => loadNotifications(false), 45000)
     return () => clearInterval(interval)
   }, [])
 
@@ -95,7 +101,7 @@ export function NotificationsDropdown() {
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [open])
 
-  const loadNotifications = async () => {
+  const loadNotifications = async (isFirst = false) => {
     try {
       const res = await fetch("/api/notifications")
       if (res.ok) {
@@ -107,12 +113,20 @@ export function NotificationsDropdown() {
     } catch (error) {
       console.error("[Notifications] Load error:", error)
     } finally {
-      setLoading(false)
+      if (isFirst) {
+        setLoading(false)
+      }
     }
   }
 
-  const unreadNotifications = notifications.filter((n) => !readIds.includes(n.id))
+  // Фильтруем скрытые пользователем уведомления
+  const visibleNotifications = notifications.filter((n) => !dismissedIds.includes(n.id))
+  const unreadNotifications = visibleNotifications.filter((n) => !readIds.includes(n.id))
   const unreadCount = unreadNotifications.length
+
+  // Проверяем наличие критических ошибок среди непрочитанных
+  const hasCritical = unreadNotifications.some((n) => n.type === "ERROR")
+  const hasWarning = unreadNotifications.some((n) => n.type === "WARNING")
 
   const markAsRead = (id: string) => {
     const next = Array.from(new Set([...readIds, id]))
@@ -122,8 +136,20 @@ export function NotificationsDropdown() {
     } catch {}
   }
 
+  const dismissNotification = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const nextRead = Array.from(new Set([...readIds, id]))
+    const nextDismissed = Array.from(new Set([...dismissedIds, id]))
+    setReadIds(nextRead)
+    setDismissedIds(nextDismissed)
+    try {
+      localStorage.setItem("ayeronode_read_notifications", JSON.stringify(nextRead))
+      localStorage.setItem("ayeronode_dismissed_notifications", JSON.stringify(nextDismissed))
+    } catch {}
+  }
+
   const markAllAsRead = () => {
-    const allIds = notifications.map((n) => n.id)
+    const allIds = visibleNotifications.map((n) => n.id)
     const next = Array.from(new Set([...readIds, ...allIds]))
     setReadIds(next)
     try {
@@ -141,10 +167,18 @@ export function NotificationsDropdown() {
         aria-label="Уведомления"
       >
         <Bell className="size-4" />
+        {/* Статичный четкий бейдж без моргания / ping-анимации */}
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 flex size-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
+          <span
+            className={`absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full text-white font-mono text-[9px] font-bold flex items-center justify-center ring-2 ring-card shadow-sm transition-all duration-200 ${
+              hasCritical
+                ? "bg-red-500"
+                : hasWarning
+                ? "bg-amber-500"
+                : "bg-emerald-500"
+            }`}
+          >
+            {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
@@ -157,7 +191,15 @@ export function NotificationsDropdown() {
             <div className="flex items-center gap-2">
               <span className="font-heading font-semibold text-sm text-foreground">Уведомления</span>
               {unreadCount > 0 ? (
-                <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold">
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                    hasCritical
+                      ? "bg-red-500/10 text-red-400 border-red-500/20"
+                      : hasWarning
+                      ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                      : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                  }`}
+                >
                   {unreadCount} новых
                 </span>
               ) : (
@@ -180,17 +222,19 @@ export function NotificationsDropdown() {
           {/* Список уведомлений */}
           <div className="max-h-96 overflow-y-auto p-2 space-y-1.5 [scrollbar-width:thin]">
             {loading ? (
-              <div className="p-8 text-center text-xs text-muted-foreground">Загрузка...</div>
-            ) : notifications.length === 0 ? (
+              <div className="p-8 text-center text-xs text-muted-foreground">Загрузка уведомлений...</div>
+            ) : visibleNotifications.length === 0 ? (
               <div className="p-8 text-center space-y-2">
                 <div className="size-10 mx-auto rounded-full bg-muted/20 border border-border/40 flex items-center justify-center text-muted-foreground">
                   <Bell className="size-5 opacity-40" />
                 </div>
                 <p className="text-xs text-muted-foreground">Уведомлений пока нет</p>
-                <p className="text-[10px] text-muted-foreground/60">Здесь будут отображаться новости, важные события и технические работы</p>
+                <p className="text-[10px] text-muted-foreground/60">
+                  Здесь будут появляться статусы ваших серверов, напоминания об оплате и важные новости
+                </p>
               </div>
             ) : (
-              notifications.map((item) => {
+              visibleNotifications.map((item) => {
                 const config = typeStyles[item.type] || typeStyles.INFO
                 const IconComponent = config.icon
                 const isRead = readIds.includes(item.id)
@@ -217,7 +261,15 @@ export function NotificationsDropdown() {
                             {item.title}
                           </span>
                           {!isRead && (
-                            <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
+                            <span
+                              className={`size-1.5 rounded-full shrink-0 ${
+                                item.type === "ERROR"
+                                  ? "bg-red-500"
+                                  : item.type === "WARNING"
+                                  ? "bg-amber-500"
+                                  : "bg-emerald-500"
+                              }`}
+                            />
                           )}
                         </div>
 
@@ -234,7 +286,7 @@ export function NotificationsDropdown() {
                                 markAsRead(item.id)
                                 setOpen(false)
                               }}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground hover:underline"
                             >
                               <span>{item.linkText || "Подробнее"}</span>
                               <ExternalLink className="size-3" />
@@ -254,9 +306,9 @@ export function NotificationsDropdown() {
 
                       {/* Кнопка закрытия / отметки прочитанным */}
                       <button
-                        onClick={() => markAsRead(item.id)}
-                        className="absolute right-2.5 top-2.5 size-5 rounded-md flex items-center justify-center text-muted-foreground/60 hover:text-foreground hover:bg-accent transition-colors"
-                        title={isRead ? "Убрать" : "Отметить прочитанным"}
+                        onClick={(e) => dismissNotification(item.id, e)}
+                        className="absolute right-2.5 top-2.5 size-5 rounded-md flex items-center justify-center text-muted-foreground/60 hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                        title="Скрыть уведомление"
                       >
                         <X className="size-3" />
                       </button>
