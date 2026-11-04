@@ -1,6 +1,6 @@
 "use client"
 
-import { Server, RefreshCw } from "lucide-react"
+import { Server, RefreshCw, Trash2 } from "lucide-react"
 
 interface ServerData {
   id: string
@@ -59,14 +59,35 @@ export function AdminServersTable({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-heading text-2xl font-bold text-foreground">{activeServers} серверов</h1>
-        <button 
-          onClick={onRefresh} 
-          className="size-9 rounded-xl bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <RefreshCw className="size-4" />
-        </button>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-foreground">{activeServers} серверов</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Активных: {activeServers} • Всего записей: {servers.length}
+            {servers.some(s => s.status === 'DELETED') && (
+              <span className="text-amber-500 font-medium"> • В архиве удалённых: {servers.filter(s => s.status === 'DELETED').length}</span>
+            )}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {servers.some(s => s.status === 'DELETED') && (
+            <button 
+              onClick={() => onServerAction('', 'purge_deleted')}
+              className="h-9 px-3.5 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all text-xs font-medium flex items-center gap-1.5 border border-red-500/20 shadow-sm"
+              title="Полностью удалить все серверы со статусом 'Удален' из базы данных"
+            >
+              <Trash2 className="size-3.5" />
+              <span>Очистить удалённые ({servers.filter(s => s.status === 'DELETED').length})</span>
+            </button>
+          )}
+          <button 
+            onClick={onRefresh} 
+            className="size-9 rounded-xl bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            title="Обновить список серверов"
+          >
+            <RefreshCw className="size-4" />
+          </button>
+        </div>
       </div>
       
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -118,22 +139,32 @@ export function AdminServersTable({
                         Unsuspend
                       </button>
                     )}
-                    {server.status !== 'DELETED' && (
+                    {server.status !== 'DELETED' ? (
                       <>
                         <button 
                           onClick={() => onServerAction(server.id, 'delete')} 
                           className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors"
+                          title="Мягкое удаление (удалить из Pterodactyl)"
                         >
                           Delete
                         </button>
                         <button 
                           onClick={() => onServerAction(server.id, 'force_delete')} 
-                          className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors" 
-                          title="Принудительное удаление (только из БД)"
+                          className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors" 
+                          title="Принудительное удаление (полностью из БД)"
                         >
                           Force
                         </button>
                       </>
+                    ) : (
+                      <button 
+                        onClick={() => onServerAction(server.id, 'force_delete')} 
+                        className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white transition-colors flex items-center gap-1.5 font-medium border border-red-500/30" 
+                        title="Удалить навсегда из базы данных биллинга"
+                      >
+                        <Trash2 className="size-3" />
+                        <span>Удалить из БД</span>
+                      </button>
                     )}
                   </div>
                 </td>

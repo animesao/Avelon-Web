@@ -104,6 +104,34 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { action, serverId, force } = body
+
+    // Массовая очистка всех удалённых серверов из БД биллинга
+    if (action === 'purge_deleted') {
+      const deletedServers = await prisma.server.findMany({
+        where: { status: 'DELETED' },
+        select: { id: true, pterodactylId: true }
+      })
+
+      for (const s of deletedServers) {
+        if (s.pterodactylId) {
+          try {
+            await deletePterodactylServer(s.pterodactylId, true)
+          } catch (e) {
+            console.warn(`Pterodactyl delete warning for server ${s.id}:`, e)
+          }
+        }
+      }
+
+      const res = await prisma.server.deleteMany({
+        where: { status: 'DELETED' }
+      })
+
+      return NextResponse.json({ 
+        success: true, 
+        count: res.count, 
+        message: `Удалено ${res.count} архивных серверов из БД биллинга` 
+      })
+    }
     
     const server = await prisma.server.findUnique({ where: { id: serverId } })
     if (!server) {
@@ -134,7 +162,7 @@ export async function POST(request: NextRequest) {
         break
         
       case 'delete':
-        // Пробуем удалить из Pterodactyl, но если force=true - удаляем из БД в любом случае
+        // Мягкое удаление: удаляем из Pterodactyl и помечаем как DELETED в БД
         if (server.pterodactylId) {
           try {
             await deletePterodactylServer(server.pterodactylId, true)
@@ -156,10 +184,18 @@ export async function POST(request: NextRequest) {
         break
         
       case 'force_delete':
-        // Принудительное удаление - только из БД, без обращения к Pterodactyl
-        await prisma.server.update({
+      case 'hard_delete':
+      case 'delete_permanent':
+        // Полное удаление сервера из базы данных биллинга
+        if (server.pterodactylId) {
+          try {
+            await deletePterodactylServer(server.pterodactylId, true)
+          } catch (pterodactylError) {
+            console.warn('Pterodactyl delete error ignored during hard delete:', pterodactylError)
+          }
+        }
+        await prisma.server.delete({
           where: { id: serverId },
-          data: { status: 'DELETED' },
         })
         break
         
@@ -170,6 +206,61 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Server action error:', error)
+    return NextResponse.json({ error: String(error) }, { status: 500 })
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const authError = requireAdminAuth(request)
+  if (authError) return authError
+
+  try {
+    const { searchParams } = new URL(request.url)
+    const serverId = searchParams.get('id') || searchParams.get('serverId')
+    const purgeDeleted = searchParams.get('purgeDeleted') === 'true'
+
+    if (purgeDeleted) {
+      const deletedServers = await prisma.server.findMany({
+        where: { status: 'DELETED' },
+        select: { id: true, pterodactylId: true }
+      })
+      for (const s of deletedServers) {
+        if (s.pterodactylId) {
+          try {
+            await deletePterodactylServer(s.pterodactylId, true)
+          } catch {}
+        }
+      }
+      const res = await prisma.server.deleteMany({
+        where: { status: 'DELETED' }
+      })
+      return NextResponse.json({ success: true, count: res.count, message: `Очищено ${res.count} удалённых серверов из БД` })
+    }
+
+    if (!serverId) {
+      return NextResponse.json({ error: 'Server ID required' }, { status: 400 })
+    }
+
+    const server = await prisma.server.findUnique({ where: { id: serverId } })
+    if (!server) {
+      return NextResponse.json({ error: 'Server not found' }, { status: 404 })
+    }
+
+    if (server.pterodactylId) {
+      try {
+        await deletePterodactylServer(server.pterodactylId, true)
+      } catch (err) {
+        console.warn('Pterodactyl delete warning:', err)
+      }
+    }
+
+    await prisma.server.delete({
+      where: { id: serverId }
+    })
+
+    return NextResponse.json({ success: true, message: 'Сервер полностью удалён из базы данных' })
+  } catch (error) {
+    console.error('Admin DELETE server error:', error)
     return NextResponse.json({ error: String(error) }, { status: 500 })
   }
 }

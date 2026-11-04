@@ -858,13 +858,30 @@ export default function AdminPage() {
   }
 
   const serverAction = async (serverId: string, action: string, force: boolean = false) => {
-    if (action === 'delete' && !confirm('Удалить сервер?')) return
-    if (action === 'force_delete' && !confirm('Принудительно удалить сервер из БД? Сервер в Pterodactyl останется (если существует).')) return
+    if (action === 'delete' && !confirm('Удалить сервер (пометить как удалённый и отключить)?')) return
+    if (action === 'force_delete' && !confirm('Полностью и навсегда удалить этот сервер из базы данных биллинга?')) return
+    if (action === 'purge_deleted' && !confirm('Вы уверены, что хотите навсегда удалить ВСЕ серверы со статусом "Удален" из базы данных биллинга?')) return
     try {
       const r = await fetch('/api/admin/servers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serverId, action, force }) })
-      if (r.ok) { loadServers(); notify.success(action === 'suspend' ? 'Сервер приостановлен' : action === 'unsuspend' ? 'Сервер возобновлён' : 'Сервер удалён') }
-      else { const d = await r.json(); notify.error(d.error) }
-    } catch {}
+      const d = await r.json()
+      if (r.ok) { 
+        loadServers()
+        notify.success(
+          action === 'suspend' 
+            ? 'Сервер приостановлен' 
+            : action === 'unsuspend' 
+            ? 'Сервер возобновлён' 
+            : action === 'purge_deleted'
+            ? (d.message || 'Удалённые серверы очищены из БД')
+            : action === 'force_delete'
+            ? 'Сервер полностью удалён из базы данных'
+            : 'Сервер удалён'
+        ) 
+      }
+      else { notify.error(d.error || 'Ошибка действия') }
+    } catch {
+      notify.error('Ошибка сети при выполнении действия')
+    }
   }
 
   const deleteNode = async (id: string, force: boolean = false) => {
@@ -1339,11 +1356,35 @@ export default function AdminPage() {
 
         {activeTab === "servers" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h1 className="font-heading text-2xl font-bold text-foreground">{activeServers} серверов</h1>
-              <button onClick={loadServers} className="size-9 rounded-xl bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
-                <RefreshCw className="size-4" />
-              </button>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 className="font-heading text-2xl font-bold text-foreground">{activeServers} серверов</h1>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Активных: {activeServers} • Всего записей в БД: {servers.length}
+                  {servers.some(s => s.status === 'DELETED') && (
+                    <span className="text-amber-500 font-medium"> • В архиве удалённых: {servers.filter(s => s.status === 'DELETED').length}</span>
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {servers.some(s => s.status === 'DELETED') && (
+                  <button 
+                    onClick={() => serverAction('', 'purge_deleted')} 
+                    className="h-9 px-3.5 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all text-xs font-medium flex items-center gap-1.5 border border-red-500/20 shadow-sm"
+                    title="Полностью удалить все серверы со статусом 'Удален' из базы данных"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>Очистить удалённые ({servers.filter(s => s.status === 'DELETED').length})</span>
+                  </button>
+                )}
+                <button 
+                  onClick={loadServers} 
+                  className="size-9 rounded-xl bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                  title="Обновить список серверов"
+                >
+                  <RefreshCw className="size-4" />
+                </button>
+              </div>
             </div>
             
             <div className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -1383,11 +1424,20 @@ export default function AdminPage() {
                           {server.status === 'SUSPENDED' && (
                             <button onClick={() => serverAction(server.id, 'unsuspend')} className="text-xs px-2.5 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 transition-colors">Unsuspend</button>
                           )}
-                          {server.status !== 'DELETED' && (
+                          {server.status !== 'DELETED' ? (
                             <>
-                              <button onClick={() => serverAction(server.id, 'delete')} className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors">Delete</button>
-                              <button onClick={() => serverAction(server.id, 'force_delete')} className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors" title="Принудительное удаление (только из БД)">Force</button>
+                              <button onClick={() => serverAction(server.id, 'delete')} className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors" title="Мягкое удаление (удалить из Pterodactyl)">Delete</button>
+                              <button onClick={() => serverAction(server.id, 'force_delete')} className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors" title="Полное удаление из базы данных">Force</button>
                             </>
+                          ) : (
+                            <button 
+                              onClick={() => serverAction(server.id, 'force_delete')} 
+                              className="text-xs px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white transition-colors flex items-center gap-1.5 font-medium border border-red-500/30"
+                              title="Удалить навсегда из базы данных биллинга"
+                            >
+                              <Trash2 className="size-3" />
+                              <span>Удалить из БД</span>
+                            </button>
                           )}
                         </div>
                       </td>
