@@ -16,6 +16,7 @@ import {
 } from '@/lib/security'
 import { adminLogger } from '@/lib/admin-logger'
 import { createPterodactylUser, findPterodactylUserByEmail } from '@/lib/pterodactyl'
+import { encryptPassword } from '@/lib/pterodactyl-password'
 
 export async function POST(request: NextRequest) {
   const clientIp = getClientIp(request)
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
           password: hashedPassword,
           name: sanitizedName,
           emailVerified: isTrustedDomain, // Доверенные домены сразу верифицированы
-          pterodactylPassword: password, // Сохраняем оригинальный пароль для Pterodactyl
+          pterodactylPassword: encryptPassword(password), // Сохраняем зашифрованный пароль
         },
       })
 
@@ -149,13 +150,13 @@ export async function POST(request: NextRequest) {
     // Удаляем старую pending регистрацию если есть
     await prisma.emailVerification.deleteMany({ where: { email: normalizedEmail } })
 
-    // Создаём новую pending регистрацию с сохранением оригинального пароля
+    // Создаём новую pending регистрацию с зашифрованным паролем
     await prisma.emailVerification.create({
       data: {
         email: normalizedEmail,
         code,
         password: hashedPassword,
-        plainPassword: password, // Сохраняем оригинальный пароль
+        plainPassword: encryptPassword(password), // Сохраняем в зашифрованном виде
         name: sanitizedName,
         expiresAt,
       },

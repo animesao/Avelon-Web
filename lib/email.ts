@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import crypto from 'crypto'
 import { prisma } from './db'
 
 interface SmtpSettings {
@@ -182,11 +183,11 @@ export async function isSmtpConfigured(): Promise<boolean> {
 }
 
 export function generateVerificationCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString()
+  return crypto.randomInt(100000, 1000000).toString()
 }
 
 export function generateRandomPassword(): string {
-  const length = Math.floor(Math.random() * 7) + 8
+  const length = crypto.randomInt(12, 18)
   const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*'
   let password = ''
   
@@ -195,16 +196,16 @@ export function generateRandomPassword(): string {
   const numbers = '0123456789'
   const special = '!@#$%^&*'
   
-  password += lowercase[Math.floor(Math.random() * lowercase.length)]
-  password += uppercase[Math.floor(Math.random() * uppercase.length)]
-  password += numbers[Math.floor(Math.random() * numbers.length)]
-  password += special[Math.floor(Math.random() * special.length)]
+  password += lowercase[crypto.randomInt(0, lowercase.length)]
+  password += uppercase[crypto.randomInt(0, uppercase.length)]
+  password += numbers[crypto.randomInt(0, numbers.length)]
+  password += special[crypto.randomInt(0, special.length)]
   
   for (let i = password.length; i < length; i++) {
-    password += charset[Math.floor(Math.random() * charset.length)]
+    password += charset[crypto.randomInt(0, charset.length)]
   }
   
-  return password.split('').sort(() => Math.random() - 0.5).join('')
+  return password.split('').sort(() => crypto.randomInt(-1, 2)).join('')
 }
 export async function sendVdsDeletedEmail(
   email: string,

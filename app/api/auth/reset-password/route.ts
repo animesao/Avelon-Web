@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import bcrypt from 'bcryptjs'
+import { checkRateLimit, rateLimitResponse, getClientIp, validatePassword } from '@/lib/security'
 
 // GET - проверка токена
 export async function GET(request: NextRequest) {
@@ -27,6 +28,16 @@ export async function GET(request: NextRequest) {
 
 // POST - сброс пароля
 export async function POST(request: NextRequest) {
+  const clientIp = getClientIp(request)
+  const rateLimit = checkRateLimit(`reset-pass:${clientIp}`, {
+    maxRequests: 5,
+    windowMs: 15 * 60 * 1000
+  })
+
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt)
+  }
+
   try {
     const body = await request.json()
     const { token, password } = body
@@ -35,8 +46,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Токен и пароль обязательны' }, { status: 400 })
     }
 
-    if (password.length < 6) {
-      return NextResponse.json({ error: 'Пароль должен быть минимум 6 символов' }, { status: 400 })
+    const passwordValidation = validatePassword(password)
+    if (!passwordValidation.valid) {
+      return NextResponse.json({ error: passwordValidation.error }, { status: 400 })
     }
 
     const reset = await prisma.passwordReset.findUnique({
@@ -48,19 +60,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Ссылка истекла или недействительна' }, { status: 400 })
     }
 
-    // Хешируем новый пароль
-    const hashedPassword = await bcrypt.hash(password, 10)
+    // Хешируем новый пароль с надежными 12 раундами
+    const hashedPassword = await bcrypt.hash(password, 12)
 
-    // Обновляем пароль
-    await prisma.user.update({
-      where: { id: reset.userId },
-      data: { password: hashedPassword }
-    })
-
-    // Удаляем токен
-    await prisma.passwordReset.delete({
-      where: { id: reset.id }
-    })
+    // Атомарно обновляем пароль и удаляем токен в одной транзакции
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: reset.userId },
+        data: { password: hashedPassword }
+      }),
+      prisma.passwordReset.delete({
+        where: { id: reset.id }
+      })
+    ])
 
     return NextResponse.json({ success: true })
   } catch (error) {

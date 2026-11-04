@@ -73,13 +73,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid service price' }, { status: 400 })
     }
 
-    // Проверяем баланс
-    const currentUser = await prisma.user.findUnique({ where: { id: user.id } })
-    if (!currentUser || currentUser.balance < renewalCost) {
+    // Атомарно списываем баланс с защитой от race condition
+    const deduct = await prisma.user.updateMany({
+      where: { id: user.id, balance: { gte: renewalCost } },
+      data: { balance: { decrement: renewalCost } },
+    })
+
+    if (deduct.count === 0) {
       return NextResponse.json({ 
         error: 'Insufficient balance',
         required: renewalCost,
-        current: currentUser?.balance || 0,
       }, { status: 400 })
     }
 
@@ -91,13 +94,8 @@ export async function POST(req: NextRequest) {
     const newExpiry = new Date(baseDate)
     newExpiry.setMonth(newExpiry.getMonth() + months)
 
-    // Обновляем сервис и баланс в транзакции
+    // Обновляем сервис и создаем запись транзакции
     await prisma.$transaction([
-      // Списываем деньги
-      prisma.user.update({
-        where: { id: user.id },
-        data: { balance: { decrement: renewalCost } },
-      }),
       // Обновляем дату истечения и статус
       updateModel.update({
         where: { id: serviceId },

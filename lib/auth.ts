@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken'
 import { prisma } from './db'
 
 // JWT_SECRET проверяется при использовании, не при импорте
-const getJwtSecret = (): string => {
+export const getJwtSecret = (): string => {
   const secret = process.env.JWT_SECRET
   if (!secret) {
     throw new Error('JWT_SECRET environment variable is required')
@@ -47,11 +47,24 @@ export async function getAuthUser(request: NextRequest): Promise<AuthUser | null
     }
 
     const decoded = jwt.verify(token, getJwtSecret()) as unknown as { userId: string; email: string; role: string }
+    if (!decoded || !decoded.userId) {
+      return null
+    }
+
+    // Проверяем актуальный статус и роль пользователя в базе данных (защита от устаревших JWT)
+    const dbUser = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      select: { id: true, email: true, role: true },
+    })
+
+    if (!dbUser) {
+      return null
+    }
 
     return {
-      id: decoded.userId,
-      email: decoded.email,
-      role: decoded.role as 'USER' | 'ADMIN',
+      id: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role as 'USER' | 'ADMIN',
     }
   } catch {
     return null

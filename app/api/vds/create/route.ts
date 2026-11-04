@@ -5,6 +5,7 @@ import { getVmManager } from "@/vm6/VmManager"
 import { getVMManager6API } from "@/vm6/vmmanager6"
 import { sendVdsCreatedEmail, sendVmManagerAccountEmail } from "@/lib/email"
 import { getNodeSelectionService, NodeSelectionOptions } from "@/lib/node-selection"
+import { encryptPassword } from "@/lib/pterodactyl-password"
 
 // Discord webhook - уведомление о созданной VM
 async function sendDiscordNotification(data: {
@@ -213,10 +214,14 @@ export async function POST(request: NextRequest) {
 
     if (isCustomPlan) {
       try {
-        await prisma.user.update({
-          where: { id: user.id },
+        const deduct = await prisma.user.updateMany({
+          where: { id: user.id, balance: { gte: plan.price } },
           data: { balance: { decrement: plan.price } }
         })
+
+        if (deduct.count === 0) {
+          return NextResponse.json({ error: "Insufficient balance" }, { status: 400 })
+        }
 
         const expiresAt = new Date()
         expiresAt.setMonth(expiresAt.getMonth() + 1)
@@ -228,7 +233,7 @@ export async function POST(request: NextRequest) {
             planId: plan.id,
             status: 'PENDING',
             ipAddress: null,
-            rootPassword: password,
+            rootPassword: encryptPassword(password),
             expiresAt,
             paidAmount: plan.price
           }
@@ -388,6 +393,16 @@ export async function POST(request: NextRequest) {
       console.warn('[VDS Create] ⚠️ Skipping final compatibility check - missing cluster or node ID')
     }
 
+    // Атомарно списываем баланс перед созданием VM
+    const deductStandard = await prisma.user.updateMany({
+      where: { id: dbUser.id, balance: { gte: plan.price } },
+      data: { balance: { decrement: plan.price } }
+    })
+
+    if (deductStandard.count === 0) {
+      return NextResponse.json({ error: "Insufficient balance" }, { status: 400 })
+    }
+
     const { vm, rental, vmAccountPassword, isFirstVds } = await vmManager.createVmWithRental(
       dbUser.id,
       {
@@ -407,8 +422,13 @@ export async function POST(request: NextRequest) {
         autoRenew: true
       },
       dbUser.email
-    ).catch(error => {
+    ).catch(async error => {
       console.error('[VDS Create] VM creation failed:', error)
+      // Возвращаем средства при ошибке
+      await prisma.user.update({
+        where: { id: dbUser.id },
+        data: { balance: { increment: plan.price } }
+      })
       
       // Проверяем специфичные ошибки VMManager6
       const errorMessage = error.message || error.toString()
@@ -436,11 +456,6 @@ export async function POST(request: NextRequest) {
         console.error('[VDS Create] Failed to send VmManager credentials email:', err)
       })
     }
-
-    await prisma.user.update({
-      where: { id: dbUser.id },
-      data: { balance: { decrement: plan.price } }
-    })
 
     await prisma.transaction.create({
       data: {

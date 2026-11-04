@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { requireAdminAuth } from '@/lib/auth-admin'
 import { adminLogger } from '@/lib/admin-logger'
+import { getJwtSecret } from '@/lib/auth'
 import jwt from 'jsonwebtoken'
-
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
 
 export async function GET(request: NextRequest) {
   const authError = requireAdminAuth(request)
@@ -12,7 +11,16 @@ export async function GET(request: NextRequest) {
 
   try {
     const users = await prisma.user.findMany({
-      include: {
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        balance: true,
+        role: true,
+        pterodactylId: true,
+        emailVerified: true,
+        createdAt: true,
+        updatedAt: true,
         _count: { select: { servers: true, transactions: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -33,7 +41,7 @@ export async function PATCH(request: NextRequest) {
     let adminId = 'unknown'
     if (token) {
       try {
-        const decoded = jwt.verify(token, JWT_SECRET) as { userId: string }
+        const decoded = jwt.verify(token, getJwtSecret()) as { userId: string }
         adminId = decoded.userId
       } catch {}
     }

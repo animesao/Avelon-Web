@@ -9,8 +9,8 @@ import { getVMManager6API } from '@/vm6/vmmanager6'
 import { getVMManager6RentalByServerId, suspendVMManager6ServerInDatabase, deleteVMManager6ServerFromDatabase, getVMManager6Rentals } from '@/vm6/vmmanager6-rentals'
 import { prisma } from '@/lib/db'
 import { sendVdsDeletedEmail } from '@/lib/email'
+import { getJwtSecret } from '@/lib/auth'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
 const VMMANAGER_PANEL_URL = process.env.VMMANAGER6_PANEL_URL || 'https://vmmanager.space'
 
 interface AuthPayload {
@@ -23,7 +23,7 @@ function getAuthFromRequest(request: NextRequest): AuthPayload | null {
   try {
     const token = request.cookies.get('auth-token')?.value
     if (!token) return null
-    return jwt.verify(token, JWT_SECRET) as AuthPayload
+    return jwt.verify(token, getJwtSecret()) as AuthPayload
   } catch {
     return null
   }

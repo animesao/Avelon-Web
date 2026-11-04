@@ -3,8 +3,7 @@ import { prisma } from '@/lib/db'
 import { cookies } from 'next/headers'
 import jwt from 'jsonwebtoken'
 import { sendDiscordLog } from '@/lib/discord'
-
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
+import { getJwtSecret } from '@/lib/auth'
 
 async function getUser(request: NextRequest) {
   const cookieStore = await cookies()
@@ -13,7 +12,7 @@ async function getUser(request: NextRequest) {
   if (!token) return null
   
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string }
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string }
     return await prisma.user.findUnique({ where: { id: decoded.userId } })
   } catch {
     return null

@@ -2,19 +2,36 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import nodemailer from 'nodemailer'
 import crypto from 'crypto'
+import { checkRateLimit, rateLimitResponse, getClientIp, validateEmail } from '@/lib/security'
 
 export async function POST(request: NextRequest) {
+  const clientIp = getClientIp(request)
+  const rateLimit = checkRateLimit(`forgot-pass:${clientIp}`, {
+    maxRequests: 5,
+    windowMs: 15 * 60 * 1000
+  })
+
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt)
+  }
+
   try {
     const body = await request.json()
     const { email } = body
 
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return NextResponse.json({ error: 'Email обязателен' }, { status: 400 })
+    }
+
+    const normalizedEmail = email.toLowerCase().trim()
+    const emailValidation = validateEmail(normalizedEmail)
+    if (!emailValidation.valid) {
+      return NextResponse.json({ error: emailValidation.error }, { status: 400 })
     }
 
     // Проверяем существует ли пользователь
     const user = await prisma.user.findUnique({
-      where: { email }
+      where: { email: normalizedEmail }
     })
 
     // Всегда возвращаем успех для безопасности

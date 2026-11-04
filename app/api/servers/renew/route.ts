@@ -41,7 +41,13 @@ export async function POST(request: NextRequest) {
     // Полная цена без скидки (план + модификатор ноды)
     const renewalCost = server.plan.price + (server.node?.priceModifier ?? 0)
 
-    if (user.balance < renewalCost) {
+    // Атомарно списываем баланс с защитой от race condition
+    const deduct = await prisma.user.updateMany({
+      where: { id: user.id, balance: { gte: renewalCost } },
+      data: { balance: { decrement: renewalCost } },
+    })
+
+    if (deduct.count === 0) {
       return NextResponse.json({ 
         error: 'Недостаточно средств на балансе',
         required: renewalCost,
@@ -62,29 +68,25 @@ export async function POST(request: NextRequest) {
       server.plan.renewalUnit || server.plan.durationUnit || 'DAYS'
     )
 
-    // При продлении обновляем paidAmount на полную цену (скидка только при создании)
-    await prisma.server.update({
-      where: { id: serverId },
-      data: { 
-        expiresAt: newExpiresAt,
-        paidAmount: renewalCost,
-      },
-    })
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { balance: { decrement: renewalCost } },
-    })
-
-    await prisma.transaction.create({
-      data: {
-        userId: user.id,
-        type: 'PAYMENT',
-        amount: -renewalCost,
-        description: `Продление сервера "${server.name}" на ${renewalDesc}`,
-        serverId: server.id,
-      },
-    })
+    // При продлении обновляем paidAmount и создаём запись транзакции в одной транзакции БД
+    await prisma.$transaction([
+      prisma.server.update({
+        where: { id: serverId },
+        data: { 
+          expiresAt: newExpiresAt,
+          paidAmount: renewalCost,
+        },
+      }),
+      prisma.transaction.create({
+        data: {
+          userId: user.id,
+          type: 'PAYMENT',
+          amount: -renewalCost,
+          description: `Продление сервера "${server.name}" на ${renewalDesc}`,
+          serverId: server.id,
+        },
+      }),
+    ])
 
     // Отправляем лог в Discord
     await sendDiscordLog({
@@ -98,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ 
       success: true,
-      message: `Сервер продлён на 30 дней`,
+      message: `Сервер успешно продлён на ${renewalDesc}`,
       expiresAt: newExpiresAt,
     })
   } catch (error) {

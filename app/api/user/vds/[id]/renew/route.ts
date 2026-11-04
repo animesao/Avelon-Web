@@ -10,8 +10,7 @@ import {
   getVMManager6Rentals, 
   renewVMManager6Rental 
 } from '@/vm6/vmmanager6-rentals'
-
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
+import { getJwtSecret } from '@/lib/auth'
 
 interface AuthPayload {
   userId: string
@@ -23,7 +22,7 @@ function getAuthFromRequest(request: NextRequest): AuthPayload | null {
   try {
     const token = request.cookies.get('auth-token')?.value
     if (!token) return null
-    return jwt.verify(token, JWT_SECRET) as AuthPayload
+    return jwt.verify(token, getJwtSecret()) as AuthPayload
   } catch {
     return null
   }
@@ -76,16 +75,29 @@ export async function POST(
       }, { status: 400 })
     }
 
+    // Атомарно списываем баланс
+    const deduct = await prisma.user.updateMany({
+      where: { id: auth.userId, balance: { gte: price } },
+      data: { balance: { decrement: price } }
+    })
+
+    if (deduct.count === 0) {
+      return NextResponse.json({ 
+        error: 'Недостаточно средств',
+        required: price,
+      }, { status: 400 })
+    }
+
     const updatedRental = renewVMManager6Rental(rental.id, 30)
     
     if (!updatedRental) {
+      // Возвращаем средства при ошибке
+      await prisma.user.update({
+        where: { id: auth.userId },
+        data: { balance: { increment: price } }
+      })
       return NextResponse.json({ error: 'Failed to renew rental' }, { status: 500 })
     }
-
-    await prisma.user.update({
-      where: { id: auth.userId },
-      data: { balance: { decrement: price } }
-    })
 
     await prisma.transaction.create({
       data: {

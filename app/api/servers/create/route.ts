@@ -176,12 +176,20 @@ export async function POST(request: NextRequest) {
 
     const totalPrice = plan.isFree ? 0 : Math.max(0, periodPlanPrice + periodNodeModifier - discount)
 
-    if (user.balance < totalPrice) {
-      return NextResponse.json({ 
-        error: 'Недостаточно средств на балансе',
-        required: totalPrice,
-        current: user.balance,
-      }, { status: 400 })
+    // Атомарно списываем баланс с блокировкой строки (защита от race condition и отрицательного баланса)
+    if (totalPrice > 0) {
+      const deductResult = await prisma.user.updateMany({
+        where: { id: userId, balance: { gte: totalPrice } },
+        data: { balance: { decrement: totalPrice } },
+      })
+
+      if (deductResult.count === 0) {
+        return NextResponse.json({ 
+          error: 'Недостаточно средств на балансе',
+          required: totalPrice,
+          current: user.balance,
+        }, { status: 400 })
+      }
     }
 
     let pterodactylUserId = user.pterodactylId
@@ -352,6 +360,13 @@ export async function POST(request: NextRequest) {
       console.log('[Create Server] Pterodactyl server created successfully:', pterodactylServer.id)
     } catch (pteroError) {
       console.error('[Create Server] Pterodactyl error:', pteroError)
+      // Возвращаем зарезервированные средства при сбое создания в панели
+      if (totalPrice > 0) {
+        await prisma.user.update({
+          where: { id: userId },
+          data: { balance: { increment: totalPrice } },
+        })
+      }
       const errorMsg = pteroError instanceof Error ? pteroError.message : String(pteroError)
       
       // Проверяем на ошибку подключения к Wings
@@ -420,11 +435,6 @@ export async function POST(request: NextRequest) {
         expiresAt: new Date(Date.now() + planDurationMs),
         paidAmount: totalPrice, // Сохраняем фактически оплаченную сумму
       },
-    })
-
-    await prisma.user.update({
-      where: { id: userId },
-      data: { balance: { decrement: totalPrice } },
     })
 
     await prisma.transaction.create({

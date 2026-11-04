@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { createFreeKassaPayment } from "@/lib/freekassa"
+import { getJwtSecret } from "@/lib/auth"
 import jwt from "jsonwebtoken"
-
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key"
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,7 +14,7 @@ export async function POST(request: NextRequest) {
 
     let userId: string
     try {
-      const decoded = jwt.verify(token, JWT_SECRET) as { userId: string }
+      const decoded = jwt.verify(token, getJwtSecret()) as { userId: string }
       userId = decoded.userId
     } catch {
       return NextResponse.json({ error: "Не авторизован" }, { status: 401 })

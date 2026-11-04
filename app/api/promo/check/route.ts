@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
+import { getJwtSecret } from "@/lib/auth"
+import { checkRateLimit, rateLimitResponse, getClientIp } from "@/lib/security"
 import jwt from "jsonwebtoken"
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key"
-
 export async function POST(request: NextRequest) {
+  const clientIp = getClientIp(request)
+  const rateLimit = checkRateLimit(`check-promo:${clientIp}`, {
+    maxRequests: 10,
+    windowMs: 60 * 1000
+  })
+
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt)
+  }
+
   try {
     const token = request.cookies.get("auth-token")?.value
 
@@ -14,7 +24,7 @@ export async function POST(request: NextRequest) {
 
     let userId: string
     try {
-      const decoded = jwt.verify(token, JWT_SECRET) as { userId: string }
+      const decoded = jwt.verify(token, getJwtSecret()) as { userId: string }
       userId = decoded.userId
     } catch {
       return NextResponse.json({ error: "Не авторизован" }, { status: 401 })

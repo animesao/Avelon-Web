@@ -4,6 +4,7 @@ import { sendVerificationCode, isSmtpConfigured, generateVerificationCode } from
 import { sendDiscordLog } from '@/lib/discord'
 import { checkRateLimit, rateLimitResponse, getClientIp, createAuditLog } from '@/lib/security'
 import { createPterodactylUser, findPterodactylUserByEmail } from '@/lib/pterodactyl'
+import { decryptPassword, encryptPassword, isEncryptedPassword, generatePterodactylPassword } from '@/lib/pterodactyl-password'
 
 // POST - подтверждение email по коду (создание аккаунта)
 export async function POST(request: NextRequest) {
@@ -54,6 +55,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Пользователь уже существует' }, { status: 400 })
     }
 
+    // Извлекаем сырой пароль для Pterodactyl и сохраняем зашифрованный в БД
+    const rawPteroPassword = pending.plainPassword
+      ? (isEncryptedPassword(pending.plainPassword) ? decryptPassword(pending.plainPassword) : pending.plainPassword)
+      : generatePterodactylPassword()
+
+    const encryptedPteroPassword = encryptPassword(rawPteroPassword)
+
     // Создаём пользователя
     const user = await prisma.user.create({
       data: {
@@ -61,7 +69,7 @@ export async function POST(request: NextRequest) {
         password: pending.password!,
         name: pending.name,
         emailVerified: true,
-        pterodactylPassword: pending.plainPassword || undefined, // Сохраняем оригинальный пароль
+        pterodactylPassword: encryptedPteroPassword,
       },
     })
 
@@ -75,7 +83,7 @@ export async function POST(request: NextRequest) {
           username: username,
           firstName: pending.name || 'User',
           lastName: String(user.id),
-          password: pending.plainPassword || undefined, // Используем оригинальный пароль
+          password: rawPteroPassword,
         })
         console.log('[VerifyEmail] Pterodactyl user created for:', normalizedEmail)
       }

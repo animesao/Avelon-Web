@@ -9,8 +9,7 @@ import { prisma } from '@/lib/db'
 import { getVmManager } from '@/vm6/VmManager'
 import { getVMManager6API } from '@/vm6/vmmanager6'
 import { sendVmManagerAccountEmail } from '@/lib/email'
-
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
+import { getJwtSecret } from '@/lib/auth'
 
 interface AuthPayload {
   userId: string
@@ -22,7 +21,7 @@ function getAuthFromRequest(request: NextRequest): AuthPayload | null {
   try {
     const token = request.cookies.get('auth-token')?.value
     if (!token) return null
-    return jwt.verify(token, JWT_SECRET) as AuthPayload
+    return jwt.verify(token, getJwtSecret()) as AuthPayload
   } catch {
     return null
   }
@@ -123,11 +122,18 @@ export async function POST(request: NextRequest) {
     // Генерируем пароль для VM
     const vmPassword = generatePassword()
 
-    // Списываем баланс
-    await prisma.user.update({
-      where: { id: auth.userId },
+    // Атомарно списываем баланс с защитой от race condition
+    const deduct = await prisma.user.updateMany({
+      where: { id: auth.userId, balance: { gte: price } },
       data: { balance: { decrement: price } }
     })
+
+    if (deduct.count === 0) {
+      return NextResponse.json(
+        { error: 'Insufficient balance', required: price },
+        { status: 400 }
+      )
+    }
 
     // Создаём транзакцию
     await prisma.transaction.create({
