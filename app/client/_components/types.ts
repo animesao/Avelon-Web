@@ -55,6 +55,9 @@ export interface Plan {
   ram: number
   cpu: number
   disk: number
+  databases?: number
+  backups?: number
+  allocations?: number
   price: number
   isFree: boolean
   mobIcon: string | null

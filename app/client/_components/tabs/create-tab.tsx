@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { Server, Loader2, Check, ChevronRight, ChevronDown, Cloud, Code, MemoryStick, Cpu, HardDrive, Monitor, Eye, EyeOff, RefreshCw, Copy, Zap, Shield, Globe, Lock, Clock } from "lucide-react"
+import { Server, Loader2, Check, ChevronRight, ChevronDown, Cloud, Code, MemoryStick, Cpu, HardDrive, Monitor, Eye, EyeOff, RefreshCw, Copy, Zap, Shield, Globe, Lock, Clock, Database, Archive, Radio } from "lucide-react"
 import { type User, type ServerData, type Plan, type VdsPlan, type Node, type Currency, type VdsOsImage, currencies, locationFlags } from "../types"
 import { formatPrice, formatBytes, calculateNodeLoad } from "../utils"
 import { notify } from "@/lib/notify"
@@ -649,6 +649,9 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><MemoryStick className="size-2.5" />{formatBytes(plan.ram)}</span>
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Cpu className="size-2.5" />{plan.cpu}%</span>
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><HardDrive className="size-2.5" />{formatBytes(plan.disk)}</span>
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Database className="size-2.5" />{plan.databases ?? 1} БД</span>
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Archive className="size-2.5" />{plan.backups ?? 3} бэк.</span>
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Radio className="size-2.5" />{plan.allocations ?? 1} порт.</span>
                       </div>
                       {/* Поддерживаемые языки */}
                       {(() => {
@@ -1130,6 +1133,14 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                   )}
                   {selectedCategory === "VDS" && selectedOsId && (
                     <div className="flex items-center justify-between"><span className="text-muted-foreground">ОС</span><span className="flex items-center gap-1.5 font-medium">{(() => { const os = vdsOsImages.find(o => o.vmManagerId === selectedOsId); const logo = os ? getOsLogo(os.name) : null; return <>{logo && <img src={logo} alt="" className="size-3" />}{os?.name}</> })()}</span></div>
+                  )}
+                  {selectedCategory !== "VDS" && selectedGamePlanData && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Параметры</span>
+                      <span className="font-medium text-foreground">
+                        {selectedGamePlanData.databases ?? 1} БД • {selectedGamePlanData.backups ?? 3} бэкап. • {selectedGamePlanData.allocations ?? 1} порт.
+                      </span>
+                    </div>
                   )}
                   <div className="flex items-center justify-between"><span className="text-muted-foreground">Период аренды</span><span className="font-medium text-emerald-400">{selectedPeriodDays === 30 ? "1 месяц (30 дней)" : selectedPeriodDays === 1 ? "1 день" : selectedPeriodDays === 90 ? "3 месяца (90 дней)" : `${selectedPeriodDays} дн.`}</span></div>
                 </div>

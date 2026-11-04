@@ -12,7 +12,7 @@ import {
   Globe, Cpu, HardDrive, MemoryStick, Link2, Unlink, Home, Search,
   Zap, Shield, LogOut, Wallet, AlertCircle,
   Activity, Cloud, Mail, FileText, BarChart3, Heart, Target,
-  Menu, Bell, Clock, Code, ChevronDown, Check
+  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio
 } from "lucide-react"
 import { AdminSidebar } from "./_components/admin-sidebar"
 import { AdminNotificationsTab } from "./_components/admin-notifications-tab"
@@ -76,6 +76,7 @@ interface Plan {
   disk: number
   databases: number
   backups: number
+  allocations: number
   price: number
   isFree: boolean
   eggId: string | null
@@ -1623,6 +1624,11 @@ export default function AdminPage() {
                           <div className="flex items-center gap-2 text-muted-foreground"><MemoryStick className="size-3.5" /><span>{formatBytes(plan.ram)}</span></div>
                           <div className="flex items-center gap-2 text-muted-foreground"><Cpu className="size-3.5" /><span>{plan.cpu}% CPU</span></div>
                           <div className="flex items-center gap-2 text-muted-foreground"><HardDrive className="size-3.5" /><span>{formatBytes(plan.disk)}</span></div>
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1 bg-accent/50 px-1.5 py-0.5 rounded"><Database className="size-3 text-muted-foreground" />{plan.databases ?? 1} БД</span>
+                            <span className="flex items-center gap-1 bg-accent/50 px-1.5 py-0.5 rounded"><Archive className="size-3 text-muted-foreground" />{plan.backups ?? 3} бэкап.</span>
+                            <span className="flex items-center gap-1 bg-accent/50 px-1.5 py-0.5 rounded"><Radio className="size-3 text-muted-foreground" />{plan.allocations ?? 1} порт.</span>
+                          </div>
                           <div className="flex items-center gap-2">
                             {plan.egg ? (<><Link2 className="size-3.5 text-emerald-500" /><span className="text-emerald-500">{plan.egg.name}</span></>) : (<><Unlink className="size-3.5 text-red-500" /><span className="text-red-500">Нет ядра</span></>)}
                           </div>
@@ -2984,6 +2990,7 @@ export default function AdminPage() {
                     disk: parseInt(formData.get('disk') as string),
                     databases: parseInt(formData.get('databases') as string) || 1,
                     backups: parseInt(formData.get('backups') as string) || 3,
+                    allocations: parseInt(formData.get('allocations') as string) || 1,
                     price: parseFloat(formData.get('price') as string),
                     isFree: formData.get('isFree') === 'on',
                     mobIcon: formData.get('mobIcon') as string || null,
@@ -3312,19 +3319,24 @@ export default function AdminPage() {
                     <input type="hidden" name="disk" value="0" />
                     <input type="hidden" name="databases" value="0" />
                     <input type="hidden" name="backups" value="0" />
+                    <input type="hidden" name="allocations" value="0" />
                   </>
                 )}
 
-                {/* БД и Бэкапы - только для Minecraft/Coding */}
+                {/* БД, Бэкапы и Порты - только для Minecraft/Coding */}
                 {planCategory !== 'VDS' && (
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="block text-xs text-muted-foreground mb-1.5">БД</label>
-                      <input type="number" name="databases" min="0" defaultValue={editingPlan?.databases || 1} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
+                      <input type="number" name="databases" min="0" defaultValue={editingPlan?.databases ?? 1} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs text-muted-foreground mb-1.5">Бэкапы</label>
-                      <input type="number" name="backups" min="0" defaultValue={editingPlan?.backups || 3} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
+                      <input type="number" name="backups" min="0" defaultValue={editingPlan?.backups ?? 3} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-muted-foreground mb-1.5">Порты</label>
+                      <input type="number" name="allocations" min="1" defaultValue={editingPlan?.allocations ?? 1} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs text-muted-foreground mb-1.5">Статус</label>

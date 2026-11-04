@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Server, Cloud, Cpu, HardDrive, Database, Wifi, Code, Shield, RussianRuble, DollarSign, Euro, Lock, Zap, Flame, ArrowRight, LogIn } from "lucide-react"
+import { Server, Cloud, Cpu, HardDrive, Database, Wifi, Code, Shield, RussianRuble, DollarSign, Euro, Lock, Zap, Flame, ArrowRight, LogIn, Archive, Radio } from "lucide-react"
 // import { publicGamePlans } from "@/lib/public-plans" // закомментировано: теперь данные загружаются из БД
 
 
@@ -238,10 +238,14 @@ export function Pricing() {
           vcpu: p.cpu ? (p.cpu / 100) : 1,
           ram: p.ram >= 1024 ? `${Math.round(p.ram / 1024)} ГБ` : `${p.ram} МБ`,
           disk: p.disk >= 1024 ? `${Math.round(p.disk / 1024)} ГБ` : `${p.disk} МБ`,
-          db: p.databases >= 99 ? '∞' : p.databases,
+          db: p.databases >= 99 ? '∞' : (p.databases !== undefined ? p.databases : 1),
+          backups: p.backups !== undefined ? p.backups : 3,
+          allocations: p.allocations !== undefined ? p.allocations : 1,
           port: '1 Гбит/с',
-          backups: p.backups,
           price: p.price,
+          supportedLanguages: p.supportedLanguages,
+          egg: p.egg,
+          eggOptions: p.eggOptions,
         }))
     }
 
@@ -256,9 +260,15 @@ export function Pricing() {
           vcpu: p.cpu ? Math.round(p.cpu / 100) : 2,
           ram: p.ram >= 1024 ? `${Math.round(p.ram / 1024)} ГБ` : `${p.ram} МБ`,
           disk: p.disk >= 1024 ? `${Math.round(p.disk / 1024)} ГБ` : `${p.disk} МБ`,
+          db: p.databases >= 99 ? '∞' : (p.databases !== undefined ? p.databases : 1),
+          backups: p.backups !== undefined ? p.backups : 3,
+          allocations: p.allocations !== undefined ? p.allocations : 1,
           kernelSupport: "full",
           port: '1 Гбит/с',
           price: p.price,
+          supportedLanguages: p.supportedLanguages,
+          egg: p.egg,
+          eggOptions: p.eggOptions,
         }))
     }
 
@@ -322,6 +332,12 @@ export function Pricing() {
           network: specs.network || "1 Гбит/с",
           location: specs.location || undefined,
           flag: specs.flag || undefined,
+          db: p.databases,
+          backups: p.backups,
+          allocations: p.allocations,
+          supportedLanguages: p.supportedLanguages,
+          egg: p.egg,
+          eggOptions: p.eggOptions,
           price: p.price,
         }
       })
@@ -595,7 +611,8 @@ export function Pricing() {
                       </div>
                       <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{plan.disk}</span>
                     </div>
-                    {activeCategoryKey === "MINECRAFT" && "db" in plan && (
+                    {/* Базы данных (для не-VDS тарифов) */}
+                    {activeCategoryKey !== "VDS" && "db" in plan && (plan as any).db !== undefined && (
                       <>
                         <div className="h-px bg-border/30" />
                         <div className="flex items-center justify-between text-xs sm:text-sm">
@@ -604,6 +621,34 @@ export function Pricing() {
                             <span className="text-muted-foreground">Базы данных</span>
                           </div>
                           <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{(plan as any).db}</span>
+                        </div>
+                      </>
+                    )}
+
+                    {/* Бэкапы (для не-VDS тарифов) */}
+                    {activeCategoryKey !== "VDS" && "backups" in plan && (plan as any).backups !== undefined && (
+                      <>
+                        <div className="h-px bg-border/30" />
+                        <div className="flex items-center justify-between text-xs sm:text-sm">
+                          <div className="flex items-center gap-2">
+                            <Archive className="size-3.5 sm:size-4 text-muted-foreground" />
+                            <span className="text-muted-foreground">Бэкапы</span>
+                          </div>
+                          <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{(plan as any).backups}</span>
+                        </div>
+                      </>
+                    )}
+
+                    {/* Порты (для не-VDS тарифов) */}
+                    {activeCategoryKey !== "VDS" && "allocations" in plan && (plan as any).allocations !== undefined && (
+                      <>
+                        <div className="h-px bg-border/30" />
+                        <div className="flex items-center justify-between text-xs sm:text-sm">
+                          <div className="flex items-center gap-2">
+                            <Radio className="size-3.5 sm:size-4 text-muted-foreground" />
+                            <span className="text-muted-foreground">Порты</span>
+                          </div>
+                          <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{(plan as any).allocations}</span>
                         </div>
                       </>
                     )}
