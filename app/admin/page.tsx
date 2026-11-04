@@ -3565,64 +3565,6 @@ export default function AdminPage() {
                     })}
                   </div>
                 </div>
-
-                {/* Настройки времени аренды (1 день, 1 мес, 2, 3 и т.д.) */}
-                <div className="rounded-xl border border-border/60 bg-accent/20 overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setShowPeriodSettings(!showPeriodSettings)}
-                    className="w-full flex items-center justify-between p-3 text-xs font-medium text-foreground hover:bg-accent/40 transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Clock className="size-3.5 text-blue-400" />
-                      <span>Настройки времени аренды (Сроки: 1 день, 1 мес, 2, 3 и т.д.)</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-muted-foreground">
-                        {planFormPeriods.length} активных
-                      </span>
-                      <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${showPeriodSettings ? 'rotate-180' : ''}`} />
-                    </div>
-                  </button>
-
-                  {showPeriodSettings && (
-                    <div className="p-3 pt-0 border-t border-border/40 space-y-2 mt-2">
-                      <p className="text-[11px] text-muted-foreground">
-                        Выберите периоды, на которые клиенты могут оформлять и продлевать данный тариф:
-                      </p>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                        {AVAILABLE_PERIODS.map((period) => {
-                          const isSelected = planFormPeriods.includes(period.days)
-                          return (
-                            <button
-                              key={period.days}
-                              type="button"
-                              onClick={() => {
-                                setPlanFormPeriods(prev =>
-                                  prev.includes(period.days)
-                                    ? (prev.length > 1 ? prev.filter(x => x !== period.days) : prev)
-                                    : [...prev, period.days].sort((a, b) => a - b)
-                                )
-                              }}
-                              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-all ${
-                                isSelected
-                                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-medium'
-                                  : 'border-border/40 bg-accent/30 text-muted-foreground hover:text-foreground'
-                              }`}
-                            >
-                              <span>{period.label}</span>
-                              {isSelected ? (
-                                <Check className="size-3 text-emerald-400" />
-                              ) : (
-                                <span className="text-[10px] opacity-40">+</span>
-                              )}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
               </form>
             </div>
 
