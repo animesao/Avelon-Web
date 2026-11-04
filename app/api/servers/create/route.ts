@@ -142,9 +142,13 @@ export async function POST(request: NextRequest) {
     const globalDiscount = globalDiscountSetting ? parseFloat(globalDiscountSetting.value) : 0
     const effectivePlanDiscount = (plan.discount && plan.discount > 0) ? plan.discount : globalDiscount
 
+    let planDiscountAmount = 0
     if (effectivePlanDiscount > 0) {
-      discount = Math.round((periodPlanPrice + periodNodeModifier) * (effectivePlanDiscount / 100))
-    } else if (promoCode) {
+      planDiscountAmount = Math.round((periodPlanPrice + periodNodeModifier) * (effectivePlanDiscount / 100))
+    }
+
+    let promoDiscountAmount = 0
+    if (promoCode) {
       const promo = await prisma.promoCode.findUnique({
         where: { code: promoCode.toUpperCase() },
         include: {
@@ -152,15 +156,21 @@ export async function POST(request: NextRequest) {
         },
       })
 
-      if (promo && promo.isActive && promo.type === 'DISCOUNT' && promo.usages.length === 0) {
+      if (promo && promo.isActive && promo.usages.length === 0) {
         if (!promo.expiresAt || new Date(promo.expiresAt) > new Date()) {
           if (!promo.maxUses || promo.usedCount < promo.maxUses) {
-            discount = Math.round((periodPlanPrice + periodNodeModifier) * (promo.value / 100))
+            if (promo.type === 'DISCOUNT') {
+              promoDiscountAmount = Math.round((periodPlanPrice + periodNodeModifier) * (promo.value / 100))
+            } else if (promo.type === 'BALANCE') {
+              promoDiscountAmount = promo.value
+            }
             promoId = promo.id
           }
         }
       }
     }
+
+    discount = Math.max(planDiscountAmount, promoDiscountAmount)
 
     const totalPrice = plan.isFree ? 0 : Math.max(0, periodPlanPrice + periodNodeModifier - discount)
 

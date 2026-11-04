@@ -294,9 +294,18 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
     if (!promoCode.trim() || !basePrice) return
     setPromoLoading(true); setPromoResult(null)
     try {
-      const res = await fetch("/api/promo/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: promoCode, type: "discount", amount: basePrice }) })
+      const res = await fetch("/api/promo/check", { 
+        method: "POST", 
+        headers: { "Content-Type": "application/json" }, 
+        body: JSON.stringify({ code: promoCode.trim().toUpperCase(), amount: basePrice }) 
+      })
       const data = await res.json()
-      setPromoResult(res.ok && data.valid ? { valid: true, discount: data.discount, message: data.message } : { valid: false, message: data.error || "Недействителен" })
+      if (res.ok && data.valid) {
+        const discVal = data.type === "BALANCE" ? data.bonus : data.discount
+        setPromoResult({ valid: true, discount: discVal, message: data.message })
+      } else {
+        setPromoResult({ valid: false, message: data.error || "Недействителен" })
+      }
     } catch { setPromoResult({ valid: false, message: "Ошибка" }) }
     setPromoLoading(false)
   }
@@ -904,13 +913,9 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
           {selectedCategory !== "VDS" && (
             <div className="space-y-3">
               <div>
-                <h3 className="font-heading text-sm font-semibold text-foreground flex items-center gap-2">
-                  <Server className="size-4 text-emerald-500" />
-                  Ядро сервера
+                <h3 className="font-heading text-sm font-semibold text-foreground">
+                  Ядро
                 </h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Выберите ядро, доступное для этого тарифа:
-                </p>
               </div>
 
               {availableEggsForPlan.length > 0 ? (
@@ -1100,16 +1105,30 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                   <div className="flex items-center justify-between"><span className="text-muted-foreground">Период аренды</span><span className="font-medium text-emerald-400">{selectedPeriodDays === 30 ? "1 месяц (30 дней)" : selectedPeriodDays === 1 ? "1 день" : selectedPeriodDays === 90 ? "3 месяца (90 дней)" : `${selectedPeriodDays} дн.`}</span></div>
                 </div>
               </div>
-              {globalDiscount === 0 && (
-                <div className="rounded-xl border border-border/50 bg-card/30 p-3">
+                <div className="rounded-xl border border-border/50 bg-card/30 p-3 mt-3">
                   <label className="text-xs font-medium text-foreground mb-1.5 block">Промокод</label>
                   <div className="flex gap-1.5">
-                    <input type="text" value={promoCode} onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null) }} placeholder="PROMO" className="flex-1 rounded-lg border border-border/50 bg-background/50 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none" />
-                    <button onClick={checkPromo} disabled={promoLoading || !promoCode.trim()} className="px-3 py-2 rounded-lg bg-muted/50 text-xs font-medium hover:bg-muted disabled:opacity-50">{promoLoading ? <Loader2 className="size-3 animate-spin" /> : "OK"}</button>
+                    <input 
+                      type="text" 
+                      value={promoCode} 
+                      onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null) }} 
+                      placeholder="Введите промокод" 
+                      className="flex-1 rounded-lg border border-border/50 bg-background/50 px-3 py-2 text-xs font-mono font-bold tracking-wider uppercase text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none" 
+                    />
+                    <button 
+                      onClick={checkPromo} 
+                      disabled={promoLoading || !promoCode.trim()} 
+                      className="px-3.5 py-2 rounded-lg bg-foreground text-background text-xs font-semibold hover:bg-foreground/90 disabled:opacity-50 cursor-pointer transition-colors"
+                    >
+                      {promoLoading ? <Loader2 className="size-3 animate-spin" /> : "Применить"}
+                    </button>
                   </div>
-                  {promoResult && <p className={`text-[10px] mt-1.5 ${promoResult.valid ? "text-emerald-500" : "text-red-500"}`}>{promoResult.message}</p>}
+                  {promoResult && (
+                    <p className={`text-[11px] mt-2 font-medium ${promoResult.valid ? "text-emerald-500" : "text-red-500"}`}>
+                      {promoResult.message}
+                    </p>
+                  )}
                 </div>
-              )}
             </div>
 
             <div className="lg:col-span-2">

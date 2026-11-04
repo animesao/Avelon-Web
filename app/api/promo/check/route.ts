@@ -74,7 +74,8 @@ export async function POST(request: NextRequest) {
 
     if (promo.type === "BALANCE") {
       bonus = promo.value
-      message = `+${promo.value} ₽ к пополнению`
+      discount = promo.value
+      message = `Бонус ${promo.value} ₽`
     } else if (promo.type === "DISCOUNT") {
       discount = Math.round(amount * (promo.value / 100))
       message = `Скидка ${promo.value}% (-${discount} ₽)`
