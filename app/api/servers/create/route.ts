@@ -140,9 +140,10 @@ export async function POST(request: NextRequest) {
       where: { key: 'globalDiscount' }
     })
     const globalDiscount = globalDiscountSetting ? parseFloat(globalDiscountSetting.value) : 0
+    const effectivePlanDiscount = (plan.discount && plan.discount > 0) ? plan.discount : globalDiscount
 
-    if (globalDiscount > 0) {
-      discount = Math.round((periodPlanPrice + periodNodeModifier) * (globalDiscount / 100))
+    if (effectivePlanDiscount > 0) {
+      discount = Math.round((periodPlanPrice + periodNodeModifier) * (effectivePlanDiscount / 100))
     } else if (promoCode) {
       const promo = await prisma.promoCode.findUnique({
         where: { code: promoCode.toUpperCase() },

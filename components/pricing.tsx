@@ -243,6 +243,7 @@ export function Pricing() {
           allocations: p.allocations !== undefined ? p.allocations : 1,
           port: '1 Гбит/с',
           price: p.price,
+          discount: p.discount,
           supportedLanguages: p.supportedLanguages,
           egg: p.egg,
           eggOptions: p.eggOptions,
@@ -266,6 +267,7 @@ export function Pricing() {
           kernelSupport: "full",
           port: '1 Гбит/с',
           price: p.price,
+          discount: p.discount,
           supportedLanguages: p.supportedLanguages,
           egg: p.egg,
           eggOptions: p.eggOptions,
@@ -338,6 +340,7 @@ export function Pricing() {
           supportedLanguages: p.supportedLanguages,
           egg: p.egg,
           eggOptions: p.eggOptions,
+          discount: p.discount,
           price: p.price,
         }
       })
@@ -550,27 +553,35 @@ export function Pricing() {
                 </div>
 
                 {/* Price */}
-                <div className="border-y border-border/30 bg-muted/30 px-4 sm:px-5 py-2.5 sm:py-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-heading text-xl sm:text-2xl font-bold text-foreground transition-all duration-300">
-                        {formatPrice(globalDiscount > 0 ? Math.round(plan.price * (1 - globalDiscount / 100)) : plan.price)}
-                      </span>
-                      {globalDiscount > 0 && (
-                        <span className="text-xs text-muted-foreground line-through font-mono">
-                          {formatPrice(plan.price)}
-                        </span>
-                      )}
-                      <span className="text-[10px] sm:text-xs text-muted-foreground">/мес</span>
-                    </div>
+                {(() => {
+                  const planDiscount = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
+                  const isDiscounted = planDiscount > 0
+                  const finalPrice = isDiscounted ? Math.round(plan.price * (1 - planDiscount / 100)) : plan.price
 
-                    {globalDiscount > 0 && (
-                      <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white shadow-sm shadow-red-500/20">
-                        -{globalDiscount}%
-                      </span>
-                    )}
-                  </div>
-                </div>
+                  return (
+                    <div className="border-y border-border/30 bg-muted/30 px-4 sm:px-5 py-2.5 sm:py-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="font-heading text-xl sm:text-2xl font-bold text-foreground transition-all duration-300">
+                            {formatPrice(finalPrice)}
+                          </span>
+                          {isDiscounted && (
+                            <span className="text-xs text-muted-foreground line-through font-mono">
+                              {formatPrice(plan.price)}
+                            </span>
+                          )}
+                          <span className="text-[10px] sm:text-xs text-muted-foreground">/мес</span>
+                        </div>
+
+                        {isDiscounted && (
+                          <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white shadow-sm shadow-red-500/20">
+                            -{planDiscount}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })()}
 
                 {/* Specs */}
                 <div className="p-4 sm:p-5 pt-3 sm:pt-4">
@@ -676,71 +687,6 @@ export function Pricing() {
                       </>
                     )}
                   </div>
-
-                  {(() => {
-                    let langs: string[] = []
-                    if ("supportedLanguages" in plan && plan.supportedLanguages) {
-                      try { langs = JSON.parse(plan.supportedLanguages as string) } catch {}
-                    }
-                    if (langs.length === 0) {
-                      const pAny = plan as any
-                      const eggNames: string[] = []
-                      if (pAny.egg?.name) eggNames.push(pAny.egg.name)
-                      if (Array.isArray(pAny.eggOptions)) {
-                        pAny.eggOptions.forEach((opt: any) => {
-                          if (opt.egg?.name) eggNames.push(opt.egg.name)
-                        })
-                      }
-                      eggNames.forEach(name => {
-                        const low = name.toLowerCase()
-                        if ((low.includes("node") || low.includes("js")) && !langs.includes("nodejs")) langs.push("nodejs")
-                        if (low.includes("python") && !langs.includes("python")) langs.push("python")
-                        if (low.includes("rust") && !langs.includes("rust")) langs.push("rust")
-                        if (low.includes("go") && !langs.includes("go")) langs.push("go")
-                        if (low.includes("bun") && !langs.includes("bun")) langs.push("bun")
-                        if (low.includes("php") && !langs.includes("php")) langs.push("php")
-                        if (low.includes("c#") && !langs.includes("csharp")) langs.push("csharp")
-                      })
-                    }
-                    if (langs.length === 0 && (activeCategoryKey === "CODING" || ("kernelSupport" in plan && plan.kernelSupport))) {
-                      langs = ["nodejs", "python"]
-                    }
-
-                    if (langs.length === 0) return null
-
-                    const langIcons: Record<string, { icon?: string; badge?: string; name: string }> = {
-                      nodejs: { icon: "/nodejs.png", name: "Node.js" },
-                      python: { icon: "/python.png", name: "Python" },
-                      java: { badge: "☕", name: "Java" },
-                      go: { badge: "🐹", name: "Go" },
-                      rust: { badge: "🦀", name: "Rust" },
-                      php: { badge: "🐘", name: "PHP" },
-                      csharp: { badge: "🔷", name: "C#" },
-                      bun: { badge: "🥟", name: "Bun" },
-                    }
-
-                    return (
-                      <>
-                        <div className="h-px bg-border/30 my-2" />
-                        <div className="flex items-center justify-between text-xs sm:text-sm">
-                          <div className="flex items-center gap-2">
-                            <Code className="size-3.5 sm:size-4 text-muted-foreground" />
-                            <span className="text-muted-foreground">Поддержка</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 bg-muted/50 px-2 py-1 rounded-md">
-                            {langs.map((l) => {
-                              const info = langIcons[l] || { badge: "⚙️", name: l }
-                              return info.icon ? (
-                                <img key={l} src={info.icon} alt={info.name} className="size-4 object-contain" title={info.name} />
-                              ) : (
-                                <span key={l} className="text-xs" title={info.name}>{info.badge}</span>
-                              )
-                            })}
-                          </div>
-                        </div>
-                      </>
-                    )
-                  })()}
 
                   {/* Button */}
                   <div className="mt-3 sm:mt-4">

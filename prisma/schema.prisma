@@ -49,6 +49,7 @@ model Plan {
   backups        Int              @default(3)
   allocations    Int              @default(1)
   price          Float
+  discount       Int?             @default(0)
   eggId          String?
   mobIcon        String?
   customIcon     String?

@@ -12,7 +12,7 @@ import {
   Globe, Cpu, HardDrive, MemoryStick, Link2, Unlink, Home, Search,
   Zap, Shield, LogOut, Wallet, AlertCircle,
   Activity, Cloud, Mail, FileText, BarChart3, Heart, Target,
-  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio
+  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift
 } from "lucide-react"
 import { AdminSidebar } from "./_components/admin-sidebar"
 import { AdminNotificationsTab } from "./_components/admin-notifications-tab"
@@ -21,8 +21,9 @@ import { CustomSelect } from "@/components/admin/custom-select"
 import { StatusSelect } from "@/components/ui/status-select"
 import { AdminLogsTable } from "./_components/admin-logs-table"
 import { ServiceManager } from "./_components/service-manager"
+import { AdminPromosTab } from "./_components/admin-promos-tab"
 
-type Tab = "dashboard" | "users" | "servers" | "plans" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "notifications" | "settings"
+type Tab = "dashboard" | "users" | "servers" | "plans" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "notifications" | "settings"
 
 interface User {
   id: string
@@ -77,6 +78,7 @@ interface Plan {
   databases: number
   backups: number
   allocations: number
+  discount?: number
   price: number
   isFree: boolean
   eggId: string | null
@@ -313,6 +315,8 @@ export default function AdminPage() {
 
   // Автосинхронизация и проверка статусов каждые 8 секунд при открытой вкладке "Статус"
   useEffect(() => {
+    if (activeTab === "promos") loadPromos()
+    if (activeTab === "plans") loadPlans()
     if (activeTab !== "status") return
     loadServiceStatuses()
 
@@ -1657,7 +1661,19 @@ export default function AdminPage() {
                     </div>
                     
                     <div className="pt-4 border-t border-border flex items-center justify-between">
-                      <span className="text-xl font-bold text-foreground">{plan.price} ₽</span>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-xl font-bold text-foreground">
+                          {plan.discount && plan.discount > 0 
+                            ? Math.round(plan.price * (1 - plan.discount / 100)) 
+                            : plan.price} ₽
+                        </span>
+                        {plan.discount && plan.discount > 0 && (
+                          <span className="text-xs text-muted-foreground line-through">{plan.price} ₽</span>
+                        )}
+                        {plan.discount && plan.discount > 0 && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-red-500/10 text-red-500">-{plan.discount}%</span>
+                        )}
+                      </div>
                       <span className="text-xs text-muted-foreground">{plan._count.servers} серверов</span>
                     </div>
                   </div>
@@ -1665,6 +1681,10 @@ export default function AdminPage() {
               })}
             </div>
           </div>
+        )}
+
+        {activeTab === "promos" && (
+          <AdminPromosTab promos={promos} onRefresh={loadPromos} />
         )}
 
         {activeTab === "pterodactyl" && (
@@ -2992,6 +3012,7 @@ export default function AdminPage() {
                     backups: parseInt(formData.get('backups') as string) || 3,
                     allocations: parseInt(formData.get('allocations') as string) || 1,
                     price: parseFloat(formData.get('price') as string),
+                    discount: parseInt(formData.get('discount') as string) || 0,
                     isFree: formData.get('isFree') === 'on',
                     mobIcon: formData.get('mobIcon') as string || null,
                     customIcon: formData.get('customIcon') as string || null,
@@ -3022,7 +3043,7 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1.5">Категория</label>
                     <input type="hidden" name="category" value={planCategory} />
@@ -3052,6 +3073,10 @@ export default function AdminPage() {
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1.5">Цена (₽)</label>
                     <input type="number" name="price" required min="0" step="0.01" defaultValue={editingPlan?.price ?? 0} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-muted-foreground mb-1.5">Скидка (%)</label>
+                    <input type="number" name="discount" min="0" max="99" defaultValue={editingPlan?.discount ?? 0} placeholder="0" className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1.5">Порядок</label>

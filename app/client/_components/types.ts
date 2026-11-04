@@ -59,6 +59,7 @@ export interface Plan {
   backups?: number
   allocations?: number
   price: number
+  discount?: number
   isFree: boolean
   mobIcon: string | null
   customIcon: string | null

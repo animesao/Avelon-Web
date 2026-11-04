@@ -222,7 +222,10 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const rawPlanPrice = selectedPlanData ? (selectedPlanData.isFree ? 0 : Math.max(1, Math.round(selectedPlanData.price * periodMultiplier))) : 0
   const rawNodeModifier = selectedCategory !== "VDS" && selectedNodeData ? Math.round((selectedNodeData.priceModifier || 0) * periodMultiplier) : 0
   const basePrice = rawPlanPrice + rawNodeModifier
-  const discount = globalDiscount > 0 ? Math.round(basePrice * (globalDiscount / 100)) : (promoResult?.valid ? promoResult.discount || 0 : 0)
+  const effectivePlanDiscount = (selectedPlanData?.discount && selectedPlanData.discount > 0) ? selectedPlanData.discount : globalDiscount
+  const planDiscountAmount = effectivePlanDiscount > 0 ? Math.round(basePrice * (effectivePlanDiscount / 100)) : 0
+  const promoDiscountAmount = promoResult?.valid ? (promoResult.discount || 0) : 0
+  const discount = Math.max(planDiscountAmount, promoDiscountAmount)
   const totalPrice = Math.max(0, basePrice - discount)
 
   // Доступные ядра (eggs) для выбранного тарифа (объединяем основное ядро и опции)
@@ -584,8 +587,22 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                         {(plan as any).bandwidth && <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 text-[10px] font-medium">{(plan as any).bandwidth}</span>}
                       </div>
                       <div className="flex items-end justify-between">
-                        <p className="font-bold text-lg text-foreground">{formatPrice(globalDiscount > 0 ? Math.round(plan.price * (1 - globalDiscount / 100)) : plan.price, currency)}</p>
-                        {globalDiscount > 0 && <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white">-{globalDiscount}%</span>}
+                        {(() => {
+                          const pDisc = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
+                          return (
+                            <>
+                              <div className="flex items-baseline gap-1.5">
+                                <p className="font-bold text-lg text-foreground">
+                                  {formatPrice(pDisc > 0 ? Math.round(plan.price * (1 - pDisc / 100)) : plan.price, currency)}
+                                </p>
+                                {pDisc > 0 && (
+                                  <span className="text-xs text-muted-foreground line-through">{formatPrice(plan.price, currency)}</span>
+                                )}
+                              </div>
+                              {pDisc > 0 && <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white">-{pDisc}%</span>}
+                            </>
+                          )
+                        })()}
                       </div>
                     </button>
                   ))}
@@ -696,8 +713,22 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                         )
                       })()}
                       <div className="flex items-end justify-between">
-                        <p className="font-bold text-lg text-foreground">{formatPrice(globalDiscount > 0 ? Math.round(plan.price * (1 - globalDiscount / 100)) : plan.price, currency)}</p>
-                        {globalDiscount > 0 && <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white">-{globalDiscount}%</span>}
+                        {(() => {
+                          const pDisc = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
+                          return (
+                            <>
+                              <div className="flex items-baseline gap-1.5">
+                                <p className="font-bold text-lg text-foreground">
+                                  {formatPrice(pDisc > 0 ? Math.round(plan.price * (1 - pDisc / 100)) : plan.price, currency)}
+                                </p>
+                                {pDisc > 0 && (
+                                  <span className="text-xs text-muted-foreground line-through">{formatPrice(plan.price, currency)}</span>
+                                )}
+                              </div>
+                              {pDisc > 0 && <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white">-{pDisc}%</span>}
+                            </>
+                          )
+                        })()}
                       </div>
                     </button>
                   )})}
@@ -1162,7 +1193,16 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
               <div className="rounded-xl border border-border/50 bg-card/30 p-4 sticky top-4">
                 <div className="space-y-2 mb-4 text-xs">
                   <div className="flex items-center justify-between"><span className="text-muted-foreground">Тариф ({selectedPeriodDays} дн.)</span><span className="font-medium">{formatPrice(basePrice, currency)}</span></div>
-                  {discount > 0 && <div className="flex items-center justify-between text-emerald-500"><span>Скидка</span><span>-{formatPrice(discount, currency)}</span></div>}
+                  {discount > 0 && (
+                    <div className="flex items-center justify-between text-emerald-500">
+                      <span>
+                        {promoResult?.valid && promoDiscountAmount >= planDiscountAmount
+                          ? `Промокод (${promoResult.message || `-${promoDiscountAmount} ₽`})`
+                          : `Скидка (-${effectivePlanDiscount}%)`}
+                      </span>
+                      <span>-{formatPrice(discount, currency)}</span>
+                    </div>
+                  )}
                   <div className="border-t border-border/50 pt-2"><div className="flex items-center justify-between"><span className="font-medium text-foreground">Итого к оплате</span><span className="font-bold text-xl text-foreground">{formatPrice(totalPrice, currency)}</span></div></div>
                 </div>
                 <div className="rounded-lg bg-muted/30 p-2.5 mb-3 text-xs">
