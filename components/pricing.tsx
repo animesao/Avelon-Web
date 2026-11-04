@@ -637,6 +637,26 @@ export function Pricing() {
                     if ("supportedLanguages" in plan && plan.supportedLanguages) {
                       try { langs = JSON.parse(plan.supportedLanguages as string) } catch {}
                     }
+                    if (langs.length === 0) {
+                      const pAny = plan as any
+                      const eggNames: string[] = []
+                      if (pAny.egg?.name) eggNames.push(pAny.egg.name)
+                      if (Array.isArray(pAny.eggOptions)) {
+                        pAny.eggOptions.forEach((opt: any) => {
+                          if (opt.egg?.name) eggNames.push(opt.egg.name)
+                        })
+                      }
+                      eggNames.forEach(name => {
+                        const low = name.toLowerCase()
+                        if ((low.includes("node") || low.includes("js")) && !langs.includes("nodejs")) langs.push("nodejs")
+                        if (low.includes("python") && !langs.includes("python")) langs.push("python")
+                        if (low.includes("rust") && !langs.includes("rust")) langs.push("rust")
+                        if (low.includes("go") && !langs.includes("go")) langs.push("go")
+                        if (low.includes("bun") && !langs.includes("bun")) langs.push("bun")
+                        if (low.includes("php") && !langs.includes("php")) langs.push("php")
+                        if (low.includes("c#") && !langs.includes("csharp")) langs.push("csharp")
+                      })
+                    }
                     if (langs.length === 0 && (activeCategoryKey === "CODING" || ("kernelSupport" in plan && plan.kernelSupport))) {
                       langs = ["nodejs", "python"]
                     }

@@ -84,6 +84,50 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
     csharp: { name: "C# / .NET", badge: "🔷" },
     bun: { name: "Bun", badge: "🥟" },
   }
+
+  const getEggDisplayInfo = (eggName: string) => {
+    const name = (eggName || "").toLowerCase()
+    if (name.includes("node") || name.includes("js") || name.includes("javascript")) {
+      return { name: eggName, langKey: "nodejs", label: "Node.js", icon: "/nodejs.png" }
+    }
+    if (name.includes("python")) {
+      return { name: eggName, langKey: "python", label: "Python", icon: "/python.png" }
+    }
+    if (name.includes("rust")) {
+      return { name: eggName, langKey: "rust", label: "Rust", badge: "🦀" }
+    }
+    if (name.includes("go") || name.includes("golang")) {
+      return { name: eggName, langKey: "go", label: "Go", badge: "🐹" }
+    }
+    if (name.includes("bun")) {
+      return { name: eggName, langKey: "bun", label: "Bun", badge: "🥟" }
+    }
+    if (name.includes("php")) {
+      return { name: eggName, langKey: "php", label: "PHP", badge: "🐘" }
+    }
+    if (name.includes("c#") || name.includes("dotnet") || name.includes(".net")) {
+      return { name: eggName, langKey: "csharp", label: "C# / .NET", badge: "🔷" }
+    }
+    if (name.includes("paper")) {
+      return { name: eggName, langKey: "java", label: "Paper", badge: "📜" }
+    }
+    if (name.includes("purpur")) {
+      return { name: eggName, langKey: "java", label: "Purpur", badge: "🟣" }
+    }
+    if (name.includes("forge")) {
+      return { name: eggName, langKey: "java", label: "Forge", badge: "🔨" }
+    }
+    if (name.includes("fabric")) {
+      return { name: eggName, langKey: "java", label: "Fabric", badge: "🧵" }
+    }
+    if (name.includes("bungee") || name.includes("velocity") || name.includes("waterfall")) {
+      return { name: eggName, langKey: "proxy", label: eggName, badge: "🌐" }
+    }
+    if (name.includes("vanilla")) {
+      return { name: eggName, langKey: "java", label: "Vanilla", badge: "⛏️" }
+    }
+    return { name: eggName, langKey: "other", label: eggName, badge: "⚙️" }
+  }
   const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([
     { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
     { key: "VDS", name: "VDS", visible: true, order: 2 },
@@ -181,8 +225,36 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const discount = globalDiscount > 0 ? Math.round(basePrice * (globalDiscount / 100)) : (promoResult?.valid ? promoResult.discount || 0 : 0)
   const totalPrice = Math.max(0, basePrice - discount)
 
-  // Автоматическая установка языка и срока при смене тарифа
+  // Доступные ядра (eggs) для выбранного тарифа (объединяем основное ядро и опции)
+  const availableEggsForPlan = React.useMemo(() => {
+    if (!selectedGamePlanData) return []
+    const map = new Map<string, { id: string; name: string; nestName?: string | null }>()
+    if (selectedGamePlanData.egg) {
+      map.set(selectedGamePlanData.egg.id, selectedGamePlanData.egg)
+    }
+    if (selectedGamePlanData.eggOptions?.length) {
+      selectedGamePlanData.eggOptions.forEach((opt: any) => {
+        if (opt?.egg) map.set(opt.egg.id, opt.egg)
+      })
+    }
+    return Array.from(map.values())
+  }, [selectedGamePlanData])
+
+  // Автоматическая установка языка, яйца и срока при смене тарифа
   useEffect(() => {
+    if (availableEggsForPlan.length > 0) {
+      if (!selectedEggId || !availableEggsForPlan.some(e => e.id === selectedEggId)) {
+        const first = availableEggsForPlan[0]
+        setSelectedEggId(first.id)
+        const info = getEggDisplayInfo(first.name)
+        if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy") {
+          setSelectedLanguage(info.langKey)
+        }
+      }
+    } else {
+      setSelectedEggId(null)
+    }
+
     if (selectedGamePlanData?.supportedLanguages) {
       try {
         const langs = JSON.parse(selectedGamePlanData.supportedLanguages)
@@ -204,11 +276,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
         }
       } catch {}
     }
-  }, [selectedPlan])
-
-  const availableEggsForPlan = selectedGamePlanData?.eggOptions?.length 
-    ? selectedGamePlanData.eggOptions.map((opt: { egg: { id: string; name: string } | null }) => opt.egg).filter((e): e is { id: string; name: string } => !!e)
-    : selectedGamePlanData?.egg ? [selectedGamePlanData.egg] : []
+  }, [selectedPlan, availableEggsForPlan])
 
   const availableNodes = nodes.filter(node => {
     const nodeType = node.nodeType || "MINECRAFT"
@@ -546,7 +614,25 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                   {plans.filter(p => p.category === selectedCategory).map((plan) => {
                     const isCoding = selectedCategory === "CODING"
                     return (
-                    <button key={plan.id} onClick={() => { setSelectedPlan(plan.id); setSelectedNode(null); const eggs = plan.eggOptions?.length ? plan.eggOptions.map(opt => opt.egg).filter((e): e is { id: string; name: string } => !!e) : plan.egg ? [plan.egg] : []; setSelectedEggId(eggs[0]?.id ?? null) }}
+                    <button key={plan.id} onClick={() => { 
+                      setSelectedPlan(plan.id); 
+                      setSelectedNode(null); 
+                      const eggsMap = new Map<string, any>()
+                      if (plan.egg) eggsMap.set(plan.egg.id, plan.egg)
+                      if (plan.eggOptions?.length) {
+                        plan.eggOptions.forEach(opt => { if (opt?.egg) eggsMap.set(opt.egg.id, opt.egg) })
+                      }
+                      const eggs = Array.from(eggsMap.values())
+                      if (eggs.length > 0) {
+                        setSelectedEggId(eggs[0].id)
+                        const info = getEggDisplayInfo(eggs[0].name)
+                        if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy") {
+                          setSelectedLanguage(info.langKey)
+                        }
+                      } else {
+                        setSelectedEggId(null)
+                      }
+                    }}
                       className={`group relative text-left rounded-xl border p-4 overflow-hidden transition-colors duration-200 ${selectedPlan === plan.id ? "border-foreground/30 bg-foreground/5 ring-1 ring-foreground/20" : "border-border/50 bg-card/30 hover:border-border"}`}>
                       {/* Decorative circles */}
                       <svg className="absolute -right-8 -bottom-8 size-20" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="39" stroke="white" strokeWidth="1"/></svg>
@@ -569,6 +655,18 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                         let langs: string[] = []
                         if (plan.supportedLanguages) {
                           try { langs = JSON.parse(plan.supportedLanguages) } catch {}
+                        }
+                        if (langs.length === 0) {
+                          const planEggs = [
+                            ...(plan.egg ? [plan.egg.name] : []),
+                            ...(plan.eggOptions || []).map((o: any) => o.egg?.name).filter(Boolean)
+                          ]
+                          planEggs.forEach(eName => {
+                            const info = getEggDisplayInfo(eName)
+                            if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy" && !langs.includes(info.langKey)) {
+                              langs.push(info.langKey)
+                            }
+                          })
                         }
                         if (langs.length === 0 && isCoding) {
                           langs = ["nodejs", "python"]
@@ -660,23 +758,6 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
               </div>
             )}
           </div>
-
-          {selectedCategory !== "VDS" && availableEggsForPlan.length > 1 && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                <Code className="size-3" />
-                Ядро
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {availableEggsForPlan.map((egg: { id: string; name: string }) => (
-                  <button key={egg.id} onClick={() => setSelectedEggId(egg.id)}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${selectedEggId === egg.id ? "border-foreground/30 bg-foreground/10 text-foreground" : "border-border/50 bg-card/30 text-muted-foreground hover:border-border"}`}>{egg.name}</button>
-                ))}
-              </div>
-            </div>
-          )}
-
-
 
           {selectedCategory === "VDS" && (
             <div className="space-y-4">
@@ -827,71 +908,96 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
       {/* Step 3: Стек и срок аренды */}
       <div className={`transition-all duration-300 ${step === 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* Стек / Язык (то, что поддерживает тариф) */}
-          {supportedLanguagesList.length > 0 && (
+          {/* Стек / Ядро (по яйцам, доступным данному тарифу) */}
+          {selectedCategory !== "VDS" && (
             <div className="space-y-3">
               <div>
                 <h3 className="font-heading text-sm font-semibold text-foreground flex items-center gap-2">
                   <Code className="size-4 text-purple-400" />
-                  Поддерживаемый язык / стек
+                  {selectedCategory === "CODING" ? "Технологический стек / Ядро" : "Ядро сервера (Egg)"}
                 </h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Выберите технологию для развёртывания вашего проекта:</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {selectedCategory === "CODING" 
+                    ? "Выберите технологию для развёртывания вашего проекта (доступные ядра тарифа):" 
+                    : "Выберите ядро, доступное для этого тарифа:"}
+                </p>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {supportedLanguagesList.map((langKey) => {
-                  const info = LANGUAGE_INFO[langKey] || { name: langKey, badge: "⚙️" }
-                  const isSelected = selectedLanguage === langKey
-                  return (
-                    <button
-                      key={langKey}
-                      type="button"
-                      onClick={() => setSelectedLanguage(langKey)}
-                      className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
-                        isSelected 
-                          ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30 scale-[1.02]' 
-                          : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
-                      }`}
-                    >
-                      {info.icon ? (
-                        <img src={info.icon} alt={info.name} className="size-6 object-contain" />
-                      ) : (
-                        <span className="text-xl">{info.badge}</span>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold truncate text-foreground">{info.name}</p>
-                        <p className="text-[10px] text-muted-foreground">Поддерживается</p>
-                      </div>
-                      {isSelected && <Check className="size-4 text-purple-400 shrink-0" />}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
 
-          {/* Ядро (если доступно несколько ядер для тарифа) */}
-          {selectedCategory !== "VDS" && availableEggsForPlan.length > 1 && (
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                <Server className="size-3.5" />
-                Ядро сервера
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {availableEggsForPlan.map((egg: { id: string; name: string }) => (
-                  <button
-                    key={egg.id}
-                    type="button"
-                    onClick={() => setSelectedEggId(egg.id)}
-                    className={`px-3.5 py-2 rounded-xl border text-xs font-medium transition-all ${
-                      selectedEggId === egg.id 
-                        ? "border-foreground/30 bg-foreground/10 text-foreground ring-1 ring-foreground/20" 
-                        : "border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground"
-                    }`}
-                  >
-                    {egg.name}
-                  </button>
-                ))}
-              </div>
+              {availableEggsForPlan.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                  {availableEggsForPlan.map((egg: { id: string; name: string; nestName?: string | null }) => {
+                    const info = getEggDisplayInfo(egg.name)
+                    const isSelected = selectedEggId === egg.id
+
+                    return (
+                      <button
+                        key={egg.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedEggId(egg.id)
+                          if (info.langKey && info.langKey !== "other" && info.langKey !== "proxy") {
+                            setSelectedLanguage(info.langKey)
+                          }
+                        }}
+                        className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                          isSelected 
+                            ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30 scale-[1.02]' 
+                            : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
+                        }`}
+                      >
+                        <div className={`size-10 rounded-lg flex items-center justify-center shrink-0 ${isSelected ? 'bg-purple-500/20' : 'bg-muted/50'}`}>
+                          {info.icon ? (
+                            <img src={info.icon} alt={info.label} className="size-6 object-contain" />
+                          ) : (
+                            <span className="text-xl">{info.badge}</span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold truncate text-foreground">{egg.name}</p>
+                          <p className="text-[10px] text-muted-foreground truncate">
+                            {egg.nestName ? `Слот: ${egg.nestName}` : 'Доступно для тарифа'}
+                          </p>
+                        </div>
+                        {isSelected && <Check className="size-4 text-purple-400 shrink-0" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : supportedLanguagesList.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {supportedLanguagesList.map((langKey) => {
+                    const info = LANGUAGE_INFO[langKey] || { name: langKey, badge: "⚙️" }
+                    const isSelected = selectedLanguage === langKey
+                    return (
+                      <button
+                        key={langKey}
+                        type="button"
+                        onClick={() => setSelectedLanguage(langKey)}
+                        className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                          isSelected 
+                            ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30 scale-[1.02]' 
+                            : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
+                        }`}
+                      >
+                        {info.icon ? (
+                          <img src={info.icon} alt={info.name} className="size-6 object-contain" />
+                        ) : (
+                          <span className="text-xl">{info.badge}</span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold truncate text-foreground">{info.name}</p>
+                          <p className="text-[10px] text-muted-foreground">Поддерживается</p>
+                        </div>
+                        {isSelected && <Check className="size-4 text-purple-400 shrink-0" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-border/50 bg-card/30 p-3 text-xs text-muted-foreground">
+                  Стандартное ядро тарифа
+                </div>
+              )}
             </div>
           )}
 
@@ -998,8 +1104,29 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                   {selectedCategory !== "VDS" && selectedNodeData && (
                     <div className="flex items-center justify-between"><span className="text-muted-foreground">Локация</span><span className="flex items-center gap-1.5 font-medium">{selectedNodeData.countryCode && locationFlags[selectedNodeData.countryCode] && <img src={locationFlags[selectedNodeData.countryCode]} alt="" className="size-3 rounded" />}{selectedNodeData.name}</span></div>
                   )}
-                  {supportedLanguagesList.length > 0 && selectedLanguage && (
-                    <div className="flex items-center justify-between"><span className="text-muted-foreground">Стек / Язык</span><span className="flex items-center gap-1.5 font-medium text-foreground">{LANGUAGE_INFO[selectedLanguage]?.name || selectedLanguage}</span></div>
+                  {selectedCategory !== "VDS" && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Ядро / Стек</span>
+                      <span className="flex items-center gap-1.5 font-medium text-foreground">
+                        {(() => {
+                          const egg = availableEggsForPlan.find(e => e.id === selectedEggId) || selectedGamePlanData?.egg
+                          if (egg) {
+                            const eggInfo = getEggDisplayInfo(egg.name)
+                            return (
+                              <>
+                                {eggInfo.icon ? (
+                                  <img src={eggInfo.icon} alt="" className="size-3.5 object-contain" />
+                                ) : (
+                                  <span>{eggInfo.badge}</span>
+                                )}
+                                <span>{egg.name}</span>
+                              </>
+                            )
+                          }
+                          return selectedLanguage ? (LANGUAGE_INFO[selectedLanguage]?.name || selectedLanguage) : "По умолчанию"
+                        })()}
+                      </span>
+                    </div>
                   )}
                   {selectedCategory === "VDS" && selectedOsId && (
                     <div className="flex items-center justify-between"><span className="text-muted-foreground">ОС</span><span className="flex items-center gap-1.5 font-medium">{(() => { const os = vdsOsImages.find(o => o.vmManagerId === selectedOsId); const logo = os ? getOsLogo(os.name) : null; return <>{logo && <img src={logo} alt="" className="size-3" />}{os?.name}</> })()}</span></div>

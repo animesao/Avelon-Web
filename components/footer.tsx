@@ -37,7 +37,7 @@ export function Footer() {
                 <Server className="size-4 sm:size-5 text-primary" />
               </div>
               <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                AyeroNode<span className="text-primary">.my</span>
+                AyeroNode<span className="text-primary">.pw</span>
               </span>
             </Link>
             <p className="mt-2 sm:mt-3 text-xs sm:text-sm leading-relaxed text-muted-foreground">

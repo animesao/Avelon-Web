@@ -17,6 +17,18 @@ export async function GET() {
               isActive: true,
             },
           },
+          eggOptions: {
+            include: {
+              egg: {
+                select: {
+                  id: true,
+                  name: true,
+                  nestName: true,
+                  isActive: true,
+                },
+              },
+            },
+          },
         },
         orderBy: [
           { sortOrder: 'asc' },
