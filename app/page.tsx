@@ -121,10 +121,12 @@ function HomeContent() {
               <div className="absolute inset-0 bg-black/10 pointer-events-none" />
               <div className="relative z-10 flex items-center h-full">
                 <div>
-                  <h3 className="font-heading text-base sm:text-xl font-bold text-white mb-1.5 sm:mb-2">Защита от DDoS</h3>
+                  <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
+                    <h3 className="font-heading text-base sm:text-xl font-bold text-white">Защита от DDoS</h3>
+                    <span className="text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">L3/L4 Active</span>
+                  </div>
                   <p className="text-xs sm:text-sm text-white/70 leading-relaxed">
-                    Многоуровневая защита фильтрует вредоносный трафик. Ваши игроки заходят без проблем, а боты остаются за бортом. 
-                    Разрабатываем собственную систему защиты IT-GUARD.FUN - скоро будет готова!
+                    Многоуровневая аппаратная фильтрация сетевого и транспортного уровней (L3/L4). Защита от SYN Flood, UDP Amplification и других атак. Ваши игроки и сервисы всегда онлайн, а вредоносный трафик отсекается до сервера.
                   </p>
                 </div>
               </div>
@@ -136,15 +138,6 @@ function HomeContent() {
               <div className="relative overflow-hidden rounded-2xl sm:rounded-[32px] bg-slate-900 p-4 sm:p-6 min-h-[140px] sm:min-h-[180px] select-none">
                 <div className="absolute inset-0 bg-[url('/support.png')] bg-cover bg-center opacity-70 pointer-events-none" />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 to-transparent" />
-                <Image 
-                  src="/help.webp" 
-                  alt="Support" 
-                  width={200} 
-                  height={200} 
-                  className="absolute -right-6 sm:-right-8 -bottom-2 sm:-bottom-4 h-full w-auto object-cover z-10 opacity-90" 
-                  draggable={false}
-                  onContextMenu={(e) => e.preventDefault()}
-                />
                 <div className="relative z-10 flex flex-col h-full justify-end">
                   <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
                     <div className="size-6 sm:size-8 rounded-md sm:rounded-lg bg-white/10 flex items-center justify-center">
@@ -155,8 +148,8 @@ function HomeContent() {
                     <span className="text-[10px] sm:text-xs font-medium text-white/60">24/7</span>
                   </div>
                   <h3 className="font-heading text-sm sm:text-lg font-bold text-white">Поддержка</h3>
-                  <p className="text-[10px] sm:text-xs text-white/60 mt-0.5 sm:mt-1 italic hidden sm:block">
-                    У нас в поддержке стоит сам «Умный человек в очках скачать обои»
+                  <p className="text-[10px] sm:text-xs text-white/80 mt-0.5 sm:mt-1 font-medium">
+                    Ответ в течение 24 часов
                   </p>
                 </div>
               </div>

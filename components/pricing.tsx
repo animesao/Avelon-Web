@@ -632,21 +632,50 @@ export function Pricing() {
                     )}
                   </div>
 
-                  {activeCategoryKey === "CODING" && "kernelSupport" in plan && (
-                    <>
-                      <div className="h-px bg-border/30 my-2" />
-                      <div className="flex items-center justify-between text-xs sm:text-sm">
-                        <div className="flex items-center gap-2">
-                          <Code className="size-3.5 sm:size-4 text-muted-foreground" />
-                          <span className="text-muted-foreground">Поддержка</span>
+                  {(() => {
+                    let langs: string[] = []
+                    if ("supportedLanguages" in plan && plan.supportedLanguages) {
+                      try { langs = JSON.parse(plan.supportedLanguages as string) } catch {}
+                    }
+                    if (langs.length === 0 && (activeCategoryKey === "CODING" || ("kernelSupport" in plan && plan.kernelSupport))) {
+                      langs = ["nodejs", "python"]
+                    }
+
+                    if (langs.length === 0) return null
+
+                    const langIcons: Record<string, { icon?: string; badge?: string; name: string }> = {
+                      nodejs: { icon: "/nodejs.png", name: "Node.js" },
+                      python: { icon: "/python.png", name: "Python" },
+                      java: { badge: "☕", name: "Java" },
+                      go: { badge: "🐹", name: "Go" },
+                      rust: { badge: "🦀", name: "Rust" },
+                      php: { badge: "🐘", name: "PHP" },
+                      csharp: { badge: "🔷", name: "C#" },
+                      bun: { badge: "🥟", name: "Bun" },
+                    }
+
+                    return (
+                      <>
+                        <div className="h-px bg-border/30 my-2" />
+                        <div className="flex items-center justify-between text-xs sm:text-sm">
+                          <div className="flex items-center gap-2">
+                            <Code className="size-3.5 sm:size-4 text-muted-foreground" />
+                            <span className="text-muted-foreground">Поддержка</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 bg-muted/50 px-2 py-1 rounded-md">
+                            {langs.map((l) => {
+                              const info = langIcons[l] || { badge: "⚙️", name: l }
+                              return info.icon ? (
+                                <img key={l} src={info.icon} alt={info.name} className="size-4 object-contain" title={info.name} />
+                              ) : (
+                                <span key={l} className="text-xs" title={info.name}>{info.badge}</span>
+                              )
+                            })}
+                          </div>
                         </div>
-                        <div className="flex gap-1.5 bg-muted/50 px-2 py-1 rounded-md">
-                          <img src="/nodejs.png" alt="Node.js" className="size-4" title="Node.js" />
-                          <img src="/python.png" alt="Python" className="size-4" title="Python" />
-                        </div>
-                      </div>
-                    </>
-                  )}
+                      </>
+                    )
+                  })()}
 
                   {/* Button */}
                   <div className="mt-3 sm:mt-4">

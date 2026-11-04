@@ -23,12 +23,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { userId, planId, nodeId, eggId, promoCode } = body
+    const { userId, planId, nodeId, eggId, promoCode, language } = body
+    const rawPeriodDays = body.periodDays !== undefined ? parseInt(String(body.periodDays)) : 30
+    const periodDays = Math.max(1, isNaN(rawPeriodDays) ? 30 : rawPeriodDays)
     
     const randomNames = ['Phoenix', 'Thunder', 'Shadow', 'Storm', 'Blaze', 'Frost', 'Nova', 'Vortex', 'Titan', 'Spark', 'Echo', 'Pulse', 'Drift', 'Flux', 'Apex']
     const name = body.name?.trim() || `${randomNames[Math.floor(Math.random() * randomNames.length)]}-${Math.random().toString(36).substring(2, 6)}`
     
-    console.log('[Create Server] Request body:', { userId, planId, nodeId, name, eggId, promoCode })
+    console.log('[Create Server] Request body:', { userId, planId, nodeId, name, eggId, promoCode, periodDays, language })
 
     const user = await prisma.user.findUnique({ where: { id: userId } })
     if (!user) {
@@ -126,6 +128,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Расчёт стоимости с учётом срока аренды (базовая цена указана за 30 дней)
+    const periodMultiplier = periodDays / 30
+    const periodPlanPrice = plan.isFree ? 0 : Math.max(1, Math.round(plan.price * periodMultiplier))
+    const periodNodeModifier = Math.round(node.priceModifier * periodMultiplier)
+
     let discount = 0
     let promoId: string | null = null
 
@@ -135,7 +142,7 @@ export async function POST(request: NextRequest) {
     const globalDiscount = globalDiscountSetting ? parseFloat(globalDiscountSetting.value) : 0
 
     if (globalDiscount > 0) {
-      discount = Math.round((plan.price + node.priceModifier) * (globalDiscount / 100))
+      discount = Math.round((periodPlanPrice + periodNodeModifier) * (globalDiscount / 100))
     } else if (promoCode) {
       const promo = await prisma.promoCode.findUnique({
         where: { code: promoCode.toUpperCase() },
@@ -147,14 +154,14 @@ export async function POST(request: NextRequest) {
       if (promo && promo.isActive && promo.type === 'DISCOUNT' && promo.usages.length === 0) {
         if (!promo.expiresAt || new Date(promo.expiresAt) > new Date()) {
           if (!promo.maxUses || promo.usedCount < promo.maxUses) {
-            discount = Math.round((plan.price + node.priceModifier) * (promo.value / 100))
+            discount = Math.round((periodPlanPrice + periodNodeModifier) * (promo.value / 100))
             promoId = promo.id
           }
         }
       }
     }
 
-    const totalPrice = Math.max(0, plan.price + node.priceModifier - discount)
+    const totalPrice = plan.isFree ? 0 : Math.max(0, periodPlanPrice + periodNodeModifier - discount)
 
     if (user.balance < totalPrice) {
       return NextResponse.json({ 
@@ -397,7 +404,7 @@ export async function POST(request: NextRequest) {
         pterodactylUuid: pterodactylServer.uuid,
         pterodactylIdentifier: pterodactylServer.identifier,
         status: 'INSTALLING',
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() + periodDays * 24 * 60 * 60 * 1000),
         paidAmount: totalPrice, // Сохраняем фактически оплаченную сумму
       },
     })
@@ -413,8 +420,8 @@ export async function POST(request: NextRequest) {
         type: 'PAYMENT',
         amount: -totalPrice,
         description: discount > 0 
-          ? `Сервер "${name}" - ${plan.name} (скидка ${discount} ₽)`
-          : `Сервер "${name}" - ${plan.name}`,
+          ? `Сервер "${name}" - ${plan.name} (${periodDays} дн., скидка ${discount} ₽)`
+          : `Сервер "${name}" - ${plan.name} (${periodDays} дн.)`,
         serverId: server.id,
       },
     })

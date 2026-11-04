@@ -125,7 +125,7 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
     if (!smtp) return false
 
     const transporter = await createTransporter()
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dash.ayeronode.pw'
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ayeronode.pw'
     const resetUrl = `${appUrl}/reset-password?token=${token}`
     
     const content = `

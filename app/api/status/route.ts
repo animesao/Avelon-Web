@@ -131,7 +131,7 @@ async function runStatusChecks() {
           checkResult = await checkWebStatus(status.url)
         } else {
           checkResult = await checkWebStatus(
-            process.env.NEXT_PUBLIC_APP_URL || "https://dash.ayeronode.pw"
+            process.env.NEXT_PUBLIC_APP_URL || "https://ayeronode.pw"
           )
         }
       } else if (status.type === "GAME") {

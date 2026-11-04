@@ -8,7 +8,7 @@ import { Construction, ExternalLink, Sun, Moon, LayoutDashboard, Globe, Server }
 
 const links = [
   { name: "Панель управления", url: "https://panel.ayeronode.pw", icon: LayoutDashboard },
-  { name: "Главный сайт", url: "https://dash.ayeronode.pw", icon: Globe },
+  { name: "Главный сайт", url: "https://ayeronode.pw", icon: Globe },
   { name: "VM Panel", url: "https://vm.ayeronode.pw", icon: Server },
 ]
 

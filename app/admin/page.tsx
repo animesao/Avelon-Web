@@ -12,7 +12,7 @@ import {
   Globe, Cpu, HardDrive, MemoryStick, Link2, Unlink, Home, Search,
   Zap, Shield, LogOut, Wallet, AlertCircle,
   Activity, Cloud, Mail, FileText, BarChart3, Heart, Target,
-  Menu, Bell
+  Menu, Bell, Clock, Code, ChevronDown, Check
 } from "lucide-react"
 import { AdminSidebar } from "./_components/admin-sidebar"
 import { AdminNotificationsTab } from "./_components/admin-notifications-tab"
@@ -93,6 +93,8 @@ interface Plan {
   vmNodeStrategy?: string | null
   vmIpPoolId?: number | null
   vdsCustomSpecs?: string | null
+  supportedLanguages?: string | null
+  billingPeriods?: string | null
 }
 
 interface ServerData {
@@ -218,6 +220,32 @@ export default function AdminPage() {
   const [planFormCpuModel, setPlanFormCpuModel] = useState<string>('') // Модель процессора
   const [planFormCity, setPlanFormCity] = useState<string>('') // Город
   const [planFormCountry, setPlanFormCountry] = useState<string>('') // Страна
+  const [planFormLanguages, setPlanFormLanguages] = useState<string[]>([])
+  const [planFormPeriods, setPlanFormPeriods] = useState<number[]>([1, 7, 30, 60, 90])
+  const [showPeriodSettings, setShowPeriodSettings] = useState<boolean>(false)
+
+  const AVAILABLE_LANGUAGES = [
+    { id: 'nodejs', name: 'Node.js', icon: '/nodejs.png' },
+    { id: 'python', name: 'Python', icon: '/python.png' },
+    { id: 'java', name: 'Java', badge: '☕' },
+    { id: 'go', name: 'Go', badge: '🐹' },
+    { id: 'rust', name: 'Rust', badge: '🦀' },
+    { id: 'php', name: 'PHP', badge: '🐘' },
+    { id: 'csharp', name: 'C# / .NET', badge: '🔷' },
+    { id: 'bun', name: 'Bun', badge: '🥟' },
+  ]
+
+  const AVAILABLE_PERIODS = [
+    { days: 1, label: '1 день' },
+    { days: 3, label: '3 дня' },
+    { days: 7, label: '7 дней (1 нед)' },
+    { days: 14, label: '14 дней (2 нед)' },
+    { days: 30, label: '1 месяц (30 дн)' },
+    { days: 60, label: '2 месяца (60 дн)' },
+    { days: 90, label: '3 месяца (90 дн)' },
+    { days: 180, label: '6 месяцев (180 дн)' },
+    { days: 365, label: '1 год (365 дн)' },
+  ]
 
   const navItems = [
     { id: "dashboard" as Tab, icon: Home, label: "Обзор" },
@@ -1431,6 +1459,9 @@ export default function AdminPage() {
                   setPlanFormCpuModel('')
                   setPlanFormCity('')
                   setPlanFormCountry('')
+                  setPlanFormLanguages([])
+                  setPlanFormPeriods([1, 7, 30, 60, 90])
+                  setShowPeriodSettings(false)
                   setShowNewPlan(true)
                 }} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-foreground text-background text-sm font-medium hover:bg-foreground/90 transition-colors">
                   <Plus className="size-4" />
@@ -1503,6 +1534,18 @@ export default function AdminPage() {
                             setPlanFormCity('')
                             setPlanFormCountry('')
                           }
+                          
+                          try {
+                            setPlanFormLanguages(plan.supportedLanguages ? JSON.parse(plan.supportedLanguages) : [])
+                          } catch {
+                            setPlanFormLanguages([])
+                          }
+                          try {
+                            setPlanFormPeriods(plan.billingPeriods ? JSON.parse(plan.billingPeriods) : [1, 7, 30, 60, 90])
+                          } catch {
+                            setPlanFormPeriods([1, 7, 30, 60, 90])
+                          }
+                          setShowPeriodSettings(false)
                           
                           setEditingPlan(plan)
                         }} className="size-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
@@ -1585,6 +1628,26 @@ export default function AdminPage() {
                           </div>
                         </>
                       )}
+
+                      {/* Поддерживаемые языки */}
+                      {plan.supportedLanguages && (() => {
+                        try {
+                          const langs: string[] = JSON.parse(plan.supportedLanguages)
+                          if (!Array.isArray(langs) || langs.length === 0) return null
+                          return (
+                            <div className="flex items-center gap-1.5 pt-1">
+                              <span className="text-[11px] text-muted-foreground">Стек:</span>
+                              <div className="flex flex-wrap gap-1">
+                                {langs.map(l => (
+                                  <span key={l} className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 font-medium">
+                                    {l}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )
+                        } catch { return null }
+                      })()}
                     </div>
                     
                     <div className="pt-4 border-t border-border flex items-center justify-between">
@@ -2935,6 +2998,8 @@ export default function AdminPage() {
                     vmNodeStrategy: vmNodeStrategy || 'auto',
                     vmIpPoolId: vmIpPoolIdStr ? parseInt(vmIpPoolIdStr) : null,
                     vdsCustomSpecs,
+                    supportedLanguages: JSON.stringify(planFormLanguages),
+                    billingPeriods: JSON.stringify(planFormPeriods),
                   })
                 }}
                 className="space-y-4"
@@ -3338,6 +3403,108 @@ export default function AdminPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Поддерживаемые языки / стек */}
+                <div className="space-y-2 pt-1 border-t border-border/40">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 font-medium">
+                      <Code className="size-3.5 text-purple-400" />
+                      Поддерживаемые языки / стек
+                    </label>
+                    <span className="text-[10px] text-muted-foreground">
+                      Выбрано: {planFormLanguages.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {AVAILABLE_LANGUAGES.map((lang) => {
+                      const isSelected = planFormLanguages.includes(lang.id)
+                      return (
+                        <button
+                          key={lang.id}
+                          type="button"
+                          onClick={() => {
+                            setPlanFormLanguages(prev => 
+                              prev.includes(lang.id) 
+                                ? prev.filter(x => x !== lang.id)
+                                : [...prev, lang.id]
+                            )
+                          }}
+                          className={`flex items-center gap-2 p-2 rounded-lg border text-xs font-medium transition-all ${
+                            isSelected 
+                              ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30' 
+                              : 'border-border/50 bg-accent/30 text-muted-foreground hover:border-border hover:text-foreground'
+                          }`}
+                        >
+                          {lang.icon ? (
+                            <img src={lang.icon} alt={lang.name} className="size-4 object-contain" />
+                          ) : (
+                            <span className="text-sm">{lang.badge}</span>
+                          )}
+                          <span className="truncate">{lang.name}</span>
+                          {isSelected && <Check className="size-3 ml-auto text-purple-400 shrink-0" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Настройки времени аренды (1 день, 1 мес, 2, 3 и т.д.) */}
+                <div className="rounded-xl border border-border/60 bg-accent/20 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowPeriodSettings(!showPeriodSettings)}
+                    className="w-full flex items-center justify-between p-3 text-xs font-medium text-foreground hover:bg-accent/40 transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Clock className="size-3.5 text-blue-400" />
+                      <span>Настройки времени аренды (Сроки: 1 день, 1 мес, 2, 3 и т.д.)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-muted-foreground">
+                        {planFormPeriods.length} активных
+                      </span>
+                      <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${showPeriodSettings ? 'rotate-180' : ''}`} />
+                    </div>
+                  </button>
+
+                  {showPeriodSettings && (
+                    <div className="p-3 pt-0 border-t border-border/40 space-y-2 mt-2">
+                      <p className="text-[11px] text-muted-foreground">
+                        Выберите периоды, на которые клиенты могут оформлять и продлевать данный тариф:
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                        {AVAILABLE_PERIODS.map((period) => {
+                          const isSelected = planFormPeriods.includes(period.days)
+                          return (
+                            <button
+                              key={period.days}
+                              type="button"
+                              onClick={() => {
+                                setPlanFormPeriods(prev =>
+                                  prev.includes(period.days)
+                                    ? (prev.length > 1 ? prev.filter(x => x !== period.days) : prev)
+                                    : [...prev, period.days].sort((a, b) => a - b)
+                                )
+                              }}
+                              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-all ${
+                                isSelected
+                                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-medium'
+                                  : 'border-border/40 bg-accent/30 text-muted-foreground hover:text-foreground'
+                              }`}
+                            >
+                              <span>{period.label}</span>
+                              {isSelected ? (
+                                <Check className="size-3 text-emerald-400" />
+                              ) : (
+                                <span className="text-[10px] opacity-40">+</span>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </form>
             </div>
 

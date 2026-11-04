@@ -34,7 +34,7 @@ function PaymentsContent() {
 
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [selectedMethod, setSelectedMethod] = useState<"crystalpay" | "yoomoney" | "heleket">("crystalpay")
+  const [selectedMethod, setSelectedMethod] = useState<"freekassa" | "crystalpay" | "yoomoney" | "heleket">("freekassa")
   const [promoCode, setPromoCode] = useState("")
   const [promoLoading, setPromoLoading] = useState(false)
   const [promoResult, setPromoResult] = useState<{ valid: boolean; bonus?: number; message?: string } | null>(null)
@@ -118,6 +118,12 @@ function PaymentsContent() {
           promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
         }
         endpoint = "/api/crystalpay/create"
+      } else if (selectedMethod === "freekassa") {
+        payload = {
+          amount: amountNumber,
+          promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
+        }
+        endpoint = "/api/freekassa/create"
       } else {
         notify.error("Неподдерживаемый метод")
         setProcessing(false)
@@ -198,11 +204,19 @@ function PaymentsContent() {
 
   const methods = [
     {
+      id: "freekassa" as const,
+      name: "FreeKassa",
+      subtitle: "СБП, Карты РФ, ЮMoney, QIWI, Криптовалюта",
+      badges: ["СБП", "Карты РФ", "Крипта"],
+      popular: true,
+      icon: "/freekassa.svg",
+    },
+    {
       id: "crystalpay" as const,
       name: "CrystalPay",
       subtitle: "СБП, Карты РФ (МИР, Visa, MC), Кошельки",
       badges: ["СБП", "Карты РФ"],
-      popular: true,
+      popular: false,
       icon: "/crystalpay.png",
     },
     {

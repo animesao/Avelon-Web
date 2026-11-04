@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { Server, Loader2, Check, ChevronRight, ChevronDown, Cloud, Code, MemoryStick, Cpu, HardDrive, Monitor, Eye, EyeOff, RefreshCw, Copy, Zap, Shield, Globe, Lock } from "lucide-react"
+import { Server, Loader2, Check, ChevronRight, ChevronDown, Cloud, Code, MemoryStick, Cpu, HardDrive, Monitor, Eye, EyeOff, RefreshCw, Copy, Zap, Shield, Globe, Lock, Clock } from "lucide-react"
 import { type User, type ServerData, type Plan, type VdsPlan, type Node, type Currency, type VdsOsImage, currencies, locationFlags } from "../types"
 import { formatPrice, formatBytes, calculateNodeLoad } from "../utils"
 import { notify } from "@/lib/notify"
@@ -42,7 +42,7 @@ function generateVdsName(): string {
 interface CreateTabProps {
   user: User; servers: ServerData[]; plans: Plan[]; vdsPlans: VdsPlan[]; nodes: Node[]
   loadingPlans: boolean; loadingVdsPlans: boolean
-  onCreateServer: (planId: string, nodeId: string, name: string, eggId: string | null, promoCode: string | null) => Promise<void>
+  onCreateServer: (planId: string, nodeId: string, name: string, eggId: string | null, promoCode: string | null, periodDays?: number, language?: string | null) => Promise<void>
   creating: boolean; createError: string | null; onVdsCreated?: () => void
 }
 
@@ -71,6 +71,19 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const [isGeneratingName, setIsGeneratingName] = useState(false)
   const [isChangingCategory, setIsChangingCategory] = useState(false)
   const [step, setStep] = useState(1)
+  const [selectedPeriodDays, setSelectedPeriodDays] = useState<number>(30)
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("nodejs")
+
+  const LANGUAGE_INFO: Record<string, { name: string; icon?: string; badge?: string }> = {
+    nodejs: { name: "Node.js", icon: "/nodejs.png" },
+    python: { name: "Python", icon: "/python.png" },
+    java: { name: "Java", badge: "☕" },
+    go: { name: "Go", badge: "🐹" },
+    rust: { name: "Rust", badge: "🦀" },
+    php: { name: "PHP", badge: "🐘" },
+    csharp: { name: "C# / .NET", badge: "🔷" },
+    bun: { name: "Bun", badge: "🥟" },
+  }
   const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([
     { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
     { key: "VDS", name: "VDS", visible: true, order: 2 },
@@ -159,9 +172,39 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
   const selectedVdsPlanData = selectedCategory === "VDS" ? vdsPlans.find(p => p.id === selectedPlan) : null
   const selectedGamePlanData = selectedCategory !== "VDS" ? plans.find(p => p.id === selectedPlan) : null
   const selectedNodeData = nodes.find(n => n.id === selectedNode)
-  const basePrice = selectedPlanData ? selectedPlanData.price + (selectedCategory !== "VDS" ? (selectedNodeData?.priceModifier || 0) : 0) : 0
+
+  // Расчёт стоимости с учётом выбранного срока (в днях)
+  const periodMultiplier = selectedPeriodDays / 30
+  const rawPlanPrice = selectedPlanData ? (selectedPlanData.isFree ? 0 : Math.max(1, Math.round(selectedPlanData.price * periodMultiplier))) : 0
+  const rawNodeModifier = selectedCategory !== "VDS" && selectedNodeData ? Math.round((selectedNodeData.priceModifier || 0) * periodMultiplier) : 0
+  const basePrice = rawPlanPrice + rawNodeModifier
   const discount = globalDiscount > 0 ? Math.round(basePrice * (globalDiscount / 100)) : (promoResult?.valid ? promoResult.discount || 0 : 0)
   const totalPrice = Math.max(0, basePrice - discount)
+
+  // Автоматическая установка языка и срока при смене тарифа
+  useEffect(() => {
+    if (selectedGamePlanData?.supportedLanguages) {
+      try {
+        const langs = JSON.parse(selectedGamePlanData.supportedLanguages)
+        if (Array.isArray(langs) && langs.length > 0) {
+          setSelectedLanguage(langs[0])
+        }
+      } catch {}
+    } else if (selectedCategory === "CODING") {
+      setSelectedLanguage("nodejs")
+    }
+
+    if (selectedPlanData?.billingPeriods) {
+      try {
+        const periods = JSON.parse(selectedPlanData.billingPeriods)
+        if (Array.isArray(periods) && periods.length > 0) {
+          if (!periods.includes(selectedPeriodDays)) {
+            setSelectedPeriodDays(periods.includes(30) ? 30 : periods[0])
+          }
+        }
+      } catch {}
+    }
+  }, [selectedPlan])
 
   const availableEggsForPlan = selectedGamePlanData?.eggOptions?.length 
     ? selectedGamePlanData.eggOptions.map((opt: { egg: { id: string; name: string } | null }) => opt.egg).filter((e): e is { id: string; name: string } => !!e)
@@ -187,7 +230,19 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
     setPromoLoading(false)
   }
 
-  const handleCreate = () => { if (selectedPlan && selectedNode && serverName.trim()) onCreateServer(selectedPlan, selectedNode, serverName.trim(), selectedEggId, promoResult?.valid ? promoCode : null) }
+  const handleCreate = () => { 
+    if (selectedPlan && selectedNode && serverName.trim()) {
+      onCreateServer(
+        selectedPlan, 
+        selectedNode, 
+        serverName.trim(), 
+        selectedEggId, 
+        promoResult?.valid ? promoCode : null,
+        selectedPeriodDays,
+        selectedLanguage
+      ) 
+    } 
+  }
 
   const handleCreateVds = async () => {
     if (!selectedPlan || !serverName.trim() || !selectedOsId || !rootPassword) return
@@ -202,8 +257,30 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
     setVdsCreating(false)
   }
 
+  const supportedLanguagesList: string[] = (() => {
+    if (selectedGamePlanData?.supportedLanguages) {
+      try {
+        const parsed = JSON.parse(selectedGamePlanData.supportedLanguages)
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      } catch {}
+    }
+    if (selectedCategory === "CODING") return ["nodejs", "python"]
+    return []
+  })()
+
+  const availablePeriodsList: number[] = (() => {
+    if (selectedPlanData?.billingPeriods) {
+      try {
+        const parsed = JSON.parse(selectedPlanData.billingPeriods)
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      } catch {}
+    }
+    return [1, 3, 7, 14, 30, 60, 90, 180, 365]
+  })()
+
   const canStep2 = selectedPlan !== null
   const canStep3 = selectedCategory === "VDS" ? (selectedPlan && serverName.trim() && selectedOsId && rootPassword.length >= 8) : (selectedPlan && selectedNode && serverName.trim())
+  const canStep4 = canStep3 && selectedPeriodDays > 0
 
   if (loadingPlans || loadingVdsPlans) return <div className="flex items-center justify-center min-h-[50vh]"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>
 
@@ -224,11 +301,22 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
 
       {/* Steps */}
       <div className="flex items-center justify-between mb-6">
-        {[{ n: 1, l: "Тариф" }, { n: 2, l: "Настройка" }, { n: 3, l: "Оплата" }].map((s, i) => (
+        {[
+          { n: 1, l: "Тариф" }, 
+          { n: 2, l: "Локация" }, 
+          { n: 3, l: "Стек и срок" }, 
+          { n: 4, l: "Оплата" }
+        ].map((s, i) => (
           <React.Fragment key={s.n}>
-            <button onClick={() => { if (s.n === 1) setStep(1); else if (s.n === 2 && canStep2) setStep(2); else if (s.n === 3 && canStep3) setStep(3) }}
-              disabled={s.n === 2 ? !canStep2 : s.n === 3 ? !canStep3 : false}
-              className={`flex items-center gap-2 transition-all duration-300 ${(s.n === 2 && !canStep2) || (s.n === 3 && !canStep3) ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}`}>
+            <button 
+              onClick={() => { 
+                if (s.n === 1) setStep(1); 
+                else if (s.n === 2 && canStep2) setStep(2); 
+                else if (s.n === 3 && canStep3) setStep(3);
+                else if (s.n === 4 && canStep4) setStep(4);
+              }}
+              disabled={s.n === 2 ? !canStep2 : s.n === 3 ? !canStep3 : s.n === 4 ? !canStep4 : false}
+              className={`flex items-center gap-2 transition-all duration-300 ${(s.n === 2 && !canStep2) || (s.n === 3 && !canStep3) || (s.n === 4 && !canStep4) ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}`}>
               <div className={`size-9 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 ${
                 step === s.n 
                   ? "bg-foreground text-background scale-110" 
@@ -240,7 +328,7 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
               </div>
               <span className={`text-sm font-medium transition-all duration-300 ${step === s.n ? "text-foreground" : step > s.n ? "text-emerald-500" : "text-muted-foreground"}`}>{s.l}</span>
             </button>
-            {i < 2 && <div className={`flex-1 h-px mx-4 transition-all duration-500 ${step > s.n ? "bg-emerald-500" : "bg-border"}`} />}
+            {i < 3 && <div className={`flex-1 h-px mx-4 transition-all duration-500 ${step > s.n ? "bg-emerald-500" : "bg-border"}`} />}
           </React.Fragment>
         ))}
       </div>
@@ -476,6 +564,36 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><Cpu className="size-2.5" />{plan.cpu}%</span>
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted/50 text-[10px]"><HardDrive className="size-2.5" />{formatBytes(plan.disk)}</span>
                       </div>
+                      {/* Поддерживаемые языки */}
+                      {(() => {
+                        let langs: string[] = []
+                        if (plan.supportedLanguages) {
+                          try { langs = JSON.parse(plan.supportedLanguages) } catch {}
+                        }
+                        if (langs.length === 0 && isCoding) {
+                          langs = ["nodejs", "python"]
+                        }
+                        if (langs.length === 0) return null
+
+                        return (
+                          <div className="flex items-center justify-between text-[11px] mb-2 pt-1.5 border-t border-border/40">
+                            <span className="text-muted-foreground flex items-center gap-1">
+                              <Code className="size-3" />
+                              Поддержка
+                            </span>
+                            <div className="flex items-center gap-1 bg-muted/40 px-1.5 py-0.5 rounded">
+                              {langs.map(l => {
+                                const info = LANGUAGE_INFO[l] || { name: l, badge: "⚙️" }
+                                return info.icon ? (
+                                  <img key={l} src={info.icon} alt={info.name} className="size-3.5 object-contain" title={info.name} />
+                                ) : (
+                                  <span key={l} className="text-[10px]" title={info.name}>{info.badge}</span>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )
+                      })()}
                       <div className="flex items-end justify-between">
                         <p className="font-bold text-lg text-foreground">{formatPrice(globalDiscount > 0 ? Math.round(plan.price * (1 - globalDiscount / 100)) : plan.price, currency)}</p>
                         {globalDiscount > 0 && <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white">-{globalDiscount}%</span>}
@@ -706,8 +824,147 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
         </div>
       </div>
 
-      {/* Step 3 */}
+      {/* Step 3: Стек и срок аренды */}
       <div className={`transition-all duration-300 ${step === 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+          {/* Стек / Язык (то, что поддерживает тариф) */}
+          {supportedLanguagesList.length > 0 && (
+            <div className="space-y-3">
+              <div>
+                <h3 className="font-heading text-sm font-semibold text-foreground flex items-center gap-2">
+                  <Code className="size-4 text-purple-400" />
+                  Поддерживаемый язык / стек
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">Выберите технологию для развёртывания вашего проекта:</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {supportedLanguagesList.map((langKey) => {
+                  const info = LANGUAGE_INFO[langKey] || { name: langKey, badge: "⚙️" }
+                  const isSelected = selectedLanguage === langKey
+                  return (
+                    <button
+                      key={langKey}
+                      type="button"
+                      onClick={() => setSelectedLanguage(langKey)}
+                      className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                        isSelected 
+                          ? 'border-purple-500/50 bg-purple-500/10 text-foreground ring-1 ring-purple-500/30 scale-[1.02]' 
+                          : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
+                      }`}
+                    >
+                      {info.icon ? (
+                        <img src={info.icon} alt={info.name} className="size-6 object-contain" />
+                      ) : (
+                        <span className="text-xl">{info.badge}</span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold truncate text-foreground">{info.name}</p>
+                        <p className="text-[10px] text-muted-foreground">Поддерживается</p>
+                      </div>
+                      {isSelected && <Check className="size-4 text-purple-400 shrink-0" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Ядро (если доступно несколько ядер для тарифа) */}
+          {selectedCategory !== "VDS" && availableEggsForPlan.length > 1 && (
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                <Server className="size-3.5" />
+                Ядро сервера
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {availableEggsForPlan.map((egg: { id: string; name: string }) => (
+                  <button
+                    key={egg.id}
+                    type="button"
+                    onClick={() => setSelectedEggId(egg.id)}
+                    className={`px-3.5 py-2 rounded-xl border text-xs font-medium transition-all ${
+                      selectedEggId === egg.id 
+                        ? "border-foreground/30 bg-foreground/10 text-foreground ring-1 ring-foreground/20" 
+                        : "border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground"
+                    }`}
+                  >
+                    {egg.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Срок аренды сервера (1 день, 1 мес, 2, 3 и т.д.) */}
+          <div className="space-y-3">
+            <div>
+              <h3 className="font-heading text-sm font-semibold text-foreground flex items-center gap-2">
+                <Clock className="size-4 text-blue-400" />
+                Срок аренды сервера
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Выберите период аренды (стоимость рассчитана пропорционально):</p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+              {availablePeriodsList.map((days) => {
+                const isSelected = selectedPeriodDays === days
+                const pMult = days / 30
+                const rawP = selectedPlanData ? (selectedPlanData.isFree ? 0 : Math.max(1, Math.round(selectedPlanData.price * pMult))) : 0
+                const rawMod = selectedCategory !== "VDS" && selectedNodeData ? Math.round((selectedNodeData.priceModifier || 0) * pMult) : 0
+                let pCost = rawP + rawMod
+                if (globalDiscount > 0) {
+                  pCost = Math.round(pCost * (1 - globalDiscount / 100))
+                }
+
+                const periodLabel = days === 1 ? "1 день" 
+                  : days === 3 ? "3 дня" 
+                  : days === 7 ? "7 дней" 
+                  : days === 14 ? "14 дней" 
+                  : days === 30 ? "1 месяц (30 дн.)" 
+                  : days === 60 ? "2 месяца (60 дн.)" 
+                  : days === 90 ? "3 месяца (90 дн.)" 
+                  : days === 180 ? "6 месяцев (180 дн.)" 
+                  : days === 365 ? "1 год (365 дн.)" 
+                  : `${days} дн.`
+
+                return (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setSelectedPeriodDays(days)}
+                    className={`flex flex-col p-3 rounded-xl border text-left transition-all ${
+                      isSelected 
+                        ? 'border-emerald-500/50 bg-emerald-500/10 text-foreground ring-1 ring-emerald-500/30 scale-[1.02]' 
+                        : 'border-border/50 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-foreground">{periodLabel}</span>
+                      {isSelected && <Check className="size-3.5 text-emerald-400" />}
+                    </div>
+                    <span className="text-xs font-bold text-foreground">
+                      {selectedPlanData?.isFree ? "Бесплатно" : formatPrice(pCost, currency)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="flex justify-between pt-2">
+            <button onClick={() => setStep(2)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">
+              Назад
+            </button>
+            <button onClick={() => setStep(4)} disabled={!canStep4} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium disabled:opacity-50 transition-all duration-200 hover:scale-105">
+              К оплате
+              <ChevronRight className="size-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Step 4: Оплата */}
+      <div className={`transition-all duration-300 ${step === 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 hidden'}`}>
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
           <div className="grid gap-4 lg:grid-cols-5">
             <div className="lg:col-span-3 space-y-3">
@@ -741,10 +998,13 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
                   {selectedCategory !== "VDS" && selectedNodeData && (
                     <div className="flex items-center justify-between"><span className="text-muted-foreground">Локация</span><span className="flex items-center gap-1.5 font-medium">{selectedNodeData.countryCode && locationFlags[selectedNodeData.countryCode] && <img src={locationFlags[selectedNodeData.countryCode]} alt="" className="size-3 rounded" />}{selectedNodeData.name}</span></div>
                   )}
+                  {supportedLanguagesList.length > 0 && selectedLanguage && (
+                    <div className="flex items-center justify-between"><span className="text-muted-foreground">Стек / Язык</span><span className="flex items-center gap-1.5 font-medium text-foreground">{LANGUAGE_INFO[selectedLanguage]?.name || selectedLanguage}</span></div>
+                  )}
                   {selectedCategory === "VDS" && selectedOsId && (
                     <div className="flex items-center justify-between"><span className="text-muted-foreground">ОС</span><span className="flex items-center gap-1.5 font-medium">{(() => { const os = vdsOsImages.find(o => o.vmManagerId === selectedOsId); const logo = os ? getOsLogo(os.name) : null; return <>{logo && <img src={logo} alt="" className="size-3" />}{os?.name}</> })()}</span></div>
                   )}
-                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Период</span><span className="font-medium">30 дней</span></div>
+                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Период аренды</span><span className="font-medium text-emerald-400">{selectedPeriodDays === 30 ? "1 месяц (30 дней)" : selectedPeriodDays === 1 ? "1 день" : selectedPeriodDays === 90 ? "3 месяца (90 дней)" : `${selectedPeriodDays} дн.`}</span></div>
                 </div>
               </div>
               {globalDiscount === 0 && (
@@ -763,23 +1023,23 @@ export function CreateTab({ user, plans, vdsPlans, nodes, loadingPlans, loadingV
               <h3 className="font-heading text-sm font-semibold text-foreground mb-3">Оплата</h3>
               <div className="rounded-xl border border-border/50 bg-card/30 p-4 sticky top-4">
                 <div className="space-y-2 mb-4 text-xs">
-                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Тариф</span><span className="font-medium">{formatPrice(basePrice, currency)}</span></div>
+                  <div className="flex items-center justify-between"><span className="text-muted-foreground">Тариф ({selectedPeriodDays} дн.)</span><span className="font-medium">{formatPrice(basePrice, currency)}</span></div>
                   {discount > 0 && <div className="flex items-center justify-between text-emerald-500"><span>Скидка</span><span>-{formatPrice(discount, currency)}</span></div>}
-                  <div className="border-t border-border/50 pt-2"><div className="flex items-center justify-between"><span className="font-medium text-foreground">Итого</span><span className="font-bold text-xl text-foreground">{formatPrice(totalPrice, currency)}</span></div></div>
+                  <div className="border-t border-border/50 pt-2"><div className="flex items-center justify-between"><span className="font-medium text-foreground">Итого к оплате</span><span className="font-bold text-xl text-foreground">{formatPrice(totalPrice, currency)}</span></div></div>
                 </div>
                 <div className="rounded-lg bg-muted/30 p-2.5 mb-3 text-xs">
                   <div className="flex items-center justify-between"><span className="text-muted-foreground">Баланс</span><span className={`font-medium ${user.balance >= totalPrice ? "text-emerald-500" : "text-red-500"}`}>{formatPrice(user.balance, currency)}</span></div>
-                  {user.balance < totalPrice && <p className="text-[10px] text-red-500 mt-1">Недостаточно средств</p>}
+                  {user.balance < totalPrice && <p className="text-[10px] text-red-500 mt-1">Недостаточно средств на балансе</p>}
                 </div>
                 {(createError || vdsError) && <div className="rounded-lg bg-red-500/10 border border-red-500/20 p-2.5 mb-3"><p className="text-xs text-red-500">{createError || vdsError}</p></div>}
                 <button onClick={selectedCategory === "VDS" ? handleCreateVds : handleCreate} disabled={(creating || vdsCreating) || user.balance < totalPrice || (selectedCategory === "VDS" ? !canStep3 : (!selectedNode || !serverName.trim()))}
                   className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-4 py-3 text-sm font-semibold text-background hover:bg-foreground/90 disabled:opacity-50 transition-all duration-200">
-                  {(creating || vdsCreating) ? <><Loader2 className="size-4 animate-spin" />Создание...</> : <><Zap className="size-4" />Создать</>}
+                  {(creating || vdsCreating) ? <><Loader2 className="size-4 animate-spin" />Создание...</> : <><Zap className="size-4" />Оплатить и создать</>}
                 </button>
               </div>
             </div>
           </div>
-          <button onClick={() => setStep(2)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">Назад</button>
+          <button onClick={() => setStep(3)} className="px-4 py-2 rounded-lg border border-border/50 text-sm font-medium hover:bg-muted/50 transition-all duration-200">Назад</button>
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@ import { createInvoice } from "@/lib/crystalpay"
 import jwt from "jsonwebtoken"
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key"
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://dash.ayeronode.pw"
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ayeronode.pw"
 
 export async function POST(request: NextRequest) {
   try {

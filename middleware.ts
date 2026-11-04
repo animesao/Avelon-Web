@@ -42,7 +42,7 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dash.ayeronode.pw'
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ayeronode.pw'
 
   if (
     pathname.startsWith('/_next') ||
@@ -104,7 +104,7 @@ export async function middleware(request: NextRequest) {
         console.log(`[Middleware] Reconstructed origin from CDN headers: ${origin}`)
       }
       
-      const webhookPaths = ['/api/heleket/', '/api/yoomoney/', '/api/crystalpay/', '/api/cron/']
+      const webhookPaths = ['/api/heleket/', '/api/yoomoney/', '/api/crystalpay/', '/api/freekassa/', '/api/cron/']
       const isWebhook = webhookPaths.some(path => pathname.startsWith(path))
       
       if (isWebhook) {

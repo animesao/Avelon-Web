@@ -68,6 +68,10 @@ model Plan {
   // Node selection fields for VDS creation
   vmNodeId       Int?
   vmNodeStrategy String?
+  // Supported languages/runtimes (JSON array string: ["nodejs", "python"])
+  supportedLanguages String?      @db.Text
+  // Allowed billing periods in days (JSON array string: [1, 7, 30, 90])
+  billingPeriods     String?      @db.Text
   egg            PterodactylEgg?  @relation(fields: [eggId], references: [id], map: "Plan_eggId_fkey")
   eggOptions     PlanEggOption[]
   servers        Server[]

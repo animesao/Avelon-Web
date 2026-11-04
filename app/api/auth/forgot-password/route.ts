@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    const resetUrl = `${process.env.NEXT_PUBLIC_URL || 'https://dash.ayeronode.pw'}/reset-password?token=${token}`
+    const resetUrl = `${process.env.NEXT_PUBLIC_URL || 'https://ayeronode.pw'}/reset-password?token=${token}`
 
     await transporter.sendMail({
       from: smtp.from || smtp.user,
@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
                         © ${new Date().getFullYear()} AyeroNode. Все права защищены.
                       </p>
                       <p style="margin: 8px 0 0; font-size: 11px; color: #404040;">
-                        <a href="https://dash.ayeronode.pw" style="color: #666; text-decoration: none;">dash.ayeronode.pw</a>
+                        <a href="https://ayeronode.pw" style="color: #666; text-decoration: none;">ayeronode.pw</a>
                       </p>
                     </td>
                   </tr>

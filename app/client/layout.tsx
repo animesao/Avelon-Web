@@ -33,7 +33,7 @@ interface ClientContextType {
   createError: string | null
   expandedServerId: string | null
   setExpandedServerId: (id: string | null) => void
-  onCreateServer: (planId: string, nodeId: string, name: string, eggId: string | null, promoCode: string | null) => Promise<void>
+  onCreateServer: (planId: string, nodeId: string, name: string, eggId: string | null, promoCode: string | null, periodDays?: number, language?: string | null) => Promise<void>
   onDeleteClick: (server: ServerData) => void
   onRenewServer: (serverId: string) => Promise<void>
   renewingServerId: string | null
@@ -307,7 +307,15 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     router.push('/')
   }
 
-  const handleCreateServer = async (planId: string, nodeId: string, name: string, eggId: string | null, promoCode: string | null = null) => {
+  const handleCreateServer = async (
+    planId: string, 
+    nodeId: string, 
+    name: string, 
+    eggId: string | null, 
+    promoCode: string | null = null,
+    periodDays: number = 30,
+    language: string | null = null
+  ) => {
     if (!user) return
     
     const selectedNodeData = nodes.find(n => n.id === nodeId)
@@ -323,7 +331,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       const res = await fetch('/api/servers/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, planId, nodeId, name, eggId, promoCode }),
+        body: JSON.stringify({ userId: user.id, planId, nodeId, name, eggId, promoCode, periodDays, language }),
       })
       
       const data = await res.json()

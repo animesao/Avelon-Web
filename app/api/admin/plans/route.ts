@@ -62,6 +62,8 @@ export async function POST(request: NextRequest) {
         // Node selection fields
         vmNodeId: body.vmNodeId ?? null,
         vmNodeStrategy: body.vmNodeStrategy ?? null,
+        supportedLanguages: body.supportedLanguages ?? null,
+        billingPeriods: body.billingPeriods ?? null,
       },
     })
 
@@ -133,6 +135,8 @@ export async function PATCH(request: NextRequest) {
         // Node selection fields
         ...(data.vmNodeId !== undefined && { vmNodeId: data.vmNodeId }),
         ...(data.vmNodeStrategy !== undefined && { vmNodeStrategy: data.vmNodeStrategy }),
+        ...(data.supportedLanguages !== undefined && { supportedLanguages: data.supportedLanguages }),
+        ...(data.billingPeriods !== undefined && { billingPeriods: data.billingPeriods }),
       },
     })
 

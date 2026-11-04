@@ -1,0 +1,70 @@
+import crypto from "crypto"
+
+export interface FreeKassaPaymentOptions {
+  amount: number
+  orderId: string
+  email?: string
+}
+
+export interface FreeKassaPaymentResult {
+  url: string
+  orderId: string
+}
+
+export function getFreeKassaConfig() {
+  const shopId = process.env.FREEKASSA_SHOP_ID || ""
+  const secret1 = process.env.FREEKASSA_SECRET_1 || ""
+  const secret2 = process.env.FREEKASSA_SECRET_2 || ""
+
+  return { shopId, secret1, secret2 }
+}
+
+export function createFreeKassaPayment(options: FreeKassaPaymentOptions): FreeKassaPaymentResult {
+  const { shopId, secret1 } = getFreeKassaConfig()
+  const { amount, orderId, email } = options
+
+  // Форматируем сумму с двумя знаками после запятой или как целое
+  const formattedAmount = Number(amount).toFixed(2)
+  const currency = "RUB"
+
+  // Подпись для оплаты FreeKassa: md5(merchant_id:amount:secret_1:currency:order_id)
+  const signString = `${shopId}:${formattedAmount}:${secret1}:${currency}:${orderId}`
+  const signature = crypto.createHash("md5").update(signString).digest("hex")
+
+  const params = new URLSearchParams({
+    m: shopId,
+    oa: formattedAmount,
+    o: orderId,
+    s: signature,
+    currency,
+  })
+
+  if (email) {
+    params.append("em", email)
+  }
+
+  return {
+    url: `https://pay.freekassa.com/?${params.toString()}`,
+    orderId,
+  }
+}
+
+export function verifyFreeKassaWebhook(params: {
+  merchantId: string
+  amount: string
+  orderId: string
+  sign: string
+}): boolean {
+  const { shopId, secret2 } = getFreeKassaConfig()
+  const { merchantId, amount, orderId, sign } = params
+
+  if (shopId && merchantId !== shopId) {
+    return false
+  }
+
+  // Подпись оповещения FreeKassa: md5(merchant_id:amount:secret_2:order_id)
+  const signString = `${merchantId}:${amount}:${secret2}:${orderId}`
+  const expectedSign = crypto.createHash("md5").update(signString).digest("hex").toLowerCase()
+
+  return sign.toLowerCase() === expectedSign
+}

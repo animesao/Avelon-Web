@@ -69,6 +69,8 @@ export interface Plan {
   // Node selection fields
   vmNodeId?: number | null
   vmNodeStrategy?: string | null
+  supportedLanguages?: string | null
+  billingPeriods?: string | null
 }
 
 export interface ServerData {
