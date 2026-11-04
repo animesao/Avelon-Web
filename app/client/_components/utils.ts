@@ -3,8 +3,8 @@ import { currencies, Currency, ServerData, Node } from "./types"
 export const formatPrice = (price: number, currency: Currency) => {
   const { symbol, rate } = currencies[currency]
   const converted = price * rate
-  // Для рубля и гривны показываем целые числа
-  if (currency === "₽" || currency === "₴") return `${Math.round(converted)} ${symbol}`
+  // Для рубля показываем целые числа
+  if (currency === "₽") return `${Math.round(converted)} ${symbol}`
   // Для доллара и евро показываем 2 знака после запятой
   return `${converted.toFixed(2)} ${symbol}`
 }

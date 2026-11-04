@@ -37,7 +37,6 @@ const codingPlans = [
 
 const currencies = {
   RUB: { symbol: "₽", rate: 1, icon: RussianRuble },
-  UAH: { symbol: "₴", rate: 0.45, icon: () => <span className="text-xs font-bold">₴</span> },
   USD: { symbol: "$", rate: 0.011, icon: DollarSign },
   EUR: { symbol: "€", rate: 0.010, icon: Euro },
 }

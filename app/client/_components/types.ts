@@ -3,7 +3,6 @@ export const locationFlags: Record<string, string> = {
   fr: "/fr.png",
   ru: "/ru.png",
   nl: "/nl.png",
-  ua: "/ua.png",
   br: "/br.png",
   fi: "/finland.png",
 }
@@ -12,7 +11,6 @@ export const currencies = {
   "₽": { symbol: "₽", rate: 1, name: "Рубль" },
   "$": { symbol: "$", rate: 0.011, name: "Доллар" },
   "€": { symbol: "€", rate: 0.010, name: "Евро" },
-  "₴": { symbol: "₴", rate: 0.45, name: "Гривна" },
 }
 
 export type Currency = keyof typeof currencies
