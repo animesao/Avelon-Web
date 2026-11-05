@@ -24,9 +24,8 @@ export async function POST(request: NextRequest) {
     }
 
     const normalizedEmail = email.toLowerCase().trim()
-    const emailValidation = validateEmail(normalizedEmail)
-    if (!emailValidation.valid) {
-      return NextResponse.json({ error: emailValidation.error }, { status: 400 })
+    if (!validateEmail(normalizedEmail)) {
+      return NextResponse.json({ error: 'Некорректный email' }, { status: 400 })
     }
 
     // Проверяем существует ли пользователь

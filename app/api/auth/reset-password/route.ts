@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     const passwordValidation = validatePassword(password)
     if (!passwordValidation.valid) {
-      return NextResponse.json({ error: passwordValidation.error }, { status: 400 })
+      return NextResponse.json({ error: passwordValidation.errors[0] || 'Ненадежный пароль' }, { status: 400 })
     }
 
     const reset = await prisma.passwordReset.findUnique({
