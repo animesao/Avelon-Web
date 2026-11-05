@@ -77,7 +77,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium text-[11px]">
                 <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Биллинг активен
               </span>
@@ -86,7 +86,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
             </div>
 
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Текущий баланс</p>
-            <h1 className="font-heading text-4xl sm:text-5xl font-extrabold text-foreground tracking-tight font-mono">
+            <h1 className="font-heading text-4xl sm:text-5xl font-extrabold text-foreground tracking-tight">
               {user.balance.toFixed(0)}{" "}
               <span className="text-2xl sm:text-3xl font-sans text-muted-foreground font-normal">₽</span>
             </h1>
@@ -109,7 +109,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
           <div className="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">
             <div className="rounded-2xl border border-border/70 bg-card/70 p-4 min-w-[200px]">
               <div className="text-[11px] text-muted-foreground">Месячный расход</div>
-              <div className="text-lg font-bold font-mono text-foreground mt-0.5">
+              <div className="text-lg font-bold tabular-nums text-foreground mt-0.5">
                 {monthlyExpenses} <span className="text-xs font-sans text-muted-foreground">₽/мес</span>
               </div>
               <div className="text-[11px] text-muted-foreground mt-1">
@@ -157,7 +157,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                         : "bg-accent/30 hover:bg-accent/60 border-border/60 hover:border-foreground/30 text-foreground font-semibold"
                     }`}
                   >
-                    <span className="font-mono text-sm sm:text-base">{amt} ₽</span>
+                    <span className="font-semibold tabular-nums text-sm sm:text-base">{amt} ₽</span>
                   </button>
                 )
               })}
@@ -169,7 +169,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                 <label className="font-medium text-muted-foreground">
                   Или произвольная сумма:
                 </label>
-                <span className="text-[11px] font-mono text-muted-foreground">
+                <span className="text-[11px] text-muted-foreground">
                   Лимит: от 10 ₽ до 10 000 ₽
                 </span>
               </div>
@@ -184,7 +184,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                     setSelectedAmount(null)
                   }}
                   placeholder="Введите сумму (от 10 ₽ до 10 000 ₽)"
-                  className="w-full px-4 py-3.5 rounded-2xl border border-border/70 bg-accent/20 text-sm font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 focus:bg-accent/40 transition-all"
+                  className="w-full px-4 py-3.5 rounded-2xl border border-border/70 bg-accent/20 text-sm font-medium tabular-nums text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 focus:bg-accent/40 transition-all"
                 />
                 <span className="absolute right-4 text-xs font-semibold text-muted-foreground pointer-events-none">
                   RUB (₽)
@@ -221,7 +221,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-bold text-foreground">СБП НСПК</p>
-                      <span className="text-[10px] font-mono text-emerald-400 font-semibold">8.5%</span>
+                      <span className="text-[10px] font-semibold text-emerald-400">8.5%</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground truncate">QR + оплата по ссылке из банка</p>
                   </div>
@@ -234,7 +234,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-bold text-foreground">Криптоплатежи</p>
-                      <span className="text-[10px] font-mono text-amber-400 font-semibold">5%</span>
+                      <span className="text-[10px] font-semibold text-amber-400">5%</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground truncate">USDT (TRC20, TON), TON, BTC</p>
                   </div>
@@ -252,8 +252,8 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                     Политика конфиденциальности
                   </Link>
                 </div>
-                <div className="font-mono text-[10px] text-muted-foreground/70">
-                  Проверка: <strong className="text-foreground font-semibold">плаtega</strong>
+                <div className="text-[10px] text-muted-foreground/70">
+                  Проверка: <strong className="text-foreground font-semibold">platega</strong>
                 </div>
               </div>
             </div>
@@ -270,7 +270,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                 <Receipt className="size-4.5 text-primary" />
                 <h3 className="font-heading font-bold text-base text-foreground">История операций</h3>
               </div>
-              <span className="text-xs font-mono text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 {transactions.length} записей
               </span>
             </div>
@@ -315,7 +315,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <span className={`font-mono font-bold text-sm ${isPositive ? 'text-emerald-400' : 'text-foreground'}`}>
+                        <span className={`font-bold tabular-nums text-sm ${isPositive ? 'text-emerald-400' : 'text-foreground'}`}>
                           {isPositive ? '+' : ''}{tx.amount} ₽
                         </span>
                       </div>

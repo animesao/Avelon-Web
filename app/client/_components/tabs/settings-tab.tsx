@@ -105,7 +105,7 @@ export function SettingsTab({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground font-mono truncate">{user.email}</p>
+              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
               <div className="flex items-center gap-2 pt-0.5">
                 {user.emailVerified ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
@@ -152,7 +152,7 @@ export function SettingsTab({
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 Электронная почта
               </label>
-              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-accent/20 border border-border/50 text-sm font-mono text-muted-foreground flex items-center justify-between">
+              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-accent/20 border border-border/50 text-sm text-muted-foreground flex items-center justify-between">
                 <span className="truncate">{user.email}</span>
                 {user.emailVerified ? (
                   <span className="text-emerald-400 text-xs flex items-center gap-1 shrink-0 font-sans font-medium">
@@ -289,7 +289,7 @@ export function SettingsTab({
                     </div>
                     <div className="min-w-0 text-xs">
                       <p className="font-semibold text-foreground text-sm">{pteroAccount.username}</p>
-                      <p className="text-muted-foreground font-mono truncate">{pteroAccount.email}</p>
+                      <p className="text-muted-foreground truncate">{pteroAccount.email}</p>
                     </div>
                   </div>
 

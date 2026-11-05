@@ -225,7 +225,7 @@ function PaymentsContent() {
               плаtega
             </span>
           </div>
-          <span className="text-[11px] text-muted-foreground font-mono">Лимит: 10 000 ₽</span>
+          <span className="text-[11px] text-muted-foreground font-medium">Лимит: 10 000 ₽</span>
         </div>
 
         {/* Главная карточка */}
@@ -372,21 +372,21 @@ function PaymentsContent() {
             <div className="rounded-2xl border border-white/5 bg-background/50 p-4 space-y-2 text-xs">
               <div className="flex justify-between items-center text-muted-foreground">
                 <span>Email плательщика:</span>
-                <span className="font-mono text-foreground font-medium">{user.email}</span>
+                <span className="text-foreground font-medium">{user.email}</span>
               </div>
               <div className="flex justify-between items-center text-muted-foreground">
                 <span>Сумма пополнения:</span>
-                <span className="font-mono text-foreground font-medium">+{amountNumber.toLocaleString("ru-RU")} ₽</span>
+                <span className="text-foreground font-semibold tabular-nums">+{amountNumber.toLocaleString("ru-RU")} ₽</span>
               </div>
               {promoResult?.valid && promoResult.bonus && (
                 <div className="flex justify-between items-center text-emerald-400 font-medium">
                   <span>Бонус промокода:</span>
-                  <span className="font-mono">+{promoResult.bonus.toLocaleString("ru-RU")} ₽</span>
+                  <span className="font-semibold tabular-nums">+{promoResult.bonus.toLocaleString("ru-RU")} ₽</span>
                 </div>
               )}
               <div className="pt-2 border-t border-white/5 flex justify-between items-center">
                 <span className="font-semibold text-foreground">Баланс после зачисления:</span>
-                <span className="font-mono font-bold text-sm text-emerald-400">
+                <span className="font-bold tabular-nums text-sm text-emerald-400">
                   {newBalance.toLocaleString("ru-RU")} ₽
                 </span>
               </div>

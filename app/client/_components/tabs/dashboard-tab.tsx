@@ -190,7 +190,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium text-[11px]">
                 <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
                 Инфраструктура активна
               </span>
@@ -245,7 +245,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-bold font-mono text-foreground tracking-tight">
+            <div className="text-2xl font-bold tabular-nums text-foreground tracking-tight">
               {user.balance.toFixed(0)} <span className="text-base text-muted-foreground font-sans">₽</span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground flex items-center gap-1.5">
@@ -270,7 +270,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-bold font-mono text-foreground tracking-tight">
+            <div className="text-2xl font-bold tabular-nums text-foreground tracking-tight">
               {totalActiveServers} <span className="text-sm font-sans text-muted-foreground">/ {totalServers} всего</span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground flex items-center gap-1.5">
@@ -289,7 +289,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-bold font-mono text-foreground tracking-tight">
+            <div className="text-2xl font-bold tabular-nums text-foreground tracking-tight">
               {monthlySpend} <span className="text-base text-muted-foreground font-sans">₽/мес</span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -336,7 +336,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
             <div className="flex items-center gap-2">
               <Server className="size-4.5 text-primary" />
               <h2 className="font-heading text-lg font-bold text-foreground">Мои серверы и инстансы</h2>
-              <span className="px-2 py-0.5 rounded-full bg-accent text-[11px] font-mono text-muted-foreground">
+              <span className="px-2 py-0.5 rounded-full bg-accent text-[11px] font-semibold tabular-nums text-muted-foreground">
                 {totalServers}
               </span>
             </div>
@@ -455,7 +455,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="font-heading font-semibold text-sm text-foreground truncate">{vds.name}</p>
-                          <span className="text-[10px] bg-blue-500/10 border border-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono font-medium">
+                          <span className="text-[10px] bg-blue-500/10 border border-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-bold">
                             VDS
                           </span>
                           <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${
@@ -471,10 +471,10 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                           <span className="font-medium text-foreground/80">{vds.planName || 'VDS'}</span>
                           <span>•</span>
                           <span>{vds.price || 0} ₽/мес</span>
-                          {vds.ip && (
+                          {(vds as any).ip && (
                             <>
                               <span>•</span>
-                              <span className="font-mono text-muted-foreground/90">{vds.ip}</span>
+                              <span className="font-mono text-muted-foreground/90">{(vds as any).ip}</span>
                             </>
                           )}
                         </div>
