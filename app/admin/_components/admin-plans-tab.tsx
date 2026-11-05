@@ -1,14 +1,16 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { createPortal } from "react-dom"
 import { notify } from "@/lib/notify"
 import { 
   CreditCard, Plus, Trash2, Edit, Save, X, Search, RefreshCw,
   Server, Cpu, Database, Check, Layers, AlertCircle,
   Eye, EyeOff, Globe, Zap, MemoryStick, HardDrive, Shield,
   Tag, Clock, Sliders, CheckCircle2, ChevronRight, Star,
-  Cloud, Code, FileText, Settings, Sparkles, Filter
+  Cloud, Code, FileText, Settings, Sparkles, Filter, ArrowUp, ArrowDown
 } from "lucide-react"
+import { CustomSelect } from "@/components/admin/custom-select"
 
 export interface LinkedLocation {
   id: string
@@ -90,16 +92,24 @@ export interface AvailableEgg {
   nestName: string | null
 }
 
-const DEFAULT_CATEGORIES = [
+export interface PlanCategoryConfig {
+  key: string
+  name: string
+  visible: boolean
+  order: number
+}
+
+const DEFAULT_CATEGORIES: PlanCategoryConfig[] = [
   { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
   { key: "CODING", name: "Coding", visible: true, order: 2 },
-  { key: "VDS", name: "VDS / VPS", visible: true, order: 3 },
+  { key: "VDS", name: "VDS", visible: true, order: 3 },
   { key: "DEDICATED", name: "Дедики", visible: true, order: 4 },
   { key: "DOMAIN", name: "Домены", visible: true, order: 5 },
   { key: "STORAGEBOX", name: "StorageBox", visible: true, order: 6 },
 ]
 
 export function AdminPlansTab() {
+  const [mounted, setMounted] = useState(false)
   const [plans, setPlans] = useState<PlanData[]>([])
   const [availableLocations, setAvailableLocations] = useState<AvailableLocation[]>([])
   const [availableNodes, setAvailableNodes] = useState<AvailableNode[]>([])
@@ -120,9 +130,12 @@ export function AdminPlansTab() {
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  // Categories config modal
+  // Categories config
   const [showCategoryModal, setShowCategoryModal] = useState(false)
-  const [categoriesConfig, setCategoriesConfig] = useState(DEFAULT_CATEGORIES)
+  const [categoriesConfig, setCategoriesConfig] = useState<PlanCategoryConfig[]>(DEFAULT_CATEGORIES)
+  const [editingCategoryList, setEditingCategoryList] = useState<PlanCategoryConfig[]>([])
+  const [newCatName, setNewCatName] = useState("")
+  const [newCatKey, setNewCatKey] = useState("")
 
   // Form state
   const [formName, setFormName] = useState("")
@@ -149,18 +162,69 @@ export function AdminPlansTab() {
   const [formDurationValue, setFormDurationValue] = useState<number | string>(30)
   const [formDurationUnit, setFormDurationUnit] = useState("DAYS")
 
-  // Locations & Nodes assignment (New node system!)
+  // Locations & Nodes assignment
   const [formAllLocations, setFormAllLocations] = useState(true)
   const [formLocationIds, setFormLocationIds] = useState<string[]>([])
   const [formNodeStrategy, setFormNodeStrategy] = useState("auto")
   const [formSpecificNodeId, setFormSpecificNodeId] = useState("")
 
   // VDS specific
-  const [formVmPresetId, setFormVmPresetId] = useState<number | string>("")
+  const [formVmPresetId, setFormVmPresetId] = useState<string>("")
   const [formVdsCpuModel, setFormVdsCpuModel] = useState("")
 
   // Eggs (Minecraft / Coding)
   const [formAllowedEggIds, setFormAllowedEggIds] = useState<string[]>([])
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Lock body scroll when any modal is open
+  useEffect(() => {
+    if (showModal || showCategoryModal) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [showModal, showCategoryModal])
+
+  const loadCategoriesConfig = async () => {
+    try {
+      const res = await fetch("/api/admin/settings")
+      if (res.ok) {
+        const settings = await res.json()
+        const catSetting = settings.find((s: { key: string }) => s.key === "planCategories")
+        if (catSetting && catSetting.value) {
+          const parsed = JSON.parse(catSetting.value)
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setCategoriesConfig(parsed)
+          }
+        }
+      }
+    } catch {}
+  }
+
+  const saveCategoriesConfig = async (newConfig: PlanCategoryConfig[]) => {
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: "planCategories", value: JSON.stringify(newConfig) })
+      })
+      if (res.ok) {
+        setCategoriesConfig(newConfig)
+        setShowCategoryModal(false)
+        notify.success("Категории успешно сохранены")
+      } else {
+        notify.error("Ошибка сохранения категорий")
+      }
+    } catch {
+      notify.error("Ошибка сети при сохранении категорий")
+    }
+  }
 
   const fetchPlansAndMeta = async () => {
     setLoading(true)
@@ -186,6 +250,8 @@ export function AdminPlansTab() {
         const presets = await vmPresetsRes.json()
         setVmPresets(Array.isArray(presets) ? presets : presets.presets || [])
       }
+
+      await loadCategoriesConfig()
     } catch (e: any) {
       notify.error("Ошибка загрузки тарифов")
     } finally {
@@ -213,7 +279,7 @@ export function AdminPlansTab() {
     setModalTab("general")
     setFormName("")
     setFormSlug("")
-    setFormCategory(categoryFilter === "ALL" ? "MINECRAFT" : categoryFilter)
+    setFormCategory(categoryFilter === "ALL" ? (categoriesConfig[0]?.key || "MINECRAFT") : categoryFilter)
     setFormDescription("")
     setFormPrice(150)
     setFormDiscount(0)
@@ -238,7 +304,7 @@ export function AdminPlansTab() {
     setFormNodeStrategy("auto")
     setFormSpecificNodeId("")
 
-    setFormVmPresetId(vmPresets.length > 0 ? vmPresets[0].id : "")
+    setFormVmPresetId(vmPresets.length > 0 ? String(vmPresets[0].id) : "")
     setFormVdsCpuModel("")
 
     setFormAllowedEggIds(availableEggs.slice(0, 3).map(e => e.id))
@@ -270,7 +336,6 @@ export function AdminPlansTab() {
     setFormDurationValue(plan.durationValue || 30)
     setFormDurationUnit(plan.durationUnit || "DAYS")
 
-    // Locations assignment
     const linked = plan.linkedLocations || []
     setFormAllLocations(plan.isAvailableInAllLocations || linked.length === availableLocations.length || linked.length === 0)
     setFormLocationIds(linked.map(l => l.id))
@@ -377,11 +442,9 @@ export function AdminPlansTab() {
         renewalValue: Number(formDurationValue) || 30,
         renewalUnit: formDurationUnit,
 
-        // Привязка локаций из новой системы
         allLocations: formAllLocations,
         locationIds: formAllLocations ? null : formLocationIds,
 
-        // Ноды / VMManager
         vmPresetId: formCategory === "VDS" && formVmPresetId ? Number(formVmPresetId) : null,
         vmNodeStrategy: formNodeStrategy || "auto",
         vmNodeId: formSpecificNodeId ? Number(formSpecificNodeId) : null,
@@ -460,7 +523,7 @@ export function AdminPlansTab() {
         return false
       }
 
-      // Location filter (New node system feature!)
+      // Location filter
       if (locationFilter !== "ALL") {
         const linked = p.linkedLocations || []
         const isLinked = linked.some(l => l.id === locationFilter)
@@ -489,7 +552,7 @@ export function AdminPlansTab() {
   ).length
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6">
       {/* Шапка раздела тарифов */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card/40 backdrop-blur-xl p-5 shadow-sm">
         <div>
@@ -521,7 +584,12 @@ export function AdminPlansTab() {
 
           <button
             type="button"
-            onClick={() => setShowCategoryModal(true)}
+            onClick={() => {
+              setEditingCategoryList(JSON.parse(JSON.stringify(categoriesConfig)))
+              setNewCatName("")
+              setNewCatKey("")
+              setShowCategoryModal(true)
+            }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border/60 bg-accent/30 hover:bg-accent text-xs font-medium text-foreground transition-all cursor-pointer"
           >
             <Settings className="size-3.5" />
@@ -593,32 +661,36 @@ export function AdminPlansTab() {
             />
           </div>
 
-          {/* Фильтр по локациям (Новая система нод!) */}
-          <div className="flex items-center gap-1.5">
-            <Globe className="size-3.5 text-muted-foreground shrink-0" />
-            <select
+          {/* Фильтры в дизайне биллинга через CustomSelect */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Локации */}
+            <CustomSelect
+              size="sm"
+              options={[
+                { value: "ALL", label: "Все локации", icon: <Globe className="size-3.5 text-blue-400" /> },
+                ...availableLocations.map(loc => ({
+                  value: loc.id,
+                  label: `${loc.name} (${loc.countryCode.toUpperCase()})`,
+                  icon: loc.flag ? <img src={loc.flag} alt="" className="size-3.5 rounded-sm object-cover" /> : <Globe className="size-3.5 text-muted-foreground" />
+                }))
+              ]}
               value={locationFilter}
-              onChange={e => setLocationFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl bg-accent/40 border border-border/40 text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
-            >
-              <option value="ALL">Все локации</option>
-              {availableLocations.map(loc => (
-                <option key={loc.id} value={loc.id}>
-                  {loc.name} ({loc.countryCode.toUpperCase()})
-                </option>
-              ))}
-            </select>
+              onChange={setLocationFilter}
+              className="w-44"
+            />
 
-            {/* Фильтр по статусу */}
-            <select
+            {/* Статус */}
+            <CustomSelect
+              size="sm"
+              options={[
+                { value: "ALL", label: "Все статусы" },
+                { value: "ACTIVE", label: "Только активные", icon: <CheckCircle2 className="size-3.5 text-emerald-400" /> },
+                { value: "INACTIVE", label: "Скрытые", icon: <EyeOff className="size-3.5 text-zinc-400" /> }
+              ]}
               value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value as any)}
-              className="px-2.5 py-1.5 rounded-xl bg-accent/40 border border-border/40 text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
-            >
-              <option value="ALL">Все статусы</option>
-              <option value="ACTIVE">Только активные</option>
-              <option value="INACTIVE">Скрытые</option>
-            </select>
+              onChange={(val) => setStatusFilter(val as any)}
+              className="w-40"
+            />
           </div>
         </div>
 
@@ -798,7 +870,7 @@ export function AdminPlansTab() {
                     </div>
                   </div>
 
-                  {/* БЛОК ЛОКАЦИЙ И СТРАТЕГИИ НОД (НОВАЯ СИСТЕМА) */}
+                  {/* БЛОК ЛОКАЦИЙ И СТРАТЕГИИ НОД */}
                   <div className="rounded-xl border border-border/40 bg-accent/20 p-2.5 space-y-2 text-[11px]">
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span className="flex items-center gap-1.5 font-medium">
@@ -881,12 +953,12 @@ export function AdminPlansTab() {
         </div>
       )}
 
-      {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ И РЕДАКТИРОВАНИЯ ТАРИФА */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-2xl max-h-[92vh] rounded-3xl border border-border/70 bg-card shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+      {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ И РЕДАКТИРОВАНИЯ ТАРИФА (PORTALED TO BODY - ВСЕГДА В ЦЕНТРЕ ЭКРАНА БЕЗ ЛИСТАНИЯ) */}
+      {mounted && showModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-hidden animate-in fade-in duration-200">
+          <div className="w-full max-w-2xl max-h-[88vh] my-auto rounded-3xl border border-border/70 bg-card shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Шапка модалки */}
-            <div className="p-4 sm:p-5 border-b border-border/50 flex items-center justify-between bg-card/60">
+            <div className="p-4 sm:p-5 border-b border-border/50 flex items-center justify-between bg-card/60 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="size-9 rounded-xl bg-foreground/10 flex items-center justify-center text-foreground">
                   <CreditCard className="size-5" />
@@ -911,7 +983,7 @@ export function AdminPlansTab() {
             </div>
 
             {/* Вкладки модалки */}
-            <div className="px-4 sm:px-5 pt-3 border-b border-border/40 flex items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+            <div className="px-4 sm:px-5 pt-2.5 border-b border-border/40 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] shrink-0">
               {[
                 { id: "general", label: "Ресурсы и данные", icon: Sliders },
                 { id: "pricing", label: "Цены и периоды", icon: CreditCard },
@@ -934,11 +1006,11 @@ export function AdminPlansTab() {
               ))}
             </div>
 
-            {/* Форма */}
-            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+            {/* Форма с независимым скроллом */}
+            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 [scrollbar-width:thin]">
               {/* ВКЛАДКА 1: ОСНОВНЫЕ ДАННЫЕ И РЕСУРСЫ */}
               {modalTab === "general" && (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-4 animate-in fade-in duration-150">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Название */}
                     <div className="space-y-1.5">
@@ -975,20 +1047,18 @@ export function AdminPlansTab() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Категория */}
+                    {/* Категория через CustomSelect в дизайне биллинга */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-foreground">Категория тарифа</label>
-                      <select
+                      <CustomSelect
+                        size="md"
+                        options={categoriesConfig.map(c => ({
+                          value: c.key,
+                          label: c.name
+                        }))}
                         value={formCategory}
-                        onChange={e => setFormCategory(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-accent/40 border border-border/50 text-xs text-foreground focus:outline-none focus:border-primary"
-                      >
-                        {categoriesConfig.map(c => (
-                          <option key={c.key} value={c.key}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setFormCategory}
+                      />
                     </div>
 
                     {/* Сортировка */}
@@ -1141,7 +1211,7 @@ export function AdminPlansTab() {
 
               {/* ВКЛАДКА 2: ЦЕНЫ И ПЕРИОДЫ */}
               {modalTab === "pricing" && (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-4 animate-in fade-in duration-150">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Цена */}
                     <div className="space-y-1.5">
@@ -1208,23 +1278,24 @@ export function AdminPlansTab() {
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-foreground">Единица измерения</label>
-                      <select
+                      <CustomSelect
+                        size="md"
+                        options={[
+                          { value: "DAYS", label: "Дней" },
+                          { value: "MONTHS", label: "Месяцев" },
+                          { value: "HOURS", label: "Часов" }
+                        ]}
                         value={formDurationUnit}
-                        onChange={e => setFormDurationUnit(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl bg-background/60 border border-border/50 text-xs text-foreground"
-                      >
-                        <option value="DAYS">Дней</option>
-                        <option value="MONTHS">Месяцев</option>
-                        <option value="HOURS">Часов</option>
-                      </select>
+                        onChange={setFormDurationUnit}
+                      />
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* ВКЛАДКА 3: ЛОКАЦИИ И НОДЫ (НОВАЯ СИСТЕМА) */}
+              {/* ВКЛАДКА 3: ЛОКАЦИИ И НОДЫ */}
               {modalTab === "locations" && (
-                <div className="space-y-5 animate-in fade-in duration-200">
+                <div className="space-y-5 animate-in fade-in duration-150">
                   {/* Выбор доступных локаций */}
                   <div className="space-y-3 rounded-2xl border border-border/50 bg-accent/20 p-4">
                     <div className="flex items-center justify-between">
@@ -1287,7 +1358,7 @@ export function AdminPlansTab() {
                     )}
                   </div>
 
-                  {/* Стратегия распределения нод (Pterodactyl & VMManager) */}
+                  {/* Стратегия распределения нод */}
                   <div className="space-y-3 rounded-2xl border border-border/50 bg-accent/20 p-4">
                     <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                       <Zap className="size-4 text-emerald-400" />
@@ -1336,22 +1407,22 @@ export function AdminPlansTab() {
                     </div>
 
                     {formNodeStrategy === "specific" && (
-                      <div className="pt-2">
-                        <label className="text-xs font-semibold text-foreground mb-1 block">
+                      <div className="pt-2 space-y-1.5">
+                        <label className="text-xs font-semibold text-foreground block">
                           Выберите ноду по умолчанию
                         </label>
-                        <select
+                        <CustomSelect
+                          size="md"
+                          options={[
+                            { value: "", label: "Не выбрана (авто-определение)" },
+                            ...availableNodes.map(node => ({
+                              value: node.id,
+                              label: `${node.name} (${node.locationName || node.countryCode || "Default"})`
+                            }))
+                          ]}
                           value={formSpecificNodeId}
-                          onChange={e => setFormSpecificNodeId(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-background/60 border border-border/50 text-xs text-foreground focus:outline-none focus:border-primary"
-                        >
-                          <option value="">Не выбрана (авто-определение)</option>
-                          {availableNodes.map(node => (
-                            <option key={node.id} value={node.id}>
-                              {node.name} ({node.locationName || node.countryCode || "Default"})
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setFormSpecificNodeId}
+                        />
                       </div>
                     )}
                   </div>
@@ -1366,18 +1437,18 @@ export function AdminPlansTab() {
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-semibold text-foreground">Пресет конфигурации VM</label>
-                        <select
+                        <CustomSelect
+                          size="md"
+                          options={[
+                            { value: "", label: "Без пресета (кастомные параметры)" },
+                            ...vmPresets.map((p: any) => ({
+                              value: String(p.id),
+                              label: `${p.name} (${p.cpu_number} vCPU, ${Math.round((p.ram_mib || 0) / 1024)} GB RAM)`
+                            }))
+                          ]}
                           value={formVmPresetId}
-                          onChange={e => setFormVmPresetId(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-background/60 border border-border/50 text-xs text-foreground focus:outline-none focus:border-primary"
-                        >
-                          <option value="">Без пресета (кастомные параметры)</option>
-                          {vmPresets.map((p: any) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} ({p.cpu_number} vCPU, {Math.round((p.ram_mib || 0) / 1024)} GB RAM)
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setFormVmPresetId}
+                        />
                       </div>
 
                       <div className="space-y-1.5">
@@ -1397,12 +1468,12 @@ export function AdminPlansTab() {
 
               {/* ВКЛАДКА 4: ЯДРА И DOCKER (PTERODACTYL EGGS) */}
               {modalTab === "eggs" && (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-4 animate-in fade-in duration-150">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-semibold text-foreground">Поддерживаемые ядра и образы</h4>
                       <p className="text-[11px] text-muted-foreground">
-                        Отметьте яйца (eggs), которые будут доступны клиентам при создании сервера на этом тарифе
+                        Отметьте ядра (eggs), которые будут доступны клиентам при создании сервера на этом тарифе
                       </p>
                     </div>
 
@@ -1456,7 +1527,7 @@ export function AdminPlansTab() {
               )}
 
               {/* Кнопки футера */}
-              <div className="pt-4 border-t border-border/40 flex items-center justify-end gap-2.5">
+              <div className="pt-4 border-t border-border/40 flex items-center justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
@@ -1475,75 +1546,233 @@ export function AdminPlansTab() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* МОДАЛКА УПРАВЛЕНИЯ КАТЕГОРИЯМИ ТАРИФОВ */}
-      {showCategoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-3xl border border-border/70 bg-card p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border/50 pb-3">
-              <h3 className="font-heading font-bold text-sm text-foreground flex items-center gap-2">
-                <Settings className="size-4" />
-                Категории тарифов
-              </h3>
-              <button
+      {/* МОДАЛКА УПРАВЛЕНИЯ КАТЕГОРИЯМИ ТАРИФОВ (PORTALED TO BODY - С ДОБАВЛЕНИЕМ И УДАЛЕНИЕМ КАТЕГОРИЙ) */}
+      {mounted && showCategoryModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-hidden animate-in fade-in duration-200">
+          <div className="w-full max-w-lg max-h-[85vh] my-auto rounded-3xl border border-border/70 bg-card shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Шапка модалки категорий */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border/50 shrink-0">
+              <div className="flex items-center gap-2">
+                <Settings className="size-5 text-foreground" />
+                <h2 className="font-heading font-bold text-sm text-foreground">Управление категориями тарифов</h2>
+              </div>
+              <button 
                 type="button"
-                onClick={() => setShowCategoryModal(false)}
-                className="size-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground"
+                onClick={() => setShowCategoryModal(false)} 
+                className="size-8 rounded-lg flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <p className="text-xs text-muted-foreground">
-              Включение, отключение и порядок отображения категорий в клиентской панели и админке:
-            </p>
+            <div className="p-5 space-y-4 overflow-y-auto flex-1 [scrollbar-width:thin]">
+              <p className="text-xs text-muted-foreground">
+                Создавайте свои категории, настраивайте названия, порядок сортировки или скрывайте ненужные в клиентской панели.
+              </p>
 
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              {categoriesConfig.map((cat, idx) => (
-                <div
-                  key={cat.key}
-                  className="flex items-center justify-between p-2.5 rounded-xl border border-border/50 bg-accent/20 text-xs"
-                >
-                  <div className="flex items-center gap-2 font-semibold text-foreground">
-                    <span>{cat.name}</span>
-                    <span className="text-[10px] font-mono text-muted-foreground uppercase">
-                      ({cat.key})
-                    </span>
-                  </div>
-
-                  <label className="flex items-center gap-2 cursor-pointer">
+              {/* Блок добавления новой категории */}
+              <div className="p-3.5 rounded-2xl border border-dashed border-border/80 bg-accent/20 space-y-3">
+                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Plus className="size-3.5 text-emerald-400" />
+                  Добавить новую категорию
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-muted-foreground mb-1">Название (например: Боты / VPN)</label>
                     <input
-                      type="checkbox"
-                      checked={cat.visible}
-                      onChange={e => {
-                        const updated = [...categoriesConfig]
-                        updated[idx].visible = e.target.checked
-                        setCategoriesConfig(updated)
+                      type="text"
+                      value={newCatName}
+                      onChange={(e) => {
+                        setNewCatName(e.target.value)
+                        if (!newCatKey) {
+                          const generated = e.target.value
+                            .trim()
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9]/g, '_')
+                          setNewCatKey(generated)
+                        }
                       }}
-                      className="size-4 rounded text-primary"
+                      placeholder="Название категории"
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-background border border-border text-xs text-foreground focus:outline-none focus:border-primary"
                     />
-                    <span className="text-[11px] text-muted-foreground">Видима</span>
-                  </label>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-muted-foreground mb-1">Ключ ID (латиницей, например: VPN)</label>
+                    <input
+                      type="text"
+                      value={newCatKey}
+                      onChange={(e) => setNewCatKey(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
+                      placeholder="KEY_ID"
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-background border border-border text-xs font-mono text-foreground focus:outline-none focus:border-primary uppercase"
+                    />
+                  </div>
                 </div>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const key = newCatKey.trim()
+                    const name = newCatName.trim()
+                    if (!name) {
+                      notify.error('Введите название категории')
+                      return
+                    }
+                    if (!key) {
+                      notify.error('Введите ключ категории')
+                      return
+                    }
+                    if (editingCategoryList.some(c => c.key === key)) {
+                      notify.error(`Категория с ключом "${key}" уже существует`)
+                      return
+                    }
+                    const newCat: PlanCategoryConfig = {
+                      key,
+                      name,
+                      visible: true,
+                      order: editingCategoryList.length + 1
+                    }
+                    setEditingCategoryList([...editingCategoryList, newCat])
+                    setNewCatName('')
+                    setNewCatKey('')
+                    notify.success(`Категория "${name}" добавлена`)
+                  }}
+                  className="w-full py-2 px-3 rounded-xl bg-foreground/10 hover:bg-foreground/20 text-foreground text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="size-3.5" />
+                  <span>Добавить категорию</span>
+                </button>
+              </div>
+
+              {/* Список категорий с возможностью редактирования, перемещения и удаления */}
+              <div className="space-y-2">
+                {editingCategoryList.map((cat, idx) => (
+                  <div 
+                    key={cat.key} 
+                    className={`flex items-center gap-2.5 p-3 rounded-2xl border transition-all ${
+                      cat.visible ? 'border-border/60 bg-accent/20' : 'border-border/30 bg-accent/5 opacity-60'
+                    }`}
+                  >
+                    {/* Переключатель видимости */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const updated = [...editingCategoryList]
+                        updated[idx].visible = !updated[idx].visible
+                        setEditingCategoryList(updated)
+                      }}
+                      title={cat.visible ? 'Скрыть категорию' : 'Показать категорию'}
+                      className={`size-8 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                        cat.visible ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' : 'bg-accent text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {cat.visible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+                    </button>
+
+                    {/* Поле редактирования названия */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-muted text-muted-foreground font-semibold">
+                          {cat.key}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {cat.visible ? 'Отображается' : 'Скрыта'}
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        value={cat.name}
+                        onChange={(e) => {
+                          const updated = [...editingCategoryList]
+                          updated[idx].name = e.target.value
+                          setEditingCategoryList(updated)
+                        }}
+                        placeholder="Название категории"
+                        className="w-full px-2.5 py-1 rounded-xl bg-background border border-border/50 text-xs text-foreground focus:outline-none focus:border-primary"
+                      />
+                    </div>
+
+                    {/* Кнопки порядка и удаления */}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          if (idx === 0) return
+                          const updated = [...editingCategoryList]
+                          const temp = updated[idx]
+                          updated[idx] = updated[idx - 1]
+                          updated[idx - 1] = temp
+                          updated.forEach((c, i) => c.order = i + 1)
+                          setEditingCategoryList(updated)
+                        }}
+                        title="Поднять выше"
+                        className="size-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-20 cursor-pointer"
+                      >
+                        <ArrowUp className="size-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={idx === editingCategoryList.length - 1}
+                        onClick={() => {
+                          if (idx === editingCategoryList.length - 1) return
+                          const updated = [...editingCategoryList]
+                          const temp = updated[idx]
+                          updated[idx] = updated[idx + 1]
+                          updated[idx + 1] = temp
+                          updated.forEach((c, i) => c.order = i + 1)
+                          setEditingCategoryList(updated)
+                        }}
+                        title="Опустить ниже"
+                        className="size-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-20 cursor-pointer"
+                      >
+                        <ArrowDown className="size-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!confirm(`Вы действительно хотите удалить категорию "${cat.name}"?`)) return
+                          const updated = editingCategoryList.filter((_, i) => i !== idx)
+                          updated.forEach((c, i) => c.order = i + 1)
+                          setEditingCategoryList(updated)
+                          notify.success(`Категория "${cat.name}" удалена из списка`)
+                        }}
+                        title="Удалить категорию"
+                        className="size-7 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-muted-foreground hover:text-red-400 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  notify.success("Настройки категорий сохранены")
-                  setShowCategoryModal(false)
-                }}
-                className="px-4 py-2 rounded-xl bg-foreground text-background font-semibold text-xs cursor-pointer"
+            {/* Футер модалки категорий */}
+            <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-border/50 bg-card shrink-0">
+              <button 
+                type="button" 
+                onClick={() => setShowCategoryModal(false)} 
+                className="px-4 py-2 text-xs rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
               >
-                Готово
+                Отмена
+              </button>
+              <button 
+                type="button" 
+                onClick={() => saveCategoriesConfig(editingCategoryList)} 
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-foreground text-background hover:scale-[1.02] transition-transform cursor-pointer shadow-sm"
+              >
+                <Save className="size-3.5" />
+                <span>Сохранить категории</span>
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

@@ -141,35 +141,38 @@ export function LocationsStatus() {
                 nodes.map((nodeStatus, idx) => (
                   <div
                     key={nodeStatus.id || idx}
-                    className="flex items-center justify-between px-3.5 sm:px-5 py-3 hover:bg-white/5 transition-colors gap-2"
+                    className="flex items-center justify-between px-4 sm:px-6 py-3.5 hover:bg-white/5 transition-colors gap-2"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="size-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                      <span className="font-semibold text-xs sm:text-sm text-foreground truncate max-w-[150px] sm:max-w-none">
+                      {nodeStatus.node?.countryCode && (
+                        <img src={`/${nodeStatus.node.countryCode}.png`} alt="" className="size-3.5 rounded-sm shrink-0" />
+                      )}
+                      <span className="font-semibold text-xs sm:text-sm text-foreground truncate">
                         {nodeStatus.node?.name || nodeStatus.name}
                       </span>
                       {nodeStatus.node?.locationName && (
-                        <span className="text-xs text-muted-foreground hidden sm:inline truncate">
+                        <span className="text-xs text-muted-foreground truncate">
                           ({nodeStatus.node.locationName})
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs">
+                    <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0 pr-1">
                       {nodeStatus.responseTime && (
                         <span className="text-muted-foreground bg-muted/40 px-2 py-0.5 rounded-md font-medium tabular-nums">
-                          {nodeStatus.responseTime} ms
+                          {nodeStatus.responseTime} мс
                         </span>
                       )}
                       {nodeStatus.isOnline ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold tracking-wide">
-                          <CheckCircle2 className="size-4" />
-                          <span className="hidden sm:inline">ONLINE</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-semibold tracking-wide text-[11px] sm:text-xs">
+                          <CheckCircle2 className="size-3.5" />
+                          <span>Онлайн</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-red-400 font-semibold tracking-wide">
-                          <XCircle className="size-4" />
-                          <span className="hidden sm:inline">OFFLINE</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 font-semibold tracking-wide text-[11px] sm:text-xs">
+                          <XCircle className="size-3.5" />
+                          <span>Не в сети</span>
                         </span>
                       )}
                     </div>

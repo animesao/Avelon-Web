@@ -1232,12 +1232,12 @@ function ServerCard({
               <HardDrive className="size-3 text-emerald-400" />
               {formatBytes(server.plan.disk)}
             </span>
-            {server.node && (
+            {(server.location || server.node) && (
               <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
-                {server.node.countryCode && locationFlags[server.node.countryCode] && (
-                  <img src={locationFlags[server.node.countryCode]} alt="" className="size-3.5 rounded-sm" />
+                {(server.location?.countryCode || server.node?.countryCode) && locationFlags[server.location?.countryCode || server.node?.countryCode || ''] && (
+                  <img src={locationFlags[server.location?.countryCode || server.node?.countryCode || '']} alt="" className="size-3.5 rounded-sm" />
                 )}
-                <span>{server.node.locationName || server.node.name}</span>
+                <span>{server.location?.name || server.node?.locationName || server.node?.name}</span>
               </span>
             )}
           </div>
@@ -1369,14 +1369,14 @@ function ServerCard({
               <span className="text-muted-foreground">Тариф</span>
               <span className="font-semibold text-foreground">{server.plan.name} ({server.plan.price} ₽/мес)</span>
             </div>
-            {server.node && (
+            {(server.location || server.node) && (
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Локация</span>
                 <span className="font-medium text-foreground flex items-center gap-1.5">
-                  {server.node.countryCode && locationFlags[server.node.countryCode] && (
-                    <img src={locationFlags[server.node.countryCode]} alt="" className="size-3.5 rounded-sm" />
+                  {(server.location?.countryCode || server.node?.countryCode) && locationFlags[server.location?.countryCode || server.node?.countryCode || ''] && (
+                    <img src={locationFlags[server.location?.countryCode || server.node?.countryCode || '']} alt="" className="size-3.5 rounded-sm" />
                   )}
-                  {server.node.locationName || server.node.name}
+                  {server.location?.name || server.node?.locationName || server.node?.name}
                 </span>
               </div>
             )}

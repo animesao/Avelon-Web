@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { notify } from "@/lib/notify"
 import { 
   Globe2, Plus, Trash2, Edit, Save, X, Search, RefreshCw,
@@ -8,6 +9,7 @@ import {
   ExternalLink, ArrowUpDown, ChevronRight, CheckCircle2,
   XCircle, Sliders, ShieldCheck, Zap, Activity, Info, Star
 } from "lucide-react"
+import { CustomSelect } from "@/components/admin/custom-select"
 
 export interface ServerLocationData {
   id: string
@@ -85,6 +87,7 @@ const PRESET_COUNTRIES = [
 ]
 
 export function AdminLocationsTab() {
+  const [mounted, setMounted] = useState(false)
   const [locations, setLocations] = useState<ServerLocationData[]>([])
   const [availableNodes, setAvailableNodes] = useState<AvailableNode[]>([])
   const [availableClusters, setAvailableClusters] = useState<AvailableCluster[]>([])
@@ -96,6 +99,22 @@ export function AdminLocationsTab() {
 
   // Modal state
   const [showModal, setShowModal] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (showModal) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [showModal])
   const [editingLocation, setEditingLocation] = useState<ServerLocationData | null>(null)
   const [modalTab, setModalTab] = useState<"general" | "plans" | "ptero" | "vm">("general")
   const [saving, setSaving] = useState(false)
@@ -791,9 +810,9 @@ export function AdminLocationsTab() {
       )}
 
       {/* МОДАЛЬНОЕ ОКНО СОЗДАНИЯ / РЕДАКТИРОВАНИЯ ЛОКАЦИИ */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-2xl max-h-[90vh] rounded-3xl border border-border/70 bg-card shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+      {mounted && showModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-2xl max-h-[90vh] my-auto rounded-3xl border border-border/70 bg-card shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Шапка модального окна */}
             <div className="p-4 sm:p-5 border-b border-border/50 flex items-center justify-between bg-card/60">
               <div className="flex items-center gap-2.5">
@@ -1311,18 +1330,18 @@ export function AdminLocationsTab() {
                         Кластер VMmanager
                       </label>
                       {availableClusters.length > 0 ? (
-                        <select
+                        <CustomSelect
                           value={formVmClusterId}
-                          onChange={e => setFormVmClusterId(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-accent/40 border border-border/50 text-xs text-foreground focus:outline-none focus:border-primary"
-                        >
-                          <option value="">Не привязан (по умолчанию из плана)</option>
-                          {availableClusters.map(cl => (
-                            <option key={cl.id} value={cl.vmManagerId}>
-                              {cl.name} (ID: {cl.vmManagerId})
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setFormVmClusterId}
+                          placeholder="Не привязан (по умолчанию из плана)"
+                          options={[
+                            { value: "", label: "Не привязан (по умолчанию из плана)" },
+                            ...availableClusters.map(cl => ({
+                              value: String(cl.vmManagerId),
+                              label: `${cl.name} (ID: ${cl.vmManagerId})`,
+                            }))
+                          ]}
+                        />
                       ) : (
                         <input
                           type="number"
@@ -1369,15 +1388,15 @@ export function AdminLocationsTab() {
                       <label className="text-xs font-semibold text-foreground">
                         Стратегия выбора ноды VDS
                       </label>
-                      <select
+                      <CustomSelect
                         value={formVmStrategy}
-                        onChange={e => setFormVmStrategy(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-accent/40 border border-border/50 text-xs text-foreground focus:outline-none focus:border-primary"
-                      >
-                        <option value="auto">Автоматически (наиболее надежная)</option>
-                        <option value="least_loaded">Наименее нагруженная (Least Loaded)</option>
-                        <option value="round_robin">По очереди (Round Robin)</option>
-                      </select>
+                        onChange={setFormVmStrategy}
+                        options={[
+                          { value: "auto", label: "Автоматически (наиболее надежная)" },
+                          { value: "least_loaded", label: "Наименее нагруженная (Least Loaded)" },
+                          { value: "round_robin", label: "По очереди (Round Robin)" },
+                        ]}
+                      />
                     </div>
                   </div>
                 </div>
@@ -1403,7 +1422,8 @@ export function AdminLocationsTab() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
