@@ -204,8 +204,29 @@ export async function POST(request: NextRequest) {
       serverLocation = await prisma.serverLocation.findUnique({
         where: { id: locationId }
       })
-      if (serverLocation && serverLocation.isActive) {
-        locationPriceModifier = serverLocation.priceModifier || 0
+      if (!serverLocation || !serverLocation.isActive) {
+        return NextResponse.json({ error: "Выбранная локация недоступна или отключена" }, { status: 400 })
+      }
+      locationPriceModifier = serverLocation.priceModifier || 0
+
+      // Проверка поддерживаемых категорий локации
+      if (serverLocation.categories) {
+        try {
+          const allowedCats = JSON.parse(serverLocation.categories)
+          if (Array.isArray(allowedCats) && allowedCats.length > 0 && !allowedCats.includes(plan.category)) {
+            return NextResponse.json({ error: `Локация "${serverLocation.name}" не поддерживает категорию "${plan.category}"` }, { status: 400 })
+          }
+        } catch {}
+      }
+
+      // Проверка доступности конкретного тарифа для локации
+      if (serverLocation.planIds) {
+        try {
+          const allowedPlans = JSON.parse(serverLocation.planIds)
+          if (Array.isArray(allowedPlans) && allowedPlans.length > 0 && !allowedPlans.includes(plan.id)) {
+            return NextResponse.json({ error: `Локация "${serverLocation.name}" недоступна для этого тарифа` }, { status: 400 })
+          }
+        } catch {}
       }
     }
 

@@ -1326,6 +1326,15 @@ export function AdminPlansTab() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                         {availableLocations.map(loc => {
                           const isSelected = formLocationIds.includes(loc.id)
+                          let isCategorySupported = true
+                          if (loc.categories) {
+                            try {
+                              const cats = JSON.parse(loc.categories)
+                              if (Array.isArray(cats) && cats.length > 0) {
+                                isCategorySupported = cats.includes(formCategory)
+                              }
+                            } catch {}
+                          }
                           return (
                             <button
                               key={loc.id}
@@ -1344,13 +1353,21 @@ export function AdminPlansTab() {
                                   <Globe className="size-4 text-muted-foreground" />
                                 )}
                                 <div>
-                                  <div className="font-bold text-foreground">{loc.name}</div>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-bold text-foreground">{loc.name}</span>
+                                    {!isCategorySupported && (
+                                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium">
+                                        Категория отключена в локации
+                                      </span>
+                                    )}
+                                  </div>
                                   <div className="text-[10px] text-muted-foreground">
                                     {loc.city ? `${loc.city} • ` : ""}{loc.datacenter || "Дата-центр"}
+                                    {loc.priceModifier ? ` (${loc.priceModifier > 0 ? `+${loc.priceModifier}` : loc.priceModifier} ₽)` : ""}
                                   </div>
                                 </div>
                               </div>
-                              {isSelected && <Check className="size-4 text-primary" />}
+                              {isSelected && <Check className="size-4 text-primary shrink-0" />}
                             </button>
                           )
                         })}

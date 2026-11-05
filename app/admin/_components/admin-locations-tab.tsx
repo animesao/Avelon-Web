@@ -75,6 +75,13 @@ interface AvailablePlan {
   isActive: boolean
 }
 
+export interface LocationCategoryConfig {
+  key: string
+  name: string
+  visible?: boolean
+  order?: number
+}
+
 const PRESET_COUNTRIES = [
   { code: "de", name: "Германия", flag: "/de.png" },
   { code: "ru", name: "Россия", flag: "/ru.png" },
@@ -92,6 +99,12 @@ export function AdminLocationsTab() {
   const [availableNodes, setAvailableNodes] = useState<AvailableNode[]>([])
   const [availableClusters, setAvailableClusters] = useState<AvailableCluster[]>([])
   const [availablePlans, setAvailablePlans] = useState<AvailablePlan[]>([])
+  const [availableCategories, setAvailableCategories] = useState<LocationCategoryConfig[]>([
+    { key: "MINECRAFT", name: "Minecraft хостинг", visible: true, order: 1 },
+    { key: "CODING", name: "Coding (Node/Py)", visible: true, order: 2 },
+    { key: "VDS", name: "VDS / VPS", visible: true, order: 3 },
+    { key: "DEDICATED", name: "Выделенные", visible: true, order: 4 },
+  ])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [filterCategory, setFilterCategory] = useState<string>("ALL")
@@ -162,6 +175,9 @@ export function AdminLocationsTab() {
         setAvailableNodes(data.availableNodes || [])
         setAvailableClusters(data.availableClusters || [])
         setAvailablePlans(data.availablePlans || [])
+        if (data.availableCategories && Array.isArray(data.availableCategories) && data.availableCategories.length > 0) {
+          setAvailableCategories(data.availableCategories)
+        }
       } else {
         const err = await res.json()
         notify.error(err.error || "Не удалось загрузить каталог локаций")
@@ -213,7 +229,7 @@ export function AdminLocationsTab() {
     setFormIsFeatured(false)
 
     setFormAllCategories(true)
-    setFormCategories(["MINECRAFT", "CODING", "VDS"])
+    setFormCategories(availableCategories.map(c => c.key))
     setFormAllPlans(true)
     setFormPlanIds([])
 
@@ -247,7 +263,7 @@ export function AdminLocationsTab() {
 
     const cats = loc.parsedCategories || []
     setFormAllCategories(cats.length === 0)
-    setFormCategories(cats.length > 0 ? cats : ["MINECRAFT", "CODING", "VDS"])
+    setFormCategories(cats.length > 0 ? cats : availableCategories.map(c => c.key))
 
     const pIds = loc.parsedPlanIds || []
     setFormAllPlans(pIds.length === 0)
@@ -533,24 +549,30 @@ export function AdminLocationsTab() {
 
         <div className="flex items-center gap-2 flex-wrap">
           {/* Фильтр по категории */}
-          <div className="flex items-center rounded-xl bg-accent/40 p-0.5 border border-border/40 text-[11px]">
-            {[
-              { id: "ALL", label: "Все" },
-              { id: "MINECRAFT", label: "Minecraft" },
-              { id: "CODING", label: "Coding" },
-              { id: "VDS", label: "VDS" },
-            ].map(cat => (
+          <div className="flex items-center rounded-xl bg-accent/40 p-0.5 border border-border/40 text-[11px] overflow-x-auto max-w-full">
+            <button
+              type="button"
+              onClick={() => setFilterCategory("ALL")}
+              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer whitespace-nowrap ${
+                filterCategory === "ALL"
+                  ? "bg-foreground text-background font-semibold shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Все
+            </button>
+            {availableCategories.map(cat => (
               <button
-                key={cat.id}
+                key={cat.key}
                 type="button"
-                onClick={() => setFilterCategory(cat.id)}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
-                  filterCategory === cat.id
+                onClick={() => setFilterCategory(cat.key)}
+                className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer whitespace-nowrap ${
+                  filterCategory === cat.key
                     ? "bg-foreground text-background font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {cat.label}
+                {cat.name}
               </button>
             ))}
           </div>
@@ -691,22 +713,28 @@ export function AdminLocationsTab() {
                         Все категории
                       </span>
                     ) : (
-                      cats.map(cat => (
-                        <span
-                          key={cat}
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                            cat === "MINECRAFT"
-                              ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                              : cat === "CODING"
-                              ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
-                              : cat === "VDS"
-                              ? "bg-blue-500/10 border-blue-500/20 text-blue-400"
-                              : "bg-purple-500/10 border-purple-500/20 text-purple-400"
-                          }`}
-                        >
-                          {cat}
-                        </span>
-                      ))
+                      cats.map(cat => {
+                        const catConfig = availableCategories.find(c => c.key === cat)
+                        const catLabel = catConfig?.name || cat
+                        return (
+                          <span
+                            key={cat}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                              cat === "MINECRAFT"
+                                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                                : cat === "CODING"
+                                ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
+                                : cat === "VDS"
+                                ? "bg-blue-500/10 border-blue-500/20 text-blue-400"
+                                : cat === "DEDICATED"
+                                ? "bg-purple-500/10 border-purple-500/20 text-purple-400"
+                                : "bg-sky-500/10 border-sky-500/20 text-sky-400"
+                            }`}
+                          >
+                            {catLabel}
+                          </span>
+                        )
+                      })
                     )}
 
                     {loc.priceModifier !== 0 && (
@@ -1083,49 +1111,73 @@ export function AdminLocationsTab() {
                 <div className="space-y-5 animate-in fade-in duration-200">
                   {/* Поддерживаемые категории */}
                   <div className="space-y-3 rounded-2xl border border-border/50 bg-accent/20 p-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div>
-                        <h4 className="text-xs font-semibold text-foreground">Поддерживаемые категории</h4>
-                        <p className="text-[11px] text-muted-foreground">
-                          Укажите, для каких типов услуг доступна данная локация
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-xs font-semibold text-foreground">Поддерживаемые категории</h4>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-semibold">
+                            Из БД ({availableCategories.length})
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          Категории загружаются напрямую из базы данных биллинга. Укажите, где действует локация.
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setFormAllCategories(!formAllCategories)}
-                        className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          formAllCategories
-                            ? "bg-foreground text-background"
-                            : "bg-accent border border-border/50 text-muted-foreground"
-                        }`}
-                      >
-                        {formAllCategories ? "Все категории ✓" : "Выборочно"}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {!formAllCategories && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setFormCategories(availableCategories.map(c => c.key))}
+                              className="px-2 py-1 rounded-lg text-[11px] bg-accent hover:bg-accent/80 border border-border/50 text-foreground transition-all cursor-pointer"
+                            >
+                              Выбрать все
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (availableCategories.length > 0) {
+                                  setFormCategories([availableCategories[0].key])
+                                }
+                              }}
+                              className="px-2 py-1 rounded-lg text-[11px] bg-accent hover:bg-accent/80 border border-border/50 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                            >
+                              Сбросить
+                            </button>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setFormAllCategories(!formAllCategories)}
+                          className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                            formAllCategories
+                              ? "bg-foreground text-background"
+                              : "bg-accent border border-border/50 text-muted-foreground"
+                          }`}
+                        >
+                          {formAllCategories ? "Все категории ✓" : "Выборочно"}
+                        </button>
+                      </div>
                     </div>
 
                     {!formAllCategories && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
-                        {[
-                          { id: "MINECRAFT", label: "Minecraft хостинг", color: "emerald" },
-                          { id: "CODING", label: "Coding (Node/Py)", color: "amber" },
-                          { id: "VDS", label: "VDS / VPS", color: "blue" },
-                          { id: "DEDICATED", label: "Выделенные", color: "purple" },
-                        ].map(cat => {
-                          const isChecked = formCategories.includes(cat.id)
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 pt-2">
+                        {availableCategories.map(cat => {
+                          const isChecked = formCategories.includes(cat.key)
                           return (
                             <button
-                              key={cat.id}
+                              key={cat.key}
                               type="button"
-                              onClick={() => toggleCategory(cat.id)}
+                              onClick={() => toggleCategory(cat.key)}
                               className={`flex items-center justify-between p-2.5 rounded-xl border text-xs text-left transition-all cursor-pointer ${
                                 isChecked
-                                  ? "border-primary bg-primary/10 text-foreground font-semibold"
+                                  ? "border-primary bg-primary/10 text-foreground font-semibold ring-1 ring-primary/20"
                                   : "border-border/50 bg-background/40 text-muted-foreground hover:text-foreground"
                               }`}
                             >
-                              <span>{cat.label}</span>
-                              {isChecked && <Check className="size-3.5 text-primary" />}
+                              <span className="truncate">{cat.name}</span>
+                              {isChecked && <Check className="size-3.5 text-primary shrink-0 ml-1.5" />}
                             </button>
                           )
                         })}
@@ -1135,7 +1187,7 @@ export function AdminLocationsTab() {
 
                   {/* Белый список тарифов */}
                   <div className="space-y-3 rounded-2xl border border-border/50 bg-accent/20 p-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div>
                         <h4 className="text-xs font-semibold text-foreground">Доступность тарифов</h4>
                         <p className="text-[11px] text-muted-foreground">
@@ -1143,50 +1195,84 @@ export function AdminLocationsTab() {
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setFormAllPlans(!formAllPlans)}
-                        className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          formAllPlans
-                            ? "bg-foreground text-background"
-                            : "bg-accent border border-border/50 text-muted-foreground"
-                        }`}
-                      >
-                        {formAllPlans ? "Все тарифы включены ✓" : "Выборочные тарифы"}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {!formAllPlans && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const relevantPlans = availablePlans
+                                  .filter(p => formAllCategories || formCategories.includes(p.category))
+                                  .map(p => p.id)
+                                setFormPlanIds(Array.from(new Set([...formPlanIds, ...relevantPlans])))
+                              }}
+                              className="px-2 py-1 rounded-lg text-[11px] bg-accent hover:bg-accent/80 border border-border/50 text-foreground transition-all cursor-pointer"
+                            >
+                              Выбрать все
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFormPlanIds([])}
+                              className="px-2 py-1 rounded-lg text-[11px] bg-accent hover:bg-accent/80 border border-border/50 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                            >
+                              Снять все
+                            </button>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setFormAllPlans(!formAllPlans)}
+                          className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                            formAllPlans
+                              ? "bg-foreground text-background"
+                              : "bg-accent border border-border/50 text-muted-foreground"
+                          }`}
+                        >
+                          {formAllPlans ? "Все тарифы включены ✓" : "Выборочные тарифы"}
+                        </button>
+                      </div>
                     </div>
 
                     {!formAllPlans && (
                       <div className="space-y-2 pt-2">
                         <input
                           type="text"
-                          placeholder="Фильтр по названию тарифа..."
+                          placeholder="Поиск по названию тарифа..."
                           value={planSearch}
                           onChange={e => setPlanSearch(e.target.value)}
                           className="w-full px-3 py-1.5 rounded-xl bg-background/60 border border-border/50 text-xs text-foreground placeholder:text-muted-foreground/60"
                         />
 
-                        <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                        <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
                           {availablePlans
-                            .filter(p => !planSearch || p.name.toLowerCase().includes(planSearch.toLowerCase()))
+                            .filter(p => {
+                              if (!formAllCategories && !formCategories.includes(p.category)) {
+                                return false
+                              }
+                              if (planSearch && !p.name.toLowerCase().includes(planSearch.toLowerCase())) {
+                                return false
+                              }
+                              return true
+                            })
                             .map(plan => {
                               const isChecked = formPlanIds.includes(plan.id)
+                              const catMeta = availableCategories.find(c => c.key === plan.category)
                               return (
                                 <button
                                   key={plan.id}
                                   type="button"
                                   onClick={() => togglePlanId(plan.id)}
-                                  className={`w-full flex items-center justify-between p-2 rounded-xl border text-xs text-left transition-all cursor-pointer ${
+                                  className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-xs text-left transition-all cursor-pointer ${
                                     isChecked
-                                      ? "border-primary bg-primary/10 text-foreground font-semibold"
+                                      ? "border-primary bg-primary/10 text-foreground font-semibold ring-1 ring-primary/20"
                                       : "border-border/40 bg-background/40 text-muted-foreground hover:text-foreground"
                                   }`}
                                 >
                                   <div className="flex items-center gap-2">
-                                    <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-accent">
-                                      {plan.category}
+                                    <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-accent border border-border/40">
+                                      {catMeta?.name || plan.category}
                                     </span>
-                                    <span>{plan.name}</span>
+                                    <span className="font-medium text-foreground">{plan.name}</span>
                                     <span className="text-muted-foreground/70">({plan.price} ₽)</span>
                                   </div>
                                   {isChecked && <Check className="size-3.5 text-primary" />}
