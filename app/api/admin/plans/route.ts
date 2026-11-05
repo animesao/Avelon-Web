@@ -7,21 +7,150 @@ export async function GET(request: NextRequest) {
   if (authError) return authError
 
   try {
-    const plans = await prisma.plan.findMany({
-      include: {
-        egg: true,
-        eggOptions: {
-          include: {
-            egg: true,
+    const [plans, locations, nodes, eggs] = await Promise.all([
+      prisma.plan.findMany({
+        include: {
+          egg: true,
+          eggOptions: {
+            include: {
+              egg: true,
+            },
           },
+          _count: { select: { servers: true, vdsServers: true } },
         },
-        _count: { select: { servers: true } },
-      },
-      orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }],
+        orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }],
+      }),
+      prisma.serverLocation.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      }),
+      prisma.pterodactylNode.findMany({
+        where: { isActive: true },
+        select: { id: true, name: true, countryCode: true, locationName: true, nodeType: true, isFree: true },
+        orderBy: { name: 'asc' }
+      }),
+      prisma.pterodactylEgg.findMany({
+        where: { isActive: true },
+        select: { id: true, name: true, nestName: true },
+        orderBy: { name: 'asc' }
+      })
+    ])
+
+    // Обогащаем планы данными о связанных локациях
+    const enrichedPlans = plans.map((plan) => {
+      const linkedLocations = locations.filter((loc) => {
+        // Проверка категории
+        if (loc.categories) {
+          try {
+            const cats: string[] = JSON.parse(loc.categories)
+            if (Array.isArray(cats) && cats.length > 0 && !cats.includes(plan.category)) {
+              return false
+            }
+          } catch {}
+        }
+
+        // Проверка белого списка планов
+        if (loc.planIds) {
+          try {
+            const pIds: string[] = JSON.parse(loc.planIds)
+            if (Array.isArray(pIds) && pIds.length > 0 && !pIds.includes(plan.id)) {
+              return false
+            }
+          } catch {}
+        }
+
+        return true
+      })
+
+      return {
+        ...plan,
+        linkedLocations: linkedLocations.map((l) => ({
+          id: l.id,
+          name: l.name,
+          slug: l.slug,
+          countryCode: l.countryCode,
+          flag: l.flag,
+          city: l.city,
+          pteroStrategy: l.pteroStrategy,
+          priceModifier: l.priceModifier,
+        })),
+        isAvailableInAllLocations: linkedLocations.length === locations.length,
+      }
     })
-    return NextResponse.json(plans)
-  } catch (error) {
+
+    return NextResponse.json({
+      plans: enrichedPlans,
+      availableLocations: locations,
+      availableNodes: nodes,
+      availableEggs: eggs
+    })
+  } catch (error: any) {
+    console.error('Failed to fetch plans:', error)
     return NextResponse.json({ error: 'Failed to fetch plans' }, { status: 500 })
+  }
+}
+
+
+async function syncPlanLocationBindings(planId: string, planCategory: string, locationIds?: string[] | null, allLocations?: boolean) {
+  if (allLocations === true) {
+    // Тариф доступен во всех локациях: удаляем planId из любых ограничивающих списков planIds
+    const locations = await prisma.serverLocation.findMany()
+    for (const loc of locations) {
+      if (loc.planIds) {
+        try {
+          const ids: string[] = JSON.parse(loc.planIds)
+          if (Array.isArray(ids) && ids.includes(planId)) {
+            const updated = ids.filter((id) => id !== planId)
+            await prisma.serverLocation.update({
+              where: { id: loc.id },
+              data: { planIds: updated.length > 0 ? JSON.stringify(updated) : null },
+            })
+          }
+        } catch {}
+      }
+    }
+    return
+  }
+
+  if (Array.isArray(locationIds)) {
+    const locations = await prisma.serverLocation.findMany()
+    for (const loc of locations) {
+      let ids: string[] = []
+      try {
+        if (loc.planIds) ids = JSON.parse(loc.planIds)
+      } catch {}
+
+      const shouldInclude = locationIds.includes(loc.id)
+
+      if (shouldInclude) {
+        if (loc.planIds !== null && !ids.includes(planId)) {
+          ids.push(planId)
+          await prisma.serverLocation.update({
+            where: { id: loc.id },
+            data: { planIds: JSON.stringify(ids) },
+          })
+        }
+      } else {
+        if (loc.planIds === null) {
+          // Если у локации было null (все планы), но для этого плана локация не выбрана,
+          // создаем белый список из всех остальных планов этой категории
+          const allOtherPlans = await prisma.plan.findMany({
+            where: { id: { not: planId } },
+            select: { id: true },
+          })
+          await prisma.serverLocation.update({
+            where: { id: loc.id },
+            data: { planIds: JSON.stringify(allOtherPlans.map((p) => p.id)) },
+          })
+        } else if (ids.includes(planId)) {
+          const updated = ids.filter((id) => id !== planId)
+          await prisma.serverLocation.update({
+            where: { id: loc.id },
+            data: { planIds: JSON.stringify(updated) },
+          })
+        }
+      }
+    }
   }
 }
 
@@ -79,12 +208,15 @@ export async function POST(request: NextRequest) {
       })
     }
 
+    // Синхронизация привязки локаций
+    await syncPlanLocationBindings(plan.id, plan.category, body.locationIds, body.allLocations)
+
     const fullPlan = await prisma.plan.findUnique({
       where: { id: plan.id },
       include: {
         egg: true,
         eggOptions: { include: { egg: true } },
-        _count: { select: { servers: true } },
+        _count: { select: { servers: true, vdsServers: true } },
       },
     })
     
@@ -161,12 +293,17 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    // Синхронизация привязки локаций если переданы
+    if (body.locationIds !== undefined || body.allLocations !== undefined) {
+      await syncPlanLocationBindings(plan.id, plan.category, body.locationIds, body.allLocations)
+    }
+
     const fullPlan = await prisma.plan.findUnique({
       where: { id: plan.id },
       include: {
         egg: true,
         eggOptions: { include: { egg: true } },
-        _count: { select: { servers: true } },
+        _count: { select: { servers: true, vdsServers: true } },
       },
     })
     
