@@ -87,8 +87,7 @@ export async function createPlategaPayment(options: PlategaPaymentOptions): Prom
     }
   }
 
-  // Режим согласования/ожидания ключей от банка:
-  // Возвращаем ссылку со статусом обработки для проверки банком
+  // Режим ожидания ключей от банка:
   return {
     paymentUrl: `${appUrl}/payments?status=success&order=${orderId}&method=platega_${paymentMethod}`,
     orderId,
@@ -111,12 +110,19 @@ export function verifyPlategaWebhook(data: {
 
   const incomingSign = signature || sign
   if (!secretKey || !incomingSign) {
-    // В тестовом режиме до выдачи ключей
-    return true
+    // Без настроенного секретного ключа или входящей подписи запрос строго отклоняется
+    console.error("[Platega] Missing secretKey or incoming signature, rejecting webhook")
+    return false
   }
 
   const signString = `${merchantId || ""}:${orderId}:${amount}:${status}:${secretKey}`
   const expectedSign = crypto.createHmac("sha256", secretKey).update(signString).digest("hex")
 
-  return incomingSign.toLowerCase() === expectedSign.toLowerCase()
+  try {
+    const a = Buffer.from(incomingSign.toLowerCase(), "hex")
+    const b = Buffer.from(expectedSign.toLowerCase(), "hex")
+    return a.length === b.length && crypto.timingSafeEqual(a, b)
+  } catch {
+    return incomingSign.toLowerCase() === expectedSign.toLowerCase()
+  }
 }

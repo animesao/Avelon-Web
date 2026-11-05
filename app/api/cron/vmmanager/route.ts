@@ -13,7 +13,7 @@ import {
 } from '@/vm6/vmmanager6-rentals'
 
 // Секретный ключ для защиты cron endpoint
-const CRON_SECRET = process.env.CRON_SECRET || 'your-cron-secret'
+const CRON_SECRET = process.env.CRON_SECRET
 
 export async function GET(request: NextRequest) {
   // Проверяем авторизацию

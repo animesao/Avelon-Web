@@ -1,12 +1,12 @@
-/**
- * Simple debug endpoint for nodes (no auth required)
- */
-
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
+import { requireAdminAuth } from '@/lib/auth-admin'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const authError = requireAdminAuth(request)
+  if (authError) return authError
+
   try {
     console.log('[Debug] Simple nodes test starting...')
     

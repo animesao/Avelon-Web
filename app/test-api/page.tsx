@@ -1,10 +1,44 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 
 export default function TestApiPage() {
+  const router = useRouter()
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [checkingAuth, setCheckingAuth] = useState(true)
   const [result, setResult] = useState<any>(null)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me')
+        if (res.ok) {
+          const data = await res.json()
+          if (data.user?.role === 'ADMIN') {
+            setIsAdmin(true)
+            setCheckingAuth(false)
+            return
+          }
+        }
+      } catch {}
+      router.push('/')
+    }
+    checkAuth()
+  }, [router])
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground">
+        Checking permissions...
+      </div>
+    )
+  }
+
+  if (!isAdmin) {
+    return null
+  }
 
   const testRegister = async () => {
     setLoading(true)
@@ -65,7 +99,7 @@ export default function TestApiPage() {
   return (
     <div className="min-h-screen bg-background p-8">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">API Test Page</h1>
+        <h1 className="text-3xl font-bold mb-8">API Test Page (Admin Only)</h1>
         
         <div className="space-y-4 mb-8">
           <button

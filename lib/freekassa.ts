@@ -58,7 +58,13 @@ export function verifyFreeKassaWebhook(params: {
   const { shopId, secret2 } = getFreeKassaConfig()
   const { merchantId, amount, orderId, sign } = params
 
+  if (!secret2 || !sign) {
+    console.error("[FreeKassa] Missing secret2 or signature, rejecting webhook")
+    return false
+  }
+
   if (shopId && merchantId !== shopId) {
+    console.error("[FreeKassa] Shop ID mismatch:", merchantId, "vs expected", shopId)
     return false
   }
 
@@ -66,5 +72,11 @@ export function verifyFreeKassaWebhook(params: {
   const signString = `${merchantId}:${amount}:${secret2}:${orderId}`
   const expectedSign = crypto.createHash("md5").update(signString).digest("hex").toLowerCase()
 
-  return sign.toLowerCase() === expectedSign
+  try {
+    const a = Buffer.from(sign.toLowerCase(), "hex")
+    const b = Buffer.from(expectedSign, "hex")
+    return a.length === b.length && crypto.timingSafeEqual(a, b)
+  } catch {
+    return sign.toLowerCase() === expectedSign
+  }
 }

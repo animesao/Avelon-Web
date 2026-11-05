@@ -1,7 +1,11 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { requireAdminAuth } from '@/lib/auth-admin'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const authError = requireAdminAuth(request)
+  if (authError) return authError
+
   try {
     const PTERODACTYL_URL = process.env.PTERODACTYL_URL
     const PTERODACTYL_API_KEY = process.env.PTERODACTYL_API_KEY
@@ -64,10 +68,10 @@ export async function GET() {
         try {
           const wingsResponse = await fetch(wingsUrl, {
             method: 'GET',
-            signal: AbortSignal.timeout(3000), // 3 секунды таймаут
+            signal: AbortSignal.timeout(3000),
           })
           wingsStatus = wingsResponse.ok ? 'online' : 'error'
-        } catch (error) {
+        } catch {
           wingsStatus = 'offline'
         }
 

@@ -1,8 +1,5 @@
 import crypto from "crypto"
 
-const AUTH_LOGIN = process.env.CRYSTALPAY_LOGIN!
-const AUTH_SECRET = process.env.CRYSTALPAY_SECRET!
-const SALT = process.env.CRYSTALPAY_SALT!
 const API_URL = "https://api.crystalpay.io/v2"
 
 export interface CreateInvoiceParams {
@@ -39,9 +36,16 @@ export interface CrystalPayResponse<T> {
 }
 
 export async function createInvoice(params: CreateInvoiceParams): Promise<CrystalPayInvoiceResult> {
+  const authLogin = process.env.CRYSTALPAY_LOGIN
+  const authSecret = process.env.CRYSTALPAY_SECRET
+
+  if (!authLogin || !authSecret) {
+    throw new Error("CrystalPay credentials not configured")
+  }
+
   const requestData = {
-    auth_login: AUTH_LOGIN,
-    auth_secret: AUTH_SECRET,
+    auth_login: authLogin,
+    auth_secret: authSecret,
     amount: params.amount,
     amount_currency: params.amountCurrency,
     type: "purchase",
@@ -94,19 +98,25 @@ export interface CrystalPayWebhookPayload {
 }
 
 export function verifyWebhookSignature(payload: CrystalPayWebhookPayload): boolean {
+  const salt = process.env.CRYSTALPAY_SALT
   const { signature, ...data } = payload
+
+  if (!salt || !signature) {
+    console.error("[CrystalPay] Missing salt or signature, rejecting webhook")
+    return false
+  }
   
-  const signString = `${data.id}:${data.amount}:${SALT}`
+  const signString = `${data.id}:${data.amount}:${salt}`
   const calculatedSignature = crypto
     .createHash("sha1")
     .update(signString)
     .digest("hex")
 
-  console.log("[CrystalPay] Signature verification:", {
-    received: signature,
-    calculated: calculatedSignature,
-    match: calculatedSignature === signature,
-  })
-
-  return calculatedSignature === signature
+  try {
+    const a = Buffer.from(signature.toLowerCase(), "hex")
+    const b = Buffer.from(calculatedSignature.toLowerCase(), "hex")
+    return a.length === b.length && crypto.timingSafeEqual(a, b)
+  } catch {
+    return calculatedSignature.toLowerCase() === signature.toLowerCase()
+  }
 }

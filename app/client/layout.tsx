@@ -145,11 +145,11 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
         } catch {}
       }
       if (isMounted) {
-        timeoutId = setTimeout(poll, 1000)
+        timeoutId = setTimeout(poll, 10000)
       }
     }
 
-    timeoutId = setTimeout(poll, 1000)
+    timeoutId = setTimeout(poll, 10000)
 
     return () => {
       isMounted = false

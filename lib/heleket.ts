@@ -1,17 +1,22 @@
 import crypto from "crypto"
 
-const MERCHANT_UUID = process.env.HELEKET_MERCHANT_ID!
-const PAYMENT_KEY = process.env.HELEKET_SECRET_KEY!
 const API_URL = "https://api.heleket.com/"
 
-function generateSign(body: string): string {
+function generateSign(body: string, paymentKey: string): string {
   const base64Body = Buffer.from(body).toString("base64")
-  return crypto.createHash("md5").update(base64Body + PAYMENT_KEY).digest("hex")
+  return crypto.createHash("md5").update(base64Body + paymentKey).digest("hex")
 }
 
 async function sendRequest<T>(endpoint: string, data: Record<string, unknown> = {}): Promise<T> {
+  const merchantUuid = process.env.HELEKET_MERCHANT_ID
+  const paymentKey = process.env.HELEKET_SECRET_KEY
+
+  if (!merchantUuid || !paymentKey) {
+    throw new Error("Heleket credentials not configured")
+  }
+
   const body = JSON.stringify(data)
-  const sign = generateSign(body)
+  const sign = generateSign(body, paymentKey)
 
   console.log("[Heleket] Request to:", endpoint)
   console.log("[Heleket] Body:", body)
@@ -23,7 +28,7 @@ async function sendRequest<T>(endpoint: string, data: Record<string, unknown> = 
       "Accept": "application/json",
       "Content-Type": "application/json;charset=UTF-8",
       "Content-Length": Buffer.byteLength(body).toString(),
-      "merchant": MERCHANT_UUID,
+      "merchant": merchantUuid,
       "sign": sign,
     },
     body,
@@ -132,8 +137,25 @@ export interface HeleketWebhookPayload {
 }
 
 export function verifyWebhookSign(payload: HeleketWebhookPayload): boolean {
+  const paymentKey = process.env.HELEKET_SECRET_KEY
   const { sign, ...data } = payload
+
+  if (!paymentKey || !sign) {
+    console.error("[Heleket] Missing secret key or signature, rejecting webhook")
+    return false
+  }
+
   const body = JSON.stringify(data)
-  const calculatedSign = crypto.createHash("md5").update(Buffer.from(body).toString("base64") + PAYMENT_KEY).digest("hex")
-  return calculatedSign.toLowerCase() === sign.toLowerCase()
+  const calculatedSign = crypto
+    .createHash("md5")
+    .update(Buffer.from(body).toString("base64") + paymentKey)
+    .digest("hex")
+
+  try {
+    const a = Buffer.from(sign.toLowerCase(), "hex")
+    const b = Buffer.from(calculatedSign.toLowerCase(), "hex")
+    return a.length === b.length && crypto.timingSafeEqual(a, b)
+  } catch {
+    return calculatedSign.toLowerCase() === sign.toLowerCase()
+  }
 }

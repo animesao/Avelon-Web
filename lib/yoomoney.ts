@@ -1,8 +1,5 @@
 import crypto from "crypto"
 
-const YOOMONEY_WALLET_ID = process.env.YOOMONEY_WALLET_ID!
-const YOOMONEY_SECRET = process.env.YOOMONEY_SECRET!
-
 export interface CreateYooMoneyPaymentParams {
   amount: number
   comment: string
@@ -18,6 +15,11 @@ export function createYooMoneyPayment(
   comment: string,
   orderId: string
 ): YooMoneyPaymentResult {
+  const walletId = process.env.YOOMONEY_WALLET_ID
+  if (!walletId) {
+    throw new Error("YOOMONEY_WALLET_ID not configured")
+  }
+
   if (amount < 10 || amount > 60000) {
     throw new Error("Amount must be between 10 and 60000")
   }
@@ -26,7 +28,7 @@ export function createYooMoneyPayment(
 
   const paymentUrl = 
     `https://yoomoney.ru/quickpay/confirm.xml` +
-    `?receiver=${YOOMONEY_WALLET_ID}` +
+    `?receiver=${walletId}` +
     `&formcomment=${encodeURIComponent(comment)}` +
     `&short-dest=${encodeURIComponent(comment)}` +
     `&label=${orderId}` +
@@ -51,24 +53,31 @@ export interface YooMoneyWebhookPayload {
 }
 
 export function validateYooMoneyNotification(data: YooMoneyWebhookPayload): boolean {
+  const secret = process.env.YOOMONEY_SECRET
   const sha1Hash = data.sha1_hash
-  if (!sha1Hash) return false
+  if (!secret || !sha1Hash) return false
 
   const expectedHash = crypto
     .createHash("sha1")
     .update(
-      `${data.notification_type}&` +
-      `${data.operation_id}&` +
-      `${data.amount}&` +
-      `${data.currency}&` +
-      `${data.datetime}&` +
-      `${data.sender}&` +
-      `${data.codepro}&` +
-      `${YOOMONEY_SECRET}&` +
-      `${data.label}`,
+      `${data.notification_type || ""}&` +
+      `${data.operation_id || ""}&` +
+      `${data.amount || ""}&` +
+      `${data.currency || ""}&` +
+      `${data.datetime || ""}&` +
+      `${data.sender || ""}&` +
+      `${data.codepro || ""}&` +
+      `${secret}&` +
+      `${data.label || ""}`,
       "utf8"
     )
     .digest("hex")
 
-  return sha1Hash === expectedHash
+  try {
+    const a = Buffer.from(sha1Hash.toLowerCase(), "hex")
+    const b = Buffer.from(expectedHash.toLowerCase(), "hex")
+    return a.length === b.length && crypto.timingSafeEqual(a, b)
+  } catch {
+    return sha1Hash.toLowerCase() === expectedHash.toLowerCase()
+  }
 }

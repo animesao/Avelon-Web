@@ -1,13 +1,12 @@
-
-
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
 
 const prisma = new PrismaClient()
 
 async function main() {
-  const email = process.env.ADMIN_EMAIL || 'admin@avelon.host'
-  const password = process.env.ADMIN_PASSWORD || 'admin123'
+  const email = process.env.ADMIN_EMAIL || 'admin@ayeronode.pw'
+  const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url')
   const name = process.env.ADMIN_NAME || 'Administrator'
 
   console.log('Creating admin user...')
@@ -38,6 +37,7 @@ async function main() {
       name,
       role: 'ADMIN',
       balance: 0,
+      emailVerified: true,
     },
   })
 

@@ -5,6 +5,7 @@
 
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
 import { 
   findPterodactylUserByEmail, 
   getPterodactylServers, 
@@ -14,9 +15,9 @@ import {
 
 const prisma = new PrismaClient()
 
-const email = process.env.ADMIN_EMAIL || 'abuse@avconnect.network'
-const password = process.env.ADMIN_PASSWORD || 'nolnem43Q!P!)'
-const name = process.env.ADMIN_NAME || 'Nikita Fialkovsky'
+const email = process.env.ADMIN_EMAIL || 'admin@ayeronode.pw'
+const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url')
+const name = process.env.ADMIN_NAME || 'Administrator'
 
 console.log('Creating admin user...')
 console.log(`Email: ${email}`)

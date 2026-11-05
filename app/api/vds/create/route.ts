@@ -467,6 +467,43 @@ export async function POST(request: NextRequest) {
       }
     })
 
+    // Синхронизация с таблицей VdsServer в базе данных MySQL
+    try {
+      const vdsExpiresAt = new Date()
+      vdsExpiresAt.setDate(vdsExpiresAt.getDate() + 30)
+
+      await prisma.vdsServer.upsert({
+        where: { vmManagerId: vm.id },
+        update: {
+          name,
+          userId: dbUser.id,
+          planId: plan.id,
+          vmManagerUuid: String(vm.id),
+          clusterId: clusterId ? String(clusterId) : null,
+          osImageId: String(osId),
+          status: 'ACTIVE',
+          rootPassword: encryptPassword(password),
+          expiresAt: vdsExpiresAt,
+          paidAmount: plan.price
+        },
+        create: {
+          name,
+          userId: dbUser.id,
+          planId: plan.id,
+          vmManagerId: vm.id,
+          vmManagerUuid: String(vm.id),
+          clusterId: clusterId ? String(clusterId) : null,
+          osImageId: String(osId),
+          status: 'ACTIVE',
+          rootPassword: encryptPassword(password),
+          expiresAt: vdsExpiresAt,
+          paidAmount: plan.price
+        }
+      })
+    } catch (dbSyncErr) {
+      console.warn('[VDS Create] Failed to mirror VDS to Prisma VdsServer:', dbSyncErr)
+    }
+
     let planCpu = 1
     let planRamMib = 1024
     let planDiskMib = 10240
