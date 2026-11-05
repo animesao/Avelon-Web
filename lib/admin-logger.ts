@@ -23,6 +23,9 @@ export type AdminLogAction =
   | 'PLAN_DELETE'
   | 'USER_UPDATE'
   | 'USER_DELETE'
+  | 'LOCATION_CREATE'
+  | 'LOCATION_UPDATE'
+  | 'LOCATION_DELETE'
 
 interface LogParams {
   action: AdminLogAction
@@ -47,31 +50,9 @@ export async function logAdminAction({
     if (!ipAddress || !userAgent) {
       try {
         const headersList = await headers()
-        
-        if (!ipAddress) {
-          const bunnyIp = headersList.get('cdn-real-ip') || 
-                         headersList.get('x-pullzone-ip') ||
-                         headersList.get('x-bunny-ip')
-          
-          if (bunnyIp) {
-            ipAddress = bunnyIp
-          } else {
-            const forwardedFor = headersList.get('x-forwarded-for')
-            if (forwardedFor) {
-              ipAddress = forwardedFor.split(',')[0].trim()
-            } else {
-              ipAddress = headersList.get('x-real-ip') || 
-                         headersList.get('cf-connecting-ip') || 
-                         headersList.get('true-client-ip') ||
-                         headersList.get('x-client-ip') ||
-                         'unknown'
-            }
-          }
-        }
-        
+        ipAddress = ipAddress || headersList.get('x-forwarded-for') || headersList.get('x-real-ip') || 'unknown'
         userAgent = userAgent || headersList.get('user-agent') || 'unknown'
       } catch {
-        // Если headers недоступны (например, в server action), используем переданные значения или unknown
         ipAddress = ipAddress || 'unknown'
         userAgent = userAgent || 'unknown'
       }
@@ -83,18 +64,16 @@ export async function logAdminAction({
         description,
         userId,
         adminId,
-        ipAddress,
-        userAgent,
         metadata: metadata ? JSON.stringify(metadata) : null,
+        ipAddress,
+        userAgent
       }
     })
   } catch (error) {
     console.error('Failed to log admin action:', error)
-    // Не бросаем ошибку, чтобы не нарушить основной процесс
   }
 }
 
-// Вспомогательные функции для часто используемых логов
 export const adminLogger = {
   userLogin: (userId: string, ipAddress?: string, userAgent?: string) =>
     logAdminAction({
@@ -105,41 +84,55 @@ export const adminLogger = {
       userAgent
     }),
 
-  userLogout: (userId: string, ipAddress?: string, userAgent?: string) =>
-    logAdminAction({
-      action: 'USER_LOGOUT', 
-      description: 'Пользователь вышел из системы',
-      userId,
-      ipAddress,
-      userAgent
-    }),
-
   userRegister: (userId: string, email: string, ipAddress?: string, userAgent?: string) =>
     logAdminAction({
       action: 'USER_REGISTER',
-      description: `Регистрация нового пользователя: ${email}`,
+      description: `Зарегистрирован новый пользователь: ${email}`,
       userId,
-      metadata: { email },
       ipAddress,
       userAgent
     }),
 
-  balanceAdd: (userId: string, adminId: string, amount: number, reason?: string) =>
+  balanceAdd: (userId: string, adminId: string, amount: number, reason: string) =>
     logAdminAction({
       action: 'BALANCE_ADD',
-      description: `Пополнение баланса на ${amount}₽${reason ? ` (${reason})` : ''}`,
+      description: `Пополнен баланс на ${amount} ₽. Причина: ${reason}`,
       userId,
       adminId,
       metadata: { amount, reason }
     }),
 
-  balanceSubtract: (userId: string, adminId: string, amount: number, reason?: string) =>
+  balanceSubtract: (userId: string, adminId: string, amount: number, reason: string) =>
     logAdminAction({
       action: 'BALANCE_SUBTRACT',
-      description: `Списание с баланса ${amount}₽${reason ? ` (${reason})` : ''}`,
+      description: `Списан баланс на ${amount} ₽. Причина: ${reason}`,
       userId,
       adminId,
       metadata: { amount, reason }
+    }),
+
+  planCreate: (adminId: string, planName: string, price: number) =>
+    logAdminAction({
+      action: 'PLAN_CREATE',
+      description: `Создан новый тариф "${planName}" за ${price} ₽`,
+      adminId,
+      metadata: { planName, price }
+    }),
+
+  planUpdate: (adminId: string, planName: string, changes: Record<string, any>) =>
+    logAdminAction({
+      action: 'PLAN_UPDATE',
+      description: `Обновлен тариф "${planName}"`,
+      adminId,
+      metadata: { planName, changes }
+    }),
+
+  planDelete: (adminId: string, planName: string) =>
+    logAdminAction({
+      action: 'PLAN_DELETE',
+      description: `Удален тариф "${planName}"`,
+      adminId,
+      metadata: { planName }
     }),
 
   serverCreate: (userId: string, serverId: string, serverName: string, planName: string) =>
@@ -182,5 +175,29 @@ export const adminLogger = {
       description: `Изменена настройка "${setting}"`,
       adminId,
       metadata: { setting, oldValue, newValue }
+    }),
+
+  locationCreate: (adminId: string, locationName: string, countryCode: string) =>
+    logAdminAction({
+      action: 'LOCATION_CREATE',
+      description: `Создана локация "${locationName}" (${countryCode.toUpperCase()})`,
+      adminId,
+      metadata: { locationName, countryCode }
+    }),
+
+  locationUpdate: (adminId: string, locationName: string, changes: Record<string, any>) =>
+    logAdminAction({
+      action: 'LOCATION_UPDATE',
+      description: `Обновлена локация "${locationName}"`,
+      adminId,
+      metadata: { locationName, changes }
+    }),
+
+  locationDelete: (adminId: string, locationName: string) =>
+    logAdminAction({
+      action: 'LOCATION_DELETE',
+      description: `Удалена локация "${locationName}"`,
+      adminId,
+      metadata: { locationName }
     })
 }

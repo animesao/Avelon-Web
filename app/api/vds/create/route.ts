@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { planId, osId, name, password } = body
+    const { planId, osId, name, password, locationId } = body
 
     // Валидация
     if (!planId || !osId || !name || !password) {
@@ -198,7 +198,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 })
     }
 
-    if (dbUser.balance < plan.price) {
+    let serverLocation: any = null
+    let locationPriceModifier = 0
+    if (locationId) {
+      serverLocation = await prisma.serverLocation.findUnique({
+        where: { id: locationId }
+      })
+      if (serverLocation && serverLocation.isActive) {
+        locationPriceModifier = serverLocation.priceModifier || 0
+      }
+    }
+
+    const effectivePrice = Math.max(0, plan.price + locationPriceModifier)
+
+    if (dbUser.balance < effectivePrice) {
       return NextResponse.json({ error: "Insufficient balance" }, { status: 400 })
     }
 
@@ -215,8 +228,8 @@ export async function POST(request: NextRequest) {
     if (isCustomPlan) {
       try {
         const deduct = await prisma.user.updateMany({
-          where: { id: user.id, balance: { gte: plan.price } },
-          data: { balance: { decrement: plan.price } }
+          where: { id: user.id, balance: { gte: effectivePrice } },
+          data: { balance: { decrement: effectivePrice } }
         })
 
         if (deduct.count === 0) {
@@ -233,9 +246,10 @@ export async function POST(request: NextRequest) {
             planId: plan.id,
             status: 'PENDING',
             ipAddress: null,
+            locationId: serverLocation?.id || null,
             rootPassword: encryptPassword(password),
             expiresAt,
-            paidAmount: plan.price
+            paidAmount: effectivePrice
           }
         })
 
@@ -243,7 +257,7 @@ export async function POST(request: NextRequest) {
           data: {
             userId: user.id,
             type: 'VDS_PAYMENT',
-            amount: -plan.price,
+            amount: -effectivePrice,
             description: `Создание VDS сервера: ${name}`,
             serverId: vdsServer.id,
             status: 'COMPLETED',
@@ -285,9 +299,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Получаем cluster и node для VMManager планов с использованием умного выбора
-    let clusterId: number | undefined = plan.vmClusterId || undefined
-    let nodeId: number | undefined
+    // Получаем cluster и node для VMManager планов с использованием умного выбора и локации
+    let clusterId: number | undefined = serverLocation?.vmClusterId || plan.vmClusterId || undefined
+    let nodeId: number | undefined = serverLocation?.vmNodeId || undefined
     let validIpPools: number[] = []
 
     console.log('[VDS Create] 🎯 Starting node selection for plan:', {
@@ -304,8 +318,8 @@ export async function POST(request: NextRequest) {
       
       const selectionOptions: NodeSelectionOptions = {
         clusterId: clusterId,
-        strategy: plan.vmNodeStrategy as any || 'auto',
-        specificNodeId: plan.vmNodeId || undefined,
+        strategy: (serverLocation?.vmStrategy || plan.vmNodeStrategy || 'auto') as any,
+        specificNodeId: serverLocation?.vmNodeId || plan.vmNodeId || undefined,
         requireActiveOnly: true
       }
 
@@ -344,7 +358,10 @@ export async function POST(request: NextRequest) {
     let ipPoolIds: number[] | undefined
     
     try {
-      if (validIpPools.length > 0) {
+      if (serverLocation?.vmIpPoolId) {
+        ipPoolIds = [serverLocation.vmIpPoolId]
+        console.log('[VDS Create] Using IP pool from serverLocation:', serverLocation.vmIpPoolId)
+      } else if (validIpPools.length > 0) {
         if (clusterId === 9 && validIpPools.includes(5)) {
           ipPoolIds = [5]
           console.log('[VDS Create] Cluster 9 (RU) - using validated pool 5')
@@ -460,7 +477,7 @@ export async function POST(request: NextRequest) {
     await prisma.transaction.create({
       data: {
         userId: dbUser.id,
-        amount: -plan.price,
+        amount: -effectivePrice,
         type: "PAYMENT",
         description: `VDS: ${name} (${plan.name})`,
         status: "COMPLETED"
@@ -478,18 +495,20 @@ export async function POST(request: NextRequest) {
           name,
           userId: dbUser.id,
           planId: plan.id,
+          locationId: serverLocation?.id || null,
           vmManagerUuid: String(vm.id),
           clusterId: clusterId ? String(clusterId) : null,
           osImageId: String(osId),
           status: 'ACTIVE',
           rootPassword: encryptPassword(password),
           expiresAt: vdsExpiresAt,
-          paidAmount: plan.price
+          paidAmount: effectivePrice
         },
         create: {
           name,
           userId: dbUser.id,
           planId: plan.id,
+          locationId: serverLocation?.id || null,
           vmManagerId: vm.id,
           vmManagerUuid: String(vm.id),
           clusterId: clusterId ? String(clusterId) : null,
@@ -497,7 +516,7 @@ export async function POST(request: NextRequest) {
           status: 'ACTIVE',
           rootPassword: encryptPassword(password),
           expiresAt: vdsExpiresAt,
-          paidAmount: plan.price
+          paidAmount: effectivePrice
         }
       })
     } catch (dbSyncErr) {

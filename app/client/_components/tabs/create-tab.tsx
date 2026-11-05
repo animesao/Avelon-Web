@@ -67,7 +67,8 @@ interface CreateTabProps {
     eggId: string | null, 
     promoCode: string | null, 
     periodDays?: number, 
-    language?: string | null
+    language?: string | null,
+    locationId?: string | null
   ) => Promise<void>
   creating: boolean
   createError: string | null
@@ -91,6 +92,9 @@ export function CreateTab({
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
   const [selectedNode, setSelectedNode] = useState<string | null>(null)
   const [selectedEggId, setSelectedEggId] = useState<string | null>(null)
+  const [catalogLocations, setCatalogLocations] = useState<any[]>([])
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null)
+  const [loadingLocations, setLoadingLocations] = useState(false)
   const [vdsCreating, setVdsCreating] = useState(false)
   const [vdsError, setVdsError] = useState<string | null>(null)
   const [serverName, setServerName] = useState("")
@@ -237,6 +241,38 @@ export function CreateTab({
   }, [])
 
   useEffect(() => {
+    let isMounted = true
+    const fetchLocations = async () => {
+      setLoadingLocations(true)
+      try {
+        const url = `/api/public/locations?category=${selectedCategory}${selectedPlan ? `&planId=${selectedPlan}` : ''}`
+        const res = await fetch(url)
+        if (res.ok) {
+          const data = await res.json()
+          if (isMounted) {
+            setCatalogLocations(data || [])
+            if (data && data.length > 0) {
+              setSelectedLocationId((prev: any) => {
+                const exists = data.some((l: any) => l.id === prev)
+                return exists ? prev : data[0].id
+              })
+              if (data[0].nodes && data[0].nodes.length > 0) {
+                setSelectedNode((prevNode: any) => {
+                  const hasNode = data[0].nodes.some((n: any) => n.id === prevNode)
+                  return hasNode ? prevNode : data[0].nodes[0].id
+                })
+              }
+            }
+          }
+        }
+      } catch {}
+      if (isMounted) setLoadingLocations(false)
+    }
+    fetchLocations()
+    return () => { isMounted = false }
+  }, [selectedCategory, selectedPlan])
+
+  useEffect(() => {
     if (selectedCategory === "VDS") {
       setLoadingOs(true)
       fetch("/api/vds/os-images")
@@ -258,10 +294,13 @@ export function CreateTab({
   const selectedNodeData = nodes.find(n => n.id === selectedNode)
 
   // Расчёт стоимости
-  const rawPlanPrice = selectedPlanData ? (selectedPlanData.isFree ? 0 : selectedPlanData.price) : 0
-  const rawNodeModifier = selectedCategory !== "VDS" && selectedNodeData ? (selectedNodeData.priceModifier || 0) : 0
-  const basePrice = rawPlanPrice + rawNodeModifier
-  const effectivePlanDiscount = (selectedPlanData?.discount && selectedPlanData.discount > 0) ? selectedPlanData.discount : globalDiscount
+  const selectedLocationData = catalogLocations.find(l => l.id === selectedLocationId)
+  const locationPriceModifier = selectedLocationData ? (selectedLocationData.priceModifier || 0) : 0
+  const rawPlanPrice = selectedPlanData ? ((selectedPlanData as any).isFree ? 0 : selectedPlanData.price) : 0
+  const rawNodeModifier = (selectedCategory !== "VDS" && selectedNodeData ? (selectedNodeData.priceModifier || 0) : 0) + locationPriceModifier
+  const basePrice = rawPlanPrice + (selectedCategory === "VDS" ? locationPriceModifier : rawNodeModifier)
+  const anyDiscount = (selectedPlanData as any)?.discount
+  const effectivePlanDiscount = (anyDiscount && anyDiscount > 0) ? anyDiscount : globalDiscount
   const planDiscountAmount = effectivePlanDiscount > 0 ? Math.round(basePrice * (effectivePlanDiscount / 100)) : 0
   const promoDiscountAmount = promoResult?.valid ? (promoResult.discount || 0) : 0
   const discount = Math.max(planDiscountAmount, promoDiscountAmount)
@@ -362,15 +401,17 @@ export function CreateTab({
   }
 
   const handleCreate = () => { 
-    if (selectedPlan && selectedNode && serverName.trim()) {
+    const effectiveNode = selectedNode || (selectedLocationData?.nodes?.[0]?.id) || (availableNodes[0]?.id)
+    if (selectedPlan && serverName.trim() && (effectiveNode || selectedLocationId)) {
       onCreateServer(
         selectedPlan, 
-        selectedNode, 
+        effectiveNode || "", 
         serverName.trim(), 
         selectedEggId, 
         promoResult?.valid ? promoCode : null,
         selectedPeriodDays,
-        selectedLanguage
+        selectedLanguage,
+        selectedLocationId
       ) 
     } 
   }
@@ -392,7 +433,8 @@ export function CreateTab({
           planId: selectedPlan, 
           osId: selectedOsId, 
           name: serverName.trim(), 
-          password: rootPassword 
+          password: rootPassword,
+          locationId: selectedLocationId
         }) 
       })
       const data = await res.json()
@@ -414,7 +456,7 @@ export function CreateTab({
   const canStep2 = selectedPlan !== null
   const canStep3 = selectedCategory === "VDS" 
     ? (selectedPlan && serverName.trim() && selectedOsId && rootPassword.length >= 8) 
-    : (selectedPlan && selectedNode && serverName.trim())
+    : (selectedPlan && (selectedNode || selectedLocationId || availableNodes.length > 0) && serverName.trim())
   const canStep4 = canStep3 && selectedPeriodDays > 0
 
   if (loadingPlans || loadingVdsPlans) {
@@ -1026,63 +1068,120 @@ export function CreateTab({
               </p>
             </div>
 
-            {/* Локация (для Game/Coding) */}
-            {selectedCategory !== "VDS" && (
-              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-3">
+            {/* Локация сервера (из единого каталога локаций для всех категорий) */}
+            <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-3">
+              <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
                   <Globe className="size-3.5 text-primary" />
                   Локация сервера
                 </label>
-
-                {availableNodes.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
-                    Нет доступных нод для этого тарифа
-                  </div>
-                ) : (
-                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                    {availableNodes.map(node => {
-                      const load = calculateNodeLoad(node)
-                      const isSelected = selectedNode === node.id
-                      return (
-                        <button
-                          key={node.id}
-                          type="button"
-                          onClick={() => setSelectedNode(node.id)}
-                          className={`w-full flex items-center justify-between rounded-xl border p-3 text-xs transition-all cursor-pointer ${
-                            isSelected 
-                              ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/20" 
-                              : "border-border/50 bg-background/40 text-muted-foreground hover:border-border hover:text-foreground"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            {node.countryCode && locationFlags[node.countryCode] ? (
-                              <img src={locationFlags[node.countryCode]} alt="" className="size-4 rounded-sm" />
-                            ) : (
-                              <Globe className="size-4 text-muted-foreground" />
-                            )}
-                            <div className="text-left">
-                              <p className="font-semibold text-foreground">{node.name}</p>
-                              <p className="text-[10px] text-muted-foreground">{node.locationName || "Стандартная зона"}</p>
-                            </div>
-                          </div>
-                          
-                          <div className="flex items-center gap-2">
-                            <div className="text-right">
-                              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-                                load > 80 ? "bg-red-500/15 text-red-400" : load > 60 ? "bg-amber-500/15 text-amber-400" : "bg-emerald-500/15 text-emerald-400"
-                              }`}>
-                                {load}% нагр.
-                              </span>
-                            </div>
-                            {isSelected && <Check className="size-4 text-primary" />}
-                          </div>
-                        </button>
-                      )
-                    })}
-                  </div>
+                {selectedLocationData && (
+                  <span className="text-[10px] font-medium text-emerald-400">
+                    {selectedLocationData.city || selectedLocationData.name}
+                  </span>
                 )}
               </div>
-            )}
+
+              {catalogLocations.length > 0 ? (
+                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                  {catalogLocations.map(loc => {
+                    const isSelected = selectedLocationId === loc.id
+                    return (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedLocationId(loc.id)
+                          if (loc.nodes && loc.nodes.length > 0) {
+                            setSelectedNode(loc.nodes[0].id)
+                          }
+                        }}
+                        className={`w-full flex items-center justify-between rounded-xl border p-3 text-xs transition-all cursor-pointer ${
+                          isSelected 
+                            ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/20" 
+                            : "border-border/50 bg-background/40 text-muted-foreground hover:border-border hover:text-foreground"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          {loc.flag ? (
+                            <img src={loc.flag} alt="" className="size-4.5 rounded-sm object-cover" onError={(e) => { (e.target as any).style.display = 'none' }} />
+                          ) : (
+                            <Globe className="size-4 text-muted-foreground" />
+                          )}
+                          <div className="text-left">
+                            <p className="font-semibold text-foreground">{loc.name}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {loc.city ? `${loc.city} • ` : ""}{loc.datacenter || "Дата-центр"}
+                            </p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <div className="text-right">
+                            {loc.priceModifier > 0 ? (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400">
+                                +{loc.priceModifier} ₽/мес
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
+                                0 ₽
+                              </span>
+                            )}
+                          </div>
+                          {isSelected && <Check className="size-4 text-primary" />}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : availableNodes.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
+                  Нет доступных локаций для этого тарифа
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {availableNodes.map(node => {
+                    const load = calculateNodeLoad(node)
+                    const isSelected = selectedNode === node.id
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        onClick={() => setSelectedNode(node.id)}
+                        className={`w-full flex items-center justify-between rounded-xl border p-3 text-xs transition-all cursor-pointer ${
+                          isSelected 
+                            ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/20" 
+                            : "border-border/50 bg-background/40 text-muted-foreground hover:border-border hover:text-foreground"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          {node.countryCode && locationFlags[node.countryCode] ? (
+                            <img src={locationFlags[node.countryCode]} alt="" className="size-4 rounded-sm" />
+                          ) : (
+                            <Globe className="size-4 text-muted-foreground" />
+                          )}
+                          <div className="text-left">
+                            <p className="font-semibold text-foreground">{node.name}</p>
+                            <p className="text-[10px] text-muted-foreground">{node.locationName || "Стандартная зона"}</p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <div className="text-right">
+                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                              load > 80 ? "bg-red-500/15 text-red-400" : load > 60 ? "bg-amber-500/15 text-amber-400" : "bg-emerald-500/15 text-emerald-400"
+                            }`}>
+                              {load}% нагр.
+                            </span>
+                          </div>
+                          {isSelected && <Check className="size-4 text-primary" />}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* VDS Настройки (Пароль Root + ОС) */}
@@ -1394,14 +1493,14 @@ export function CreateTab({
                   {selectedCategory === "VDS" && selectedVdsPlanData ? (
                     <>
                       <div className="flex justify-between py-2"><span className="text-muted-foreground">Ресурсы</span><span className="font-semibold text-foreground">{selectedVdsPlanData.cpu} vCPU • {Math.round(selectedVdsPlanData.ram / 1024)} GB RAM • {Math.round(selectedVdsPlanData.disk / 1024)} GB NVMe</span></div>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Локация</span><span className="font-semibold text-foreground">{vdsLocation === "DE" ? "🇩🇪 Германия" : "🇷🇺 Россия"}</span></div>
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Локация</span><span className="font-semibold text-foreground">{selectedLocationData ? `${selectedLocationData.name} (${selectedLocationData.countryCode.toUpperCase()})` : (vdsLocation === "DE" ? "🇩🇪 Германия" : "🇷🇺 Россия")}</span></div>
                       <div className="flex justify-between py-2"><span className="text-muted-foreground">ОС</span><span className="font-semibold text-foreground">{vdsOsImages.find(o => o.vmManagerId === selectedOsId)?.name || "Выбранная ОС"}</span></div>
                       <div className="flex justify-between py-2"><span className="text-muted-foreground">Порт сети</span><span className="font-semibold text-emerald-400">1 Гбит/с Unmetered</span></div>
                     </>
                   ) : selectedPlanData ? (
                     <>
                       <div className="flex justify-between py-2"><span className="text-muted-foreground">Ресурсы</span><span className="font-semibold text-foreground">{formatBytes(selectedPlanData.ram)} RAM • {selectedPlanData.cpu}% CPU • {formatBytes(selectedPlanData.disk)} NVMe</span></div>
-                      {selectedNodeData && <div className="flex justify-between py-2"><span className="text-muted-foreground">Локация ноды</span><span className="font-semibold text-foreground">{selectedNodeData.name} ({selectedNodeData.countryCode})</span></div>}
+                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Локация</span><span className="font-semibold text-foreground">{selectedLocationData ? `${selectedLocationData.name} (${selectedLocationData.countryCode.toUpperCase()})` : (selectedNodeData ? `${selectedNodeData.name} (${selectedNodeData.countryCode})` : "Стандартная")}</span></div>
                       <div className="flex justify-between py-2"><span className="text-muted-foreground">Ядро</span><span className="font-semibold text-foreground">{availableEggsForPlan.find(e => e.id === selectedEggId)?.name || selectedGamePlanData?.egg?.name || "Стандарт"}</span></div>
                       <div className="flex justify-between py-2"><span className="text-muted-foreground">Базы & Бэкапы</span><span className="font-semibold text-foreground">{selectedGamePlanData?.databases ?? 1} БД • {selectedGamePlanData?.backups ?? 3} бэкап.</span></div>
                     </>

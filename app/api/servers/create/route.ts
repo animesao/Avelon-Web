@@ -12,6 +12,10 @@ import { generatePterodactylPassword, encryptPassword, decryptPassword } from '@
 import { durationToMs, formatDurationRu } from '@/lib/duration'
 
 export async function POST(request: NextRequest) {
+  let userId: string = ''
+  let totalPrice: number = 0
+  let balanceDeducted: boolean = false
+
   try {
     // Проверяем не отключено ли создание серверов
     const serverCreationSetting = await prisma.adminSettings.findUnique({
@@ -24,16 +28,15 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { userId, planId, nodeId, eggId, promoCode, language } = body
-    let totalPrice = 0
-    let balanceDeducted = false
+    const { userId: reqUserId, planId, nodeId: requestedNodeId, locationId, eggId, promoCode, language } = body
+    userId = reqUserId
     const rawPeriodDays = body.periodDays !== undefined ? parseInt(String(body.periodDays)) : 30
     const periodDays = Math.max(1, isNaN(rawPeriodDays) ? 30 : rawPeriodDays)
     
     const randomNames = ['Phoenix', 'Thunder', 'Shadow', 'Storm', 'Blaze', 'Frost', 'Nova', 'Vortex', 'Titan', 'Spark', 'Echo', 'Pulse', 'Drift', 'Flux', 'Apex']
     const name = body.name?.trim() || `${randomNames[Math.floor(Math.random() * randomNames.length)]}-${Math.random().toString(36).substring(2, 6)}`
     
-    console.log('[Create Server] Request body:', { userId, planId, nodeId, name, eggId, promoCode, periodDays, language })
+    console.log('[Create Server] Request body:', { userId, planId, nodeId: requestedNodeId, locationId, name, eggId, promoCode, periodDays, language })
 
     const user = await prisma.user.findUnique({ where: { id: userId } })
     if (!user) {
@@ -69,9 +72,90 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Выбранное ядро недоступно' }, { status: 400 })
     }
 
-    const node = await prisma.pterodactylNode.findUnique({ where: { id: nodeId } })
+    // Умное разрешение локации и ноды Pterodactyl
+    let resolvedNodeId = requestedNodeId
+    let locationPriceModifier = 0
+    let serverLocation: any = null
+
+    if (locationId) {
+      serverLocation = await prisma.serverLocation.findUnique({
+        where: { id: locationId }
+      })
+
+      if (!serverLocation || !serverLocation.isActive) {
+        return NextResponse.json({ error: 'Выбранная локация недоступна' }, { status: 400 })
+      }
+
+      locationPriceModifier = serverLocation.priceModifier || 0
+
+      // Проверка категории
+      if (serverLocation.categories) {
+        try {
+          const allowedCats = JSON.parse(serverLocation.categories)
+          if (Array.isArray(allowedCats) && allowedCats.length > 0 && !allowedCats.includes(plan.category)) {
+            return NextResponse.json({ error: `Локация "${serverLocation.name}" не поддерживает категорию "${plan.category}"` }, { status: 400 })
+          }
+        } catch {}
+      }
+
+      // Проверка разрешенных планов
+      if (serverLocation.planIds) {
+        try {
+          const allowedPlans = JSON.parse(serverLocation.planIds)
+          if (Array.isArray(allowedPlans) && allowedPlans.length > 0 && !allowedPlans.includes(plan.id)) {
+            return NextResponse.json({ error: `Локация "${serverLocation.name}" недоступна для этого тарифа` }, { status: 400 })
+          }
+        } catch {}
+      }
+
+      // Выбор ноды: если AUTO или не указана конкретная нода
+      if (!resolvedNodeId || serverLocation.pteroStrategy === 'AUTO') {
+        let candidateNodeIds: string[] = []
+        if (serverLocation.pteroNodeIds) {
+          try {
+            candidateNodeIds = JSON.parse(serverLocation.pteroNodeIds)
+          } catch {}
+        }
+
+        const candidateNodes = await prisma.pterodactylNode.findMany({
+          where: {
+            isActive: true,
+            ...(candidateNodeIds.length > 0 ? { id: { in: candidateNodeIds } } : { countryCode: serverLocation.countryCode }),
+            ...(plan.isFree ? { isFree: true } : { isFree: false }),
+            ...(plan.category === 'CODING' ? { nodeType: { in: ['ALL', 'CODING'] } } : { nodeType: { in: ['ALL', 'MINECRAFT'] } }),
+          },
+          include: {
+            _count: { select: { servers: true } }
+          },
+          orderBy: {
+            servers: { _count: 'asc' }
+          }
+        })
+
+        if (candidateNodes.length > 0) {
+          const userChosenNode = candidateNodes.find(n => n.id === requestedNodeId)
+          resolvedNodeId = userChosenNode ? userChosenNode.id : candidateNodes[0].id
+        }
+      }
+    }
+
+    if (!resolvedNodeId) {
+      // Фолбэк: если nodeId не передан, берем первую доступную подходящую ноду
+      const defaultNode = await prisma.pterodactylNode.findFirst({
+        where: {
+          isActive: true,
+          ...(plan.isFree ? { isFree: true } : { isFree: false }),
+          ...(plan.category === 'CODING' ? { nodeType: { in: ['ALL', 'CODING'] } } : { nodeType: { in: ['ALL', 'MINECRAFT'] } }),
+        },
+        include: { _count: { select: { servers: true } } },
+        orderBy: { servers: { _count: 'asc' } }
+      })
+      resolvedNodeId = defaultNode?.id
+    }
+
+    const node = await prisma.pterodactylNode.findUnique({ where: { id: resolvedNodeId } })
     if (!node) {
-      return NextResponse.json({ error: 'Локация не найдена' }, { status: 404 })
+      return NextResponse.json({ error: 'Локация/нода не найдена' }, { status: 404 })
     }
     
     if (!node.isActive) {
@@ -135,7 +219,7 @@ export async function POST(request: NextRequest) {
     const planDurationMs = durationToMs(plan.durationValue || 30, plan.durationUnit || 'DAYS')
     const planDurationDesc = formatDurationRu(plan.durationValue || 30, plan.durationUnit || 'DAYS')
     const periodPlanPrice = plan.isFree ? 0 : plan.price
-    const periodNodeModifier = node.priceModifier || 0
+    const periodNodeModifier = (node.priceModifier || 0) + locationPriceModifier
 
     let discount = 0
     let promoId: string | null = null
@@ -431,7 +515,8 @@ export async function POST(request: NextRequest) {
         name,
         userId,
         planId,
-        nodeId,
+        nodeId: node.id,
+        locationId: serverLocation?.id || null,
         eggId: egg.id,
         pterodactylId: pterodactylServer.id,
         pterodactylUuid: pterodactylServer.uuid,

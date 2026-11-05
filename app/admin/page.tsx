@@ -22,10 +22,11 @@ import { StatusSelect } from "@/components/ui/status-select"
 import { AdminLogsTable } from "./_components/admin-logs-table"
 import { ServiceManager } from "./_components/service-manager"
 import { AdminPromosTab } from "./_components/admin-promos-tab"
+import { AdminLocationsTab } from "./_components/admin-locations-tab"
 import { AdminSupportDesk } from "@/components/admin/admin-support-desk"
 import { DURATION_UNITS, formatDurationRu } from "@/lib/duration"
 
-type Tab = "dashboard" | "users" | "servers" | "plans" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
+type Tab = "dashboard" | "users" | "servers" | "plans" | "locations" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
 
 interface User {
   id: string
@@ -1748,6 +1749,10 @@ export default function AdminPage() {
               })}
             </div>
           </div>
+        )}
+
+        {activeTab === "locations" && (
+          <AdminLocationsTab />
         )}
 
         {activeTab === "promos" && (

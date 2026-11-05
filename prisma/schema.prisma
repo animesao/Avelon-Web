@@ -189,6 +189,7 @@ model Server {
   pterodactylIdentifier String?
   eggId                 String?
   nodeId                String?
+  locationId            String?
   status                server_status    @default(PENDING)
   expiresAt             DateTime?
   paidAmount            Float?
@@ -198,11 +199,13 @@ model Server {
   updatedAt             DateTime         @updatedAt
   egg                   PterodactylEgg?  @relation(fields: [eggId], references: [id], map: "Server_eggId_fkey")
   node                  PterodactylNode? @relation(fields: [nodeId], references: [id], map: "Server_nodeId_fkey")
+  location              ServerLocation?  @relation(fields: [locationId], references: [id], onDelete: SetNull, map: "Server_locationId_fkey")
   plan                  Plan             @relation(fields: [planId], references: [id], map: "Server_planId_fkey")
   user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade, map: "Server_userId_fkey")
 
   @@index([eggId], map: "Server_eggId_fkey")
   @@index([nodeId], map: "Server_nodeId_fkey")
+  @@index([locationId], map: "Server_locationId_fkey")
   @@index([planId], map: "Server_planId_fkey")
   @@index([userId], map: "Server_userId_fkey")
   @@map("Server")
@@ -441,6 +444,9 @@ enum admin_log_action {
   PLAN_DELETE
   USER_UPDATE
   USER_DELETE
+  LOCATION_CREATE
+  LOCATION_UPDATE
+  LOCATION_DELETE
 }
 
 model VdsOsImage {
@@ -478,6 +484,7 @@ model VdsServer {
   vmManagerUuid     String?
   clusterId         String?
   osImageId         String?
+  locationId        String?
   status            vds_server_status @default(PENDING)
   ipAddress         String?
   rootPassword      String?
@@ -488,9 +495,11 @@ model VdsServer {
   updatedAt         DateTime         @updatedAt
   plan              Plan             @relation(fields: [planId], references: [id])
   user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location          ServerLocation?  @relation(fields: [locationId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([planId])
+  @@index([locationId])
   @@index([status])
   @@index([expiresAt])
   @@map("VdsServer")
@@ -608,3 +617,44 @@ model SupportMessage {
   @@map("SupportMessage")
 }
 
+
+
+model ServerLocation {
+  id              String      @id @default(cuid())
+  name            String
+  slug            String      @unique
+  countryCode     String      @default("de")
+  city            String?
+  datacenter      String?
+  flag            String?     @default("/de.png")
+  description     String?     @db.Text
+  pingHost        String?
+  priceModifier   Float       @default(0)
+  isActive        Boolean     @default(true)
+  isFeatured      Boolean     @default(false)
+  sortOrder       Int         @default(0)
+
+  // Categories supported: JSON array e.g. ["MINECRAFT","CODING","VDS"] or null for ALL
+  categories      String?     @db.Text
+  // Specific plans whitelist: JSON array of plan IDs or null for ALL
+  planIds         String?     @db.Text
+
+  // Pterodactyl node mapping:
+  pteroStrategy   String      @default("AUTO") // "AUTO" | "SPECIFIC"
+  pteroNodeIds    String?     @db.Text         // JSON array of PterodactylNode IDs
+  pteroLocationId Int?
+
+  // VMManager6 (VDS) mapping:
+  vmClusterId     Int?
+  vmIpPoolId      Int?
+  vmNodeId        Int?
+  vmStrategy      String?     @default("auto")
+
+  servers         Server[]
+  vdsServers      VdsServer[]
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@map("ServerLocation")
+}

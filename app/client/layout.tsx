@@ -34,7 +34,7 @@ interface ClientContextType {
   createError: string | null
   expandedServerId: string | null
   setExpandedServerId: (id: string | null) => void
-  onCreateServer: (planId: string, nodeId: string, name: string, eggId: string | null, promoCode: string | null, periodDays?: number, language?: string | null) => Promise<void>
+  onCreateServer: (planId: string, nodeId: string, name: string, eggId: string | null, promoCode: string | null, periodDays?: number, language?: string | null, locationId?: string | null) => Promise<void>
   onDeleteClick: (server: ServerData) => void
   onRenewServer: (serverId: string) => Promise<void>
   renewingServerId: string | null
@@ -315,7 +315,8 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     eggId: string | null, 
     promoCode: string | null = null,
     periodDays: number = 30,
-    language: string | null = null
+    language: string | null = null,
+    locationId: string | null = null
   ) => {
     if (!user) return
     
@@ -332,7 +333,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       const res = await fetch('/api/servers/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, planId, nodeId, name, eggId, promoCode, periodDays, language }),
+        body: JSON.stringify({ userId: user.id, planId, nodeId, name, eggId, promoCode, periodDays, language, locationId }),
       })
       
       const data = await res.json()
