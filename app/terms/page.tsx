@@ -210,7 +210,7 @@ export default function TermsPage() {
                   По всем вопросам, связанным с оказанием услуг и исполнением Соглашения:
                 </p>
                 <ul className="space-y-1.5 text-foreground/90">
-                  <li>• Индивидуальный предприниматель: <strong>Носов Роман Александрович</strong> (ИНН: 590852703889)</li>
+                  <li>• Самозанятый (Плательщик НПД): <strong>Носов Роман Александрович</strong> (ИНН: 590852703889)</li>
                   <li>• Электронная почта службы поддержки: <a href="mailto:support@ayeronode.pw" className="text-primary underline">support@ayeronode.pw</a></li>
                   <li>• Тикет-система в личном кабинете: <a href="https://ayeronode.pw/client" className="text-primary underline">https://ayeronode.pw/client</a></li>
                   <li>• Отдел по работе с жалобами и нарушениями: <a href="mailto:abuse@ayeronode.pw" className="text-primary underline">abuse@ayeronode.pw</a></li>

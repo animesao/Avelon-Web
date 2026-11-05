@@ -164,7 +164,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
             <p>© 2025{currentYear > 2025 ? `-${currentYear}` : ''} AyeroNode.pw. Все права защищены.</p>
             <span className="hidden sm:inline text-white/20">•</span>
-            <p>ИП Носов Роман Александрович • ИНН 590852703889</p>
+            <p>Самозанятый Носов Роман Александрович • ИНН 590852703889</p>
           </div>
 
           <div className="flex items-center gap-3">
