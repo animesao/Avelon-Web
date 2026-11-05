@@ -70,7 +70,7 @@ export function Footer({ hideCta = false }: { hideCta?: boolean } = {}) {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
-              <span className="text-xs font-mono font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 Статус сети: <span className="text-emerald-400">100% Онлайн</span>
               </span>
             </div>
@@ -171,7 +171,7 @@ export function Footer({ hideCta = false }: { hideCta?: boolean } = {}) {
 
           <div className="flex items-center gap-3">
             <span className="text-[11px] text-muted-foreground/70">Эквайринг Platega</span>
-            <span className="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-mono font-semibold text-foreground">
+            <span className="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-semibold text-foreground">
               плаtega
             </span>
           </div>

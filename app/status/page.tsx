@@ -255,7 +255,7 @@ export default function StatusPage() {
                   <div className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
                     Аптайм за {periodDays} дн.
                   </div>
-                  <div className="font-mono text-lg font-bold text-emerald-400 mt-0.5">
+                  <div className="text-lg font-bold tabular-nums text-emerald-400 mt-0.5">
                     {overallUptime.toFixed(2)}%
                   </div>
                 </div>
@@ -264,7 +264,7 @@ export default function StatusPage() {
                   <div className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
                     В сети
                   </div>
-                  <div className="font-mono text-lg font-bold text-foreground mt-0.5">
+                  <div className="text-lg font-bold tabular-nums text-foreground mt-0.5">
                     {onlineServices} / {totalServices}
                   </div>
                 </div>
@@ -347,7 +347,7 @@ export default function StatusPage() {
                       Игровые узлы и Wings
                     </h3>
                   </div>
-                  <span className="text-xs text-muted-foreground font-mono">
+                  <span className="text-xs text-muted-foreground tabular-nums font-medium">
                     {nodes.filter((n) => n.isOnline).length} / {nodes.length} в сети
                   </span>
                 </div>
@@ -382,7 +382,7 @@ export default function StatusPage() {
                       Веб-сервисы и Панели управления
                     </h3>
                   </div>
-                  <span className="text-xs text-muted-foreground font-mono">
+                  <span className="text-xs text-muted-foreground tabular-nums font-medium">
                     {web.filter((w) => w.isOnline).length} / {web.length} в сети
                   </span>
                 </div>
@@ -418,7 +418,7 @@ export default function StatusPage() {
                         Сетевая инфраструктура и Шлюзы
                       </h3>
                     </div>
-                    <span className="text-xs text-muted-foreground font-mono">
+                    <span className="text-xs text-muted-foreground tabular-nums font-medium">
                       {routers.filter((r) => r.isOnline).length} / {routers.length} в сети
                     </span>
                   </div>
@@ -537,7 +537,7 @@ function ServiceCard({
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
               Аптайм
             </div>
-            <div className="font-mono text-sm sm:text-base font-bold text-emerald-400">
+            <div className="text-sm sm:text-base font-bold tabular-nums text-emerald-400">
               {service.uptime.toFixed(2)}%
             </div>
           </div>

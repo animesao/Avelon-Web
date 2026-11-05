@@ -472,7 +472,7 @@ export function Pricing() {
                           {formatPrice(finalPrice)}
                         </span>
                         {isDiscounted && (
-                          <span className="text-xs text-muted-foreground line-through font-mono">
+                          <span className="text-xs text-muted-foreground line-through font-medium tabular-nums">
                             {formatPrice(plan.price)}
                           </span>
                         )}
@@ -501,7 +501,7 @@ export function Pricing() {
                           <Cpu className="size-3.5 text-blue-400" />
                           Вычислительные ядра
                         </span>
-                        <span className="font-semibold text-foreground font-mono">
+                        <span className="font-semibold text-foreground tabular-nums">
                           {plan.vcpu} vCPU
                         </span>
                       </div>
@@ -512,7 +512,7 @@ export function Pricing() {
                           <Zap className="size-3.5 text-purple-400" />
                           Оперативная память
                         </span>
-                        <span className="font-semibold text-foreground font-mono">
+                        <span className="font-semibold text-foreground">
                           {plan.ram}
                         </span>
                       </div>
@@ -523,7 +523,7 @@ export function Pricing() {
                           <HardDrive className="size-3.5 text-emerald-400" />
                           Накопитель {activeCategoryKey === "VDS" ? (plan as any).diskType : "NVMe SSD"}
                         </span>
-                        <span className="font-semibold text-foreground font-mono">
+                        <span className="font-semibold text-foreground">
                           {plan.disk}
                         </span>
                       </div>

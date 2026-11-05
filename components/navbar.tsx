@@ -272,7 +272,7 @@ export function Navbar() {
                 title="Пополнить баланс"
               >
                 <Wallet className="size-3.5 text-emerald-400 shrink-0" />
-                <span className="font-mono tabular-nums">{user.balance.toFixed(0)} ₽</span>
+                <span className="font-semibold tabular-nums tracking-tight">{user.balance.toFixed(0)} ₽</span>
               </Link>
 
               {/* Кнопка Админ */}

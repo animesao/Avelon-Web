@@ -90,7 +90,7 @@ export function LocationsStatus() {
               <div className="text-xs text-muted-foreground">Общий Uptime сети</div>
               <div className="font-heading font-extrabold text-lg text-foreground flex items-center gap-1.5">
                 <span>{avgUptime}%</span>
-                <span className="text-[10px] text-emerald-400 font-mono font-medium">SLA</span>
+                <span className="text-[10px] text-emerald-400 font-semibold">SLA</span>
               </div>
             </div>
           </div>
@@ -155,19 +155,19 @@ export function LocationsStatus() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 font-mono text-xs">
+                    <div className="flex items-center gap-3 text-xs">
                       {nodeStatus.responseTime && (
-                        <span className="text-muted-foreground bg-muted/40 px-2 py-0.5 rounded-md">
+                        <span className="text-muted-foreground bg-muted/40 px-2 py-0.5 rounded-md font-medium tabular-nums">
                           {nodeStatus.responseTime} ms
                         </span>
                       )}
                       {nodeStatus.isOnline ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                        <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold tracking-wide">
                           <CheckCircle2 className="size-4" />
                           <span className="hidden sm:inline">ONLINE</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-red-400 font-semibold">
+                        <span className="inline-flex items-center gap-1 text-red-400 font-semibold tracking-wide">
                           <XCircle className="size-4" />
                           <span className="hidden sm:inline">OFFLINE</span>
                         </span>

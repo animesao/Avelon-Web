@@ -111,7 +111,7 @@ export function Testimonials() {
                       }`}
                     />
                   ))}
-                  <span className="text-[11px] font-mono text-muted-foreground ml-1.5 bg-muted/40 px-1.5 py-0.5 rounded">
+                  <span className="text-[11px] font-medium text-muted-foreground ml-1.5 bg-muted/40 px-1.5 py-0.5 rounded">
                     {t.specs}
                   </span>
                 </div>
@@ -124,7 +124,7 @@ export function Testimonials() {
 
               <div className="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-muted-foreground">
                 <span className="text-emerald-400 font-medium">✓ Проверенная покупка</span>
-                <span className="font-mono">Активен</span>
+                <span className="font-medium text-foreground">Активен</span>
               </div>
             </div>
           ))}

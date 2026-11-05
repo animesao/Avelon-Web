@@ -228,7 +228,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
                     <Activity className="size-4 text-emerald-400 animate-pulse" />
                     <span className="font-medium text-foreground">Пинг до Франкфурта</span>
                   </div>
-                  <div className="flex items-center gap-1.5 font-mono font-bold text-emerald-400">
+                  <div className="flex items-center gap-1.5 font-bold tabular-nums text-emerald-400">
                     <span>11.4 ms</span>
                     <CheckCircle2 className="size-3.5" />
                   </div>

@@ -437,7 +437,7 @@ export function CreateTab({
               <Sparkles className="size-3" />
               Конструктор
             </span>
-            <span className="text-xs text-muted-foreground font-mono">Шаг {step} из {selectedCategory === "VDS" ? 3 : 4}</span>
+            <span className="text-xs text-muted-foreground font-medium">Шаг {step} из {selectedCategory === "VDS" ? 3 : 4}</span>
           </div>
           <h1 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">Создать сервер</h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
