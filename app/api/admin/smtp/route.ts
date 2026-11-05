@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     const settings = [
       { key: 'smtp_host', value: host || '' },
-      { key: 'smtp_port', value: String(port || 587) },
+      { key: 'smtp_port', value: String(port || 2525) },
       { key: 'smtp_user', value: user || '' },
       { key: 'smtp_from', value: from || '' },
       { key: 'smtp_secure', value: String(secure || false) },

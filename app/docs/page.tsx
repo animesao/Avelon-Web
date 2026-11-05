@@ -155,7 +155,7 @@ const plategaInfo = [
 ]
 
 export default function DocsPage() {
-  const [activeTab, setActiveTab] = useState<"legal" | "guides" | "billing" | "contacts">("legal")
+  const [activeTab, setActiveTab] = useState<"legal" | "guides" | "billing">("legal")
   const [searchQuery, setSearchQuery] = useState("")
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null)
 
@@ -249,18 +249,6 @@ export default function DocsPage() {
           >
             <CreditCard className="size-4" />
             <span>Оплата и эквайринг (Platega)</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("contacts")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === "contacts"
-                ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
-                : "bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card/70 border border-white/5"
-            }`}
-          >
-            <Building2 className="size-4" />
-            <span>Реквизиты и контакты</span>
           </button>
         </div>
 
@@ -447,87 +435,6 @@ export default function DocsPage() {
                 <p>
                   4. Средства поступают на виртуальный баланс аккаунта в режиме реального времени сразу после подтверждения транзакции банком или сетью блокчейн.
                 </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ТАБ 4: Реквизиты и контакты */}
-        {activeTab === "contacts" && (
-          <div className="space-y-6">
-            <div className="rounded-2xl border border-white/10 bg-card/40 backdrop-blur-xl p-8">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="size-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                  <Building2 className="size-6" />
-                </div>
-                <div>
-                  <h3 className="font-heading text-xl font-bold text-foreground">
-                    Реквизиты сервиса AyeroNode
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Информация об исполнителе и официальные каналы связи
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-white/10">
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <span className="text-xs text-muted-foreground block">Исполнитель:</span>
-                    <span className="font-semibold text-foreground">
-                      Самозанятый Носов Роман Александрович
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground block">Статус:</span>
-                    <span className="text-foreground">
-                      Плательщик налога на профессиональный доход (НПД)
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground block">ИНН:</span>
-                    <span className="font-mono text-foreground">590852703889</span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground block">Сайт сервиса:</span>
-                    <span className="font-mono text-primary">https://ayeronode.pw</span>
-                  </div>
-                </div>
-
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <span className="text-xs text-muted-foreground block">Официальная почта поддержки:</span>
-                    <a
-                      href="mailto:support@ayeronode.pw"
-                      className="font-mono text-primary hover:underline"
-                    >
-                      support@ayeronode.pw
-                    </a>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground block">Отдел жалоб и нарушений (Abuse):</span>
-                    <a
-                      href="mailto:abuse@ayeronode.pw"
-                      className="font-mono text-primary hover:underline"
-                    >
-                      abuse@ayeronode.pw
-                    </a>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground block">Тикет-система:</span>
-                    <Link
-                      href="/client?tab=tickets"
-                      className="text-foreground hover:text-primary transition-colors inline-flex items-center gap-1 font-medium"
-                    >
-                      <span>Личный кабинет ➔ Тикеты</span>
-                      <ExternalLink className="size-3" />
-                    </Link>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground block">Время работы поддержки:</span>
-                    <span className="text-emerald-400 font-medium">24/7 (круглосуточно)</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>

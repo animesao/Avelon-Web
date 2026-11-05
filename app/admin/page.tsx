@@ -12,7 +12,7 @@ import {
   Globe, Cpu, HardDrive, MemoryStick, Link2, Unlink, Home, Search,
   Zap, Shield, LogOut, Wallet, AlertCircle,
   Activity, Cloud, Mail, FileText, BarChart3, Heart, Target,
-  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift
+  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift, Headphones
 } from "lucide-react"
 import { AdminSidebar } from "./_components/admin-sidebar"
 import { AdminNotificationsTab } from "./_components/admin-notifications-tab"
@@ -22,9 +22,10 @@ import { StatusSelect } from "@/components/ui/status-select"
 import { AdminLogsTable } from "./_components/admin-logs-table"
 import { ServiceManager } from "./_components/service-manager"
 import { AdminPromosTab } from "./_components/admin-promos-tab"
+import { AdminSupportDesk } from "@/components/admin/admin-support-desk"
 import { DURATION_UNITS, formatDurationRu } from "@/lib/duration"
 
-type Tab = "dashboard" | "users" | "servers" | "plans" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "notifications" | "settings"
+type Tab = "dashboard" | "users" | "servers" | "plans" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
 
 interface User {
   id: string
@@ -188,7 +189,7 @@ export default function AdminPage() {
   // SMTP state
   const [smtpSettings, setSmtpSettings] = useState({
     host: '',
-    port: '587',
+    port: '2525',
     user: '',
     password: '',
     from: '',
@@ -266,6 +267,7 @@ export default function AdminPage() {
     { id: "domains" as Tab, icon: Globe, label: "Домены" },
     { id: "storagebox" as Tab, icon: HardDrive, label: "StorageBox" },
     { id: "status" as Tab, icon: Activity, label: "Статус" },
+    { id: "support" as Tab, icon: Headphones, label: "Поддержка" },
     { id: "smtp" as Tab, icon: Mail, label: "SMTP" },
     { id: "logs" as Tab, icon: FileText, label: "Логи" },
     { id: "notifications" as Tab, icon: Bell, label: "Уведомления" },
@@ -598,7 +600,7 @@ export default function AdminPage() {
         const d = await r.json()
         setSmtpSettings({
           host: d.host || '',
-          port: d.port || '587',
+          port: d.port || '2525',
           user: d.user || '',
           password: d.password || '',
           from: d.from || '',
@@ -2980,6 +2982,10 @@ export default function AdminPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === "support" && (
+          <AdminSupportDesk />
         )}
 
         {activeTab === "logs" && (

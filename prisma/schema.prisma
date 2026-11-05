@@ -587,3 +587,24 @@ model StorageBox {
   @@index([expiresAt])
   @@map("StorageBox")
 }
+
+model SupportMessage {
+  id          String    @id @default(cuid())
+  senderEmail String
+  senderName  String?
+  subject     String
+  message     String    @db.Text
+  reply       String?   @db.Text
+  status      String    @default("NEW") // "NEW" | "ANSWERED" | "CLOSED"
+  source      String    @default("EMAIL") // "EMAIL" | "SITE_FORM" | "ADMIN"
+  repliedAt   DateTime?
+  repliedBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([senderEmail])
+  @@index([status])
+  @@index([createdAt])
+  @@map("SupportMessage")
+}
+

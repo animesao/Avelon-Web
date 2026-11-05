@@ -27,7 +27,7 @@ async function getSmtpSettings(): Promise<SmtpSettings | null> {
 
   return {
     host: smtp.host,
-    port: parseInt(smtp.port || '587'),
+    port: parseInt(smtp.port || '2525'),
     user: smtp.user,
     password: smtp.password,
     from: smtp.from || smtp.user,
@@ -49,6 +49,10 @@ async function createTransporter() {
       user: smtp.user,
       pass: smtp.password,
     },
+    tls: {
+      rejectUnauthorized: false,
+    },
+    connectionTimeout: 15000,
   })
 }
 
@@ -707,6 +711,91 @@ export async function sendCustomNotificationEmail(
     return true
   } catch (error) {
     console.error(`[Email] Failed to send notification to ${to}:`, error)
+    return false
+  }
+}
+
+/**
+ * Ответ службы поддержки клиенту на email
+ */
+export async function sendSupportReplyEmail(
+  to: string,
+  data: {
+    subject: string
+    replyText: string
+    senderName?: string | null
+    originalMessage?: string
+    ticketId?: string
+  }
+): Promise<boolean> {
+  try {
+    const smtp = await getSmtpSettings()
+    if (!smtp) {
+      console.warn('[Email] SMTP не настроен для отправки ответа поддержки')
+      return false
+    }
+
+    const transporter = await createTransporter()
+
+    const formattedReply = data.replyText
+      .split('\n')
+      .map(p => p.trim())
+      .filter(Boolean)
+      .map(p => `<p style="margin:0 0 14px;font-size:14px;color:#f3f4f6;line-height:1.6;">${p}</p>`)
+      .join('')
+
+    const quoteOriginal = data.originalMessage ? `
+      <div style="margin-top:24px;padding:16px;background:#18181b;border-left:3px solid #6366f1;border-radius:6px;">
+        <p style="margin:0 0 8px;font-size:12px;font-weight:600;color:#9ca3af;">Ваше исходное обращение:</p>
+        <p style="margin:0;font-size:13px;color:#9ca3af;line-height:1.5;white-space:pre-wrap;">${data.originalMessage}</p>
+      </div>
+    ` : ''
+
+    const content = `
+      <div style="margin-bottom:20px;">
+        <span style="display:inline-block;padding:4px 10px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#818cf8;border-radius:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">
+          Служба поддержки AyeroNode
+        </span>
+      </div>
+
+      <h2 style="margin:0 0 16px;font-size:18px;font-weight:700;color:#ffffff;line-height:1.4;">
+        Ответ на обращение: ${data.subject}
+      </h2>
+
+      <p style="margin:0 0 16px;font-size:14px;color:#9ca3af;">
+        Здравствуйте${data.senderName ? `, ${data.senderName}` : ''}! Специалист поддержки ответил на ваш запрос:
+      </p>
+
+      <div style="margin:0 0 20px;padding:16px 20px;background:#1f1f23;border-radius:12px;border:1px solid #27272a;">
+        ${formattedReply}
+      </div>
+
+      ${quoteOriginal}
+
+      <div style="margin-top:28px;padding-top:16px;border-top:1px solid #27272a;text-align:center;">
+        <p style="margin:0 0 6px;font-size:12px;color:#9ca3af;">
+          Вы можете продолжить переписку, просто ответив на это письмо.
+        </p>
+        <p style="margin:0;font-size:11px;color:#71717a;">
+          AyeroNode • support@ayeronode.pw • Работаем 24/7
+        </p>
+      </div>
+    `
+
+    const replySubject = data.subject.toLowerCase().startsWith('re:') ? data.subject : `Re: ${data.subject}`
+
+    await transporter.sendMail({
+      from: `AyeroNode Support <${smtp.from.includes('<') ? smtp.from.split('<')[1].replace('>', '') : (smtp.from || 'support@ayeronode.pw')}>`,
+      to,
+      replyTo: 'support@ayeronode.pw',
+      subject: `${replySubject} [AyeroNode #${data.ticketId?.slice(-6) || 'Help'}]`,
+      html: getEmailTemplate(content),
+    })
+
+    console.log(`[Email] Support reply sent to ${to}`)
+    return true
+  } catch (error) {
+    console.error(`[Email] Failed to send support reply to ${to}:`, error)
     return false
   }
 }

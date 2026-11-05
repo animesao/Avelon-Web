@@ -6,10 +6,10 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { 
   Settings, Users, Server, CreditCard, Database, 
   Home, Search, Activity, Cloud, Mail, LogOut, FileText,
-  HardDrive, Globe, Box, X, Bell, Gift
+  HardDrive, Globe, Box, X, Bell, Gift, Headphones
 } from "lucide-react"
 
-export type Tab = "dashboard" | "users" | "servers" | "plans" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "smtp" | "logs" | "notifications" | "settings"
+export type Tab = "dashboard" | "users" | "servers" | "plans" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
 
 interface NavItem {
   id: Tab
@@ -36,6 +36,7 @@ export const navItems: NavItem[] = [
   { id: "domains", icon: Globe, label: "Домены" },
   { id: "storagebox", icon: Box, label: "StorageBox" },
   { id: "status", icon: Activity, label: "Статус" },
+  { id: "support", icon: Headphones, label: "Поддержка" },
   { id: "smtp", icon: Mail, label: "SMTP" },
   { id: "logs", icon: FileText, label: "Логи" },
   { id: "notifications", icon: Bell, label: "Уведомления" },
