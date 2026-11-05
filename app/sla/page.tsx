@@ -112,7 +112,7 @@ export default function SlaPage() {
         </div>
       </section>
 
-      <Footer />
+      <Footer hideCta />
     </main>
   )
 }

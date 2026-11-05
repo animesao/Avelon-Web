@@ -11,41 +11,43 @@ function DiscordIcon({ className }: { className?: string }) {
   )
 }
 
-export function Footer() {
+export function Footer({ hideCta = false }: { hideCta?: boolean } = {}) {
   const currentYear = new Date().getFullYear()
   
   return (
     <footer className="relative border-t border-white/10 bg-background/80 backdrop-blur-2xl">
       <div className="px-4 sm:px-8 py-12 sm:py-16 md:px-16 lg:px-24 max-w-[1320px] mx-auto">
         {/* Призыв к действию перед футером */}
-        <div className="relative mb-12 sm:mb-16 rounded-3xl border border-white/10 bg-gradient-to-r from-card/80 via-primary/10 to-card/80 p-6 sm:p-10 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
-          <div className="absolute -top-24 -left-24 size-64 bg-primary/20 blur-3xl rounded-full pointer-events-none" />
+        {!hideCta && (
+          <div className="relative mb-12 sm:mb-16 rounded-3xl border border-white/10 bg-gradient-to-r from-card/80 via-primary/10 to-card/80 p-6 sm:p-10 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
+            <div className="absolute -top-24 -left-24 size-64 bg-primary/20 blur-3xl rounded-full pointer-events-none" />
 
-          <div className="text-center md:text-left relative z-10">
-            <h3 className="font-heading text-xl sm:text-2xl md:text-3xl font-extrabold text-foreground tracking-tight">
-              Готовы запустить свой сервер?
-            </h3>
-            <p className="mt-2 text-xs sm:text-sm text-muted-foreground max-w-lg leading-relaxed">
-              Мгновенное автоматическое развертывание сразу после подтверждения оплаты. Начните прямо сейчас.
-            </p>
-          </div>
+            <div className="text-center md:text-left relative z-10">
+              <h3 className="font-heading text-xl sm:text-2xl md:text-3xl font-extrabold text-foreground tracking-tight">
+                Готовы запустить свой сервер?
+              </h3>
+              <p className="mt-2 text-xs sm:text-sm text-muted-foreground max-w-lg leading-relaxed">
+                Мгновенное автоматическое развертывание сразу после подтверждения оплаты. Начните прямо сейчас.
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-3 relative z-10 w-full md:w-auto">
-            <button 
-              onClick={() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })}
-              className="w-full sm:w-auto rounded-2xl bg-foreground px-7 py-3.5 text-xs sm:text-sm font-bold text-background transition-all duration-200 hover:bg-foreground/90 hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 cursor-pointer font-heading"
-            >
-              <span>Выбрать тариф</span>
-              <ArrowRight className="size-4" />
-            </button>
-            <Link
-              href="/client"
-              className="w-full sm:w-auto rounded-2xl border border-white/10 bg-card/60 px-6 py-3.5 text-xs sm:text-sm font-semibold text-foreground backdrop-blur-md hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center font-heading"
-            >
-              Личный кабинет
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 relative z-10 w-full md:w-auto">
+              <button 
+                onClick={() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })}
+                className="w-full sm:w-auto rounded-2xl bg-foreground px-7 py-3.5 text-xs sm:text-sm font-bold text-background transition-all duration-200 hover:bg-foreground/90 hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 cursor-pointer font-heading"
+              >
+                <span>Выбрать тариф</span>
+                <ArrowRight className="size-4" />
+              </button>
+              <Link
+                href="/client"
+                className="w-full sm:w-auto rounded-2xl border border-white/10 bg-card/60 px-6 py-3.5 text-xs sm:text-sm font-semibold text-foreground backdrop-blur-md hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center font-heading"
+              >
+                Личный кабинет
+              </Link>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Сетка футера */}
         <div className="grid gap-10 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">

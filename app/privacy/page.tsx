@@ -247,7 +247,7 @@ export default function PrivacyPage() {
         </div>
       </section>
 
-      <Footer />
+      <Footer hideCta />
     </main>
   )
 }

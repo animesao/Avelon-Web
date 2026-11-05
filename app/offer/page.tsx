@@ -115,7 +115,7 @@ export default function OfferPage() {
         </div>
       </section>
 
-      <Footer />
+      <Footer hideCta />
     </main>
   )
 }

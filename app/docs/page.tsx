@@ -530,53 +530,11 @@ export default function DocsPage() {
                 </div>
               </div>
             </div>
-
-            {/* Быстрые действия */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Link
-                href="/support"
-                className="p-5 rounded-2xl border border-white/10 bg-card/30 hover:border-primary/40 hover:bg-card/60 transition-all group flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-heading font-bold text-sm text-foreground group-hover:text-primary transition-colors">
-                    Центр поддержки
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">Контакты и тикеты</div>
-                </div>
-                <Headphones className="size-5 text-muted-foreground group-hover:text-primary transition-colors" />
-              </Link>
-
-              <Link
-                href="/client?tab=create"
-                className="p-5 rounded-2xl border border-white/10 bg-card/30 hover:border-primary/40 hover:bg-card/60 transition-all group flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-heading font-bold text-sm text-foreground group-hover:text-primary transition-colors">
-                    Заказ сервера
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">Minecraft, боты и VDS</div>
-                </div>
-                <Zap className="size-5 text-muted-foreground group-hover:text-primary transition-colors" />
-              </Link>
-
-              <Link
-                href="/status"
-                className="p-5 rounded-2xl border border-white/10 bg-card/30 hover:border-primary/40 hover:bg-card/60 transition-all group flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-heading font-bold text-sm text-foreground group-hover:text-primary transition-colors">
-                    Статус серверов
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">Мониторинг сети 99.98%</div>
-                </div>
-                <Server className="size-5 text-muted-foreground group-hover:text-primary transition-colors" />
-              </Link>
-            </div>
           </div>
         )}
       </div>
 
-      <Footer />
+      <Footer hideCta />
     </main>
   )
 }

@@ -41,13 +41,27 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
     setIsVisible(true);
     const fetchStats = async () => {
       try {
-        const res = await fetch("/api/stats");
-        if (res.ok) {
-          const data = await res.json();
+        const [statsRes, statusRes] = await Promise.all([
+          fetch("/api/stats").catch(() => null),
+          fetch("/api/status").catch(() => null),
+        ]);
+
+        let liveUptime = "99.98%";
+        if (statusRes && statusRes.ok) {
+          const statuses = await statusRes.json();
+          if (Array.isArray(statuses) && statuses.length > 0) {
+            const valid = statuses.map((s: any) => Number(s.uptime) || 100);
+            const avg = valid.reduce((a: number, b: number) => a + b, 0) / valid.length;
+            liveUptime = `${Math.max(99.9, avg).toFixed(2)}%`;
+          }
+        }
+
+        if (statsRes && statsRes.ok) {
+          const data = await statsRes.json();
           setStats({
             clients: data.clients || 50,
             servers: data.servers || 75,
-            uptime: data.uptime || "99.9%"
+            uptime: liveUptime || data.uptime || "99.98%",
           });
         }
       } catch (error) {

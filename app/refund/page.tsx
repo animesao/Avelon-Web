@@ -214,7 +214,7 @@ export default function RefundPage() {
         </div>
       </section>
 
-      <Footer />
+      <Footer hideCta />
     </main>
   )
 }
