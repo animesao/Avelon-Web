@@ -11,6 +11,7 @@ import {
   Cloud, Code, FileText, Settings, Sparkles, Filter, ArrowUp, ArrowDown
 } from "lucide-react"
 import { CustomSelect } from "@/components/admin/custom-select"
+import { AdminCategoryModal } from "@/components/admin/admin-category-modal"
 
 export interface LinkedLocation {
   id: string
@@ -1049,7 +1050,17 @@ export function AdminPlansTab() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Категория через CustomSelect в дизайне биллинга */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-foreground">Категория тарифа</label>
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-semibold text-foreground">Категория тарифа</label>
+                        <button
+                          type="button"
+                          onClick={() => setShowCategoryModal(true)}
+                          className="text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <Plus className="size-3 text-emerald-400" />
+                          <span>Категории</span>
+                        </button>
+                      </div>
                       <CustomSelect
                         size="md"
                         options={categoriesConfig.map(c => ({
@@ -1567,230 +1578,14 @@ export function AdminPlansTab() {
         document.body
       )}
 
-      {/* МОДАЛКА УПРАВЛЕНИЯ КАТЕГОРИЯМИ ТАРИФОВ (PORTALED TO BODY - С ДОБАВЛЕНИЕМ И УДАЛЕНИЕМ КАТЕГОРИЙ) */}
-      {mounted && showCategoryModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-hidden animate-in fade-in duration-200">
-          <div className="w-full max-w-lg max-h-[85vh] my-auto rounded-3xl border border-border/70 bg-card shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            {/* Шапка модалки категорий */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-border/50 shrink-0">
-              <div className="flex items-center gap-2">
-                <Settings className="size-5 text-foreground" />
-                <h2 className="font-heading font-bold text-sm text-foreground">Управление категориями тарифов</h2>
-              </div>
-              <button 
-                type="button"
-                onClick={() => setShowCategoryModal(false)} 
-                className="size-8 rounded-lg flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4 overflow-y-auto flex-1 [scrollbar-width:thin]">
-              <p className="text-xs text-muted-foreground">
-                Создавайте свои категории, настраивайте названия, порядок сортировки или скрывайте ненужные в клиентской панели.
-              </p>
-
-              {/* Блок добавления новой категории */}
-              <div className="p-3.5 rounded-2xl border border-dashed border-border/80 bg-accent/20 space-y-3">
-                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Plus className="size-3.5 text-emerald-400" />
-                  Добавить новую категорию
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[10px] text-muted-foreground mb-1">Название (например: Боты / VPN)</label>
-                    <input
-                      type="text"
-                      value={newCatName}
-                      onChange={(e) => {
-                        setNewCatName(e.target.value)
-                        if (!newCatKey) {
-                          const generated = e.target.value
-                            .trim()
-                            .toUpperCase()
-                            .replace(/[^A-Z0-9]/g, '_')
-                          setNewCatKey(generated)
-                        }
-                      }}
-                      placeholder="Название категории"
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-background border border-border text-xs text-foreground focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-muted-foreground mb-1">Ключ ID (латиницей, например: VPN)</label>
-                    <input
-                      type="text"
-                      value={newCatKey}
-                      onChange={(e) => setNewCatKey(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
-                      placeholder="KEY_ID"
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-background border border-border text-xs font-mono text-foreground focus:outline-none focus:border-primary uppercase"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const key = newCatKey.trim()
-                    const name = newCatName.trim()
-                    if (!name) {
-                      notify.error('Введите название категории')
-                      return
-                    }
-                    if (!key) {
-                      notify.error('Введите ключ категории')
-                      return
-                    }
-                    if (editingCategoryList.some(c => c.key === key)) {
-                      notify.error(`Категория с ключом "${key}" уже существует`)
-                      return
-                    }
-                    const newCat: PlanCategoryConfig = {
-                      key,
-                      name,
-                      visible: true,
-                      order: editingCategoryList.length + 1
-                    }
-                    setEditingCategoryList([...editingCategoryList, newCat])
-                    setNewCatName('')
-                    setNewCatKey('')
-                    notify.success(`Категория "${name}" добавлена`)
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bg-foreground/10 hover:bg-foreground/20 text-foreground text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="size-3.5" />
-                  <span>Добавить категорию</span>
-                </button>
-              </div>
-
-              {/* Список категорий с возможностью редактирования, перемещения и удаления */}
-              <div className="space-y-2">
-                {editingCategoryList.map((cat, idx) => (
-                  <div 
-                    key={cat.key} 
-                    className={`flex items-center gap-2.5 p-3 rounded-2xl border transition-all ${
-                      cat.visible ? 'border-border/60 bg-accent/20' : 'border-border/30 bg-accent/5 opacity-60'
-                    }`}
-                  >
-                    {/* Переключатель видимости */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const updated = [...editingCategoryList]
-                        updated[idx].visible = !updated[idx].visible
-                        setEditingCategoryList(updated)
-                      }}
-                      title={cat.visible ? 'Скрыть категорию' : 'Показать категорию'}
-                      className={`size-8 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                        cat.visible ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' : 'bg-accent text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {cat.visible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-                    </button>
-
-                    {/* Поле редактирования названия */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-muted text-muted-foreground font-semibold">
-                          {cat.key}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">
-                          {cat.visible ? 'Отображается' : 'Скрыта'}
-                        </span>
-                      </div>
-                      <input
-                        type="text"
-                        value={cat.name}
-                        onChange={(e) => {
-                          const updated = [...editingCategoryList]
-                          updated[idx].name = e.target.value
-                          setEditingCategoryList(updated)
-                        }}
-                        placeholder="Название категории"
-                        className="w-full px-2.5 py-1 rounded-xl bg-background border border-border/50 text-xs text-foreground focus:outline-none focus:border-primary"
-                      />
-                    </div>
-
-                    {/* Кнопки порядка и удаления */}
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => {
-                          if (idx === 0) return
-                          const updated = [...editingCategoryList]
-                          const temp = updated[idx]
-                          updated[idx] = updated[idx - 1]
-                          updated[idx - 1] = temp
-                          updated.forEach((c, i) => c.order = i + 1)
-                          setEditingCategoryList(updated)
-                        }}
-                        title="Поднять выше"
-                        className="size-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-20 cursor-pointer"
-                      >
-                        <ArrowUp className="size-3.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={idx === editingCategoryList.length - 1}
-                        onClick={() => {
-                          if (idx === editingCategoryList.length - 1) return
-                          const updated = [...editingCategoryList]
-                          const temp = updated[idx]
-                          updated[idx] = updated[idx + 1]
-                          updated[idx + 1] = temp
-                          updated.forEach((c, i) => c.order = i + 1)
-                          setEditingCategoryList(updated)
-                        }}
-                        title="Опустить ниже"
-                        className="size-7 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-20 cursor-pointer"
-                      >
-                        <ArrowDown className="size-3.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!confirm(`Вы действительно хотите удалить категорию "${cat.name}"?`)) return
-                          const updated = editingCategoryList.filter((_, i) => i !== idx)
-                          updated.forEach((c, i) => c.order = i + 1)
-                          setEditingCategoryList(updated)
-                          notify.success(`Категория "${cat.name}" удалена из списка`)
-                        }}
-                        title="Удалить категорию"
-                        className="size-7 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-muted-foreground hover:text-red-400 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Футер модалки категорий */}
-            <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-border/50 bg-card shrink-0">
-              <button 
-                type="button" 
-                onClick={() => setShowCategoryModal(false)} 
-                className="px-4 py-2 text-xs rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-              >
-                Отмена
-              </button>
-              <button 
-                type="button" 
-                onClick={() => saveCategoriesConfig(editingCategoryList)} 
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-foreground text-background hover:scale-[1.02] transition-transform cursor-pointer shadow-sm"
-              >
-                <Save className="size-3.5" />
-                <span>Сохранить категории</span>
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      {/* МОДАЛКА УПРАВЛЕНИЯ КАТЕГОРИЯМИ ТАРИФОВ */}
+      <AdminCategoryModal
+        isOpen={showCategoryModal}
+        onClose={() => setShowCategoryModal(false)}
+        onCategoriesChange={(newCats) => {
+          setCategoriesConfig(newCats)
+        }}
+      />
     </div>
   )
 }

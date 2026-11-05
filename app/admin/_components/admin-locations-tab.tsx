@@ -10,6 +10,7 @@ import {
   XCircle, Sliders, ShieldCheck, Zap, Activity, Info, Star
 } from "lucide-react"
 import { CustomSelect } from "@/components/admin/custom-select"
+import { AdminCategoryModal } from "@/components/admin/admin-category-modal"
 
 export interface ServerLocationData {
   id: string
@@ -112,6 +113,7 @@ export function AdminLocationsTab() {
 
   // Modal state
   const [showModal, setShowModal] = useState(false)
+  const [showCategoryModal, setShowCategoryModal] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -482,6 +484,15 @@ export function AdminLocationsTab() {
           >
             <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Обновить</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowCategoryModal(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border/60 bg-accent/30 hover:bg-accent text-xs font-medium text-foreground transition-all cursor-pointer"
+          >
+            <Layers className="size-3.5" />
+            <span>Категории</span>
           </button>
 
           <button
@@ -1125,6 +1136,14 @@ export function AdminLocationsTab() {
                       </div>
 
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowCategoryModal(true)}
+                          className="px-2.5 py-1 rounded-xl text-xs font-medium bg-accent hover:bg-accent/80 border border-border/50 text-foreground transition-all cursor-pointer flex items-center gap-1"
+                        >
+                          <Plus className="size-3 text-emerald-400" />
+                          <span>Новая категория</span>
+                        </button>
                         {!formAllCategories && (
                           <div className="flex items-center gap-1.5">
                             <button
@@ -1511,6 +1530,15 @@ export function AdminLocationsTab() {
         </div>,
         document.body
       )}
+
+      {/* МОДАЛКА УПРАВЛЕНИЯ КАТЕГОРИЯМИ */}
+      <AdminCategoryModal
+        isOpen={showCategoryModal}
+        onClose={() => setShowCategoryModal(false)}
+        onCategoriesChange={(cats) => {
+          setAvailableCategories(cats)
+        }}
+      />
     </div>
   )
 }
