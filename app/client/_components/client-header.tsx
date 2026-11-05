@@ -25,7 +25,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
   const pathname = usePathname()
 
   return (
-    <nav className="fixed top-3.5 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-300">
+    <nav className="fixed top-3 left-1/2 z-50 -translate-x-1/2 w-[calc(100%-1.25rem)] sm:w-auto max-w-fit mx-auto animate-in fade-in slide-in-from-top-3 duration-300">
       <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border/70 bg-card/85 backdrop-blur-xl p-1.5 shadow-2xl">
         
         {/* Логотип */}
@@ -39,11 +39,11 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
           </span>
         </Link>
 
-        {/* Разделитель */}
-        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0 hidden sm:block" />
+        {/* Разделитель (только на экранах md+) */}
+        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0 hidden md:block" />
 
-        {/* Навигационные вкладки */}
-        <div className="flex items-center gap-1">
+        {/* Навигационные вкладки (только для md+, на мобильных вынесены в ClientBottomNav) */}
+        <div className="hidden md:flex items-center gap-1">
           {navItems.map((item) => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
             return (
@@ -57,7 +57,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
                 }`}
               >
                 <item.icon className="size-3.5 shrink-0" />
-                <span className="hidden md:inline">{item.label}</span>
+                <span className="hidden lg:inline">{item.label}</span>
               </Link>
             )
           })}
@@ -66,16 +66,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         {/* Разделитель */}
         <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
 
-        {/* Колокольчик уведомлений */}
-        <NotificationsDropdown />
-
-        {/* Переключатель темы */}
-        <ThemeToggle />
-
-        {/* Разделитель перед балансом */}
-        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
-
-        {/* Баланс */}
+        {/* Баланс счёта */}
         <Link
           href="/client/billing"
           className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-accent/40 border border-border/50 text-foreground hover:bg-accent hover:border-foreground/20 transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0"
@@ -84,6 +75,12 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
           <Wallet className="size-3.5 text-emerald-400 shrink-0" />
           <span className="font-semibold tabular-nums tracking-tight">{user.balance.toFixed(0)} ₽</span>
         </Link>
+
+        {/* Колокольчик уведомлений */}
+        <NotificationsDropdown />
+
+        {/* Переключатель темы */}
+        <ThemeToggle />
 
         {/* Кнопка Админ (только для роли ADMIN) */}
         {user.role === "ADMIN" && (
@@ -96,6 +93,9 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
             <span className="hidden lg:inline">Админ</span>
           </Link>
         )}
+
+        {/* Разделитель перед выходом */}
+        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
 
         {/* Кнопка выхода */}
         <button

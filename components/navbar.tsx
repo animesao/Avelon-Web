@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationsDropdown } from "@/components/notifications-dropdown"
 import { AuthModal } from "@/components/auth-modal"
 import { Logo } from "@/components/logo"
-import { FileText, LogIn, HelpCircle, Wallet, Shield, ChevronDown, Server, Code, Cloud, LayoutDashboard, Activity } from "lucide-react"
+import { FileText, LogIn, HelpCircle, Wallet, Shield, ChevronDown, Server, Code, Cloud, LayoutDashboard, Activity, Menu, X, ChevronRight } from "lucide-react"
 
 function DiscordIcon({ className }: { className?: string }) {
   return (
@@ -41,6 +41,7 @@ export function Navbar() {
   const [docsOpen, setDocsOpen] = useState(false)
   const docsRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const [serviceCategories, setServiceCategories] = useState<Array<{ name: string; type: string }>>([
     { name: "Minecraft", type: "game" },
@@ -121,7 +122,7 @@ export function Navbar() {
 
   return (
     <>
-      <nav className="fixed top-3.5 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-300">
+      <nav className="fixed top-3 left-1/2 z-50 -translate-x-1/2 w-[calc(100%-1.25rem)] sm:w-auto max-w-fit mx-auto animate-in fade-in slide-in-from-top-3 duration-300">
         <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border/70 bg-card/85 backdrop-blur-xl p-1.5 shadow-2xl">
           {/* Логотип */}
           <Link
@@ -313,8 +314,153 @@ export function Navbar() {
               <span>{authDisabled ? "Вход закрыт" : "Войти"}</span>
             </button>
           )}
+
+          {/* Мобильная кнопка меню (гамбургер) */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="md:hidden size-8 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-all cursor-pointer shrink-0"
+            aria-label="Меню навигации"
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
         </div>
       </nav>
+
+      {/* Выпадающее мобильное меню со всеми ссылками */}
+      {mobileMenuOpen && (
+        <>
+          <div 
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden animate-in fade-in duration-200"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="fixed inset-x-3 top-16 z-50 rounded-3xl border border-border/80 bg-card/95 backdrop-blur-2xl p-5 shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300 md:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto scrollbar-hidden space-y-4">
+            {/* Услуги */}
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2 font-heading">
+                Услуги хостинга
+              </div>
+              <div className="grid grid-cols-1 gap-1.5">
+                {serviceCategories.map((service) => (
+                  <button
+                    key={service.type}
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false)
+                      handleServiceClick(service.type)
+                    }}
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-accent/30 hover:bg-accent/60 text-xs font-semibold text-foreground transition-all cursor-pointer text-left"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="size-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                        <Server className="size-3.5" />
+                      </div>
+                      <span>{service.name}</span>
+                    </div>
+                    <ChevronRight className="size-3.5 text-muted-foreground" />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Разделы */}
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2 font-heading">
+                Разделы сайта
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <Link
+                  href="/#faq"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 hover:bg-accent/40 text-foreground font-medium transition-colors"
+                >
+                  <HelpCircle className="size-4 text-purple-400" />
+                  <span>FAQ</span>
+                </Link>
+                <Link
+                  href="/status"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 hover:bg-accent/40 text-foreground font-medium transition-colors"
+                >
+                  <Activity className="size-4 text-emerald-400" />
+                  <span>Статус</span>
+                </Link>
+                <Link
+                  href="/docs"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 hover:bg-accent/40 text-foreground font-medium transition-colors"
+                >
+                  <FileText className="size-4 text-blue-400" />
+                  <span>База знаний</span>
+                </Link>
+                <a
+                  href="https://dsc.gg/ayeronode"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 hover:bg-accent/40 text-foreground font-medium transition-colors"
+                >
+                  <DiscordIcon className="size-4 text-indigo-400" />
+                  <span>Поддержка</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Документы */}
+            <div className="pt-2 border-t border-border/40">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2 font-heading">
+                Юридические документы
+              </div>
+              <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                <Link href="/terms" onClick={() => setMobileMenuOpen(false)} className="hover:text-foreground underline">Соглашение</Link>
+                <span>•</span>
+                <Link href="/privacy" onClick={() => setMobileMenuOpen(false)} className="hover:text-foreground underline">Конфиденциальность</Link>
+                <span>•</span>
+                <Link href="/offer" onClick={() => setMobileMenuOpen(false)} className="hover:text-foreground underline">Оферта</Link>
+                <span>•</span>
+                <Link href="/refund" onClick={() => setMobileMenuOpen(false)} className="hover:text-foreground underline">Возврат</Link>
+              </div>
+            </div>
+
+            {/* Личный кабинет / Вход */}
+            <div className="pt-2 border-t border-border/40">
+              {user ? (
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    href="/client/billing"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-accent/40 text-xs font-semibold text-foreground border border-border/50"
+                  >
+                    <Wallet className="size-3.5 text-emerald-400" />
+                    <span className="tabular-nums font-bold">{user.balance.toFixed(0)} ₽</span>
+                  </Link>
+                  <Link
+                    href="/client"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-foreground text-background text-xs font-bold shadow-md hover:opacity-90 active:scale-[0.98] transition-all"
+                  >
+                    <LayoutDashboard className="size-3.5" />
+                    <span>Панель управления</span>
+                  </Link>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    if (!authDisabled) setIsAuthOpen(true)
+                  }}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-foreground text-background text-xs font-bold shadow-md hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer font-heading"
+                >
+                  <LogIn className="size-3.5" />
+                  <span>Войти в личный кабинет</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       <AuthModal
         isOpen={isAuthOpen}

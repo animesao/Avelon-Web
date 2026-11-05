@@ -483,6 +483,6 @@ img {
 }
 
 /* Разрешаем клики на изображения-ссылки */
-a img {
+a img, button img {
   pointer-events: auto;
 }

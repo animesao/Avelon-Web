@@ -146,12 +146,12 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
             </div>
 
             {/* Кнопки действий */}
-            <div className={`flex flex-wrap items-center gap-3 sm:gap-4 transition-all duration-700 delay-400 ${
+            <div className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto transition-all duration-700 delay-400 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
             }`}>
               <button
                 onClick={onPricingClick}
-                className="group relative inline-flex items-center justify-center gap-2 rounded-2xl bg-foreground px-6 py-3.5 text-sm font-bold text-background shadow-lg shadow-foreground/10 hover:shadow-foreground/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading"
+                className="group relative inline-flex items-center justify-center gap-2 rounded-2xl bg-foreground px-6 py-3.5 text-sm font-bold text-background shadow-lg shadow-foreground/10 hover:shadow-foreground/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
               >
                 <span>Выбрать тариф</span>
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -159,7 +159,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
 
               <button
                 onClick={onFeaturesClick}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-card/50 hover:bg-card/80 px-6 py-3.5 text-sm font-semibold text-foreground backdrop-blur-md hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-card/50 hover:bg-card/80 px-6 py-3.5 text-sm font-semibold text-foreground backdrop-blur-md hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
               >
                 <span>Преимущества</span>
               </button>

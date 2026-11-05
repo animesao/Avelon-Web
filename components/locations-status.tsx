@@ -141,15 +141,15 @@ export function LocationsStatus() {
                 nodes.map((nodeStatus, idx) => (
                   <div
                     key={nodeStatus.id || idx}
-                    className="flex items-center justify-between px-5 py-3.5 hover:bg-white/5 transition-colors"
+                    className="flex items-center justify-between px-3.5 sm:px-5 py-3 hover:bg-white/5 transition-colors gap-2"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-                      <span className="font-semibold text-xs sm:text-sm text-foreground">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="size-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                      <span className="font-semibold text-xs sm:text-sm text-foreground truncate max-w-[150px] sm:max-w-none">
                         {nodeStatus.node?.name || nodeStatus.name}
                       </span>
                       {nodeStatus.node?.locationName && (
-                        <span className="text-xs text-muted-foreground hidden sm:inline">
+                        <span className="text-xs text-muted-foreground hidden sm:inline truncate">
                           ({nodeStatus.node.locationName})
                         </span>
                       )}

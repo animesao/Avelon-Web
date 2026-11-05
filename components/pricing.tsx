@@ -296,9 +296,9 @@ export function Pricing() {
           </div>
 
           {/* Панель фильтров: Категории и Валюта */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
             {/* Селектор категорий */}
-            <div className="flex items-center rounded-2xl border border-white/10 bg-card/60 p-1.5 backdrop-blur-xl shadow-lg">
+            <div className="flex items-center overflow-x-auto scrollbar-hidden rounded-2xl border border-white/10 bg-card/60 p-1.5 backdrop-blur-xl shadow-lg max-w-full">
               {categories
                 .filter(cat => cat.visible)
                 .sort((a, b) => a.order - b.order)
@@ -308,7 +308,7 @@ export function Pricing() {
                     <button
                       key={cat.key}
                       onClick={() => setActiveCategoryKey(cat.key)}
-                      className={`relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                      className={`relative flex items-center gap-2 rounded-xl px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer shrink-0 ${
                         isActive
                           ? "bg-foreground text-background shadow-md"
                           : "text-muted-foreground hover:text-foreground hover:bg-white/5"
@@ -353,7 +353,7 @@ export function Pricing() {
 
         {/* Дополнительный под-селектор для VDS (PROMO vs STANDARD) */}
         {activeCategoryKey === "VDS" && (
-          <div className="mb-8 flex flex-wrap items-center gap-3">
+          <div className="mb-8 flex items-center gap-3 overflow-x-auto scrollbar-hidden max-w-full">
             <div className="flex items-center rounded-2xl border border-white/10 bg-card/50 p-1 backdrop-blur-xl">
               <button
                 onClick={() => setVdsSubType("promo")}
