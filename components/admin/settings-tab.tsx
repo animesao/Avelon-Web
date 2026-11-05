@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { notify } from "@/lib/notify"
 import { CustomSelect } from "./custom-select"
 import { Plan, Egg, PromoCode } from "./types"
@@ -26,7 +27,25 @@ export function SettingsTab({
   onLoadPlans, onLoadPromos
 }: SettingsTabProps) {
   const [showNewPromo, setShowNewPromo] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const [editingPromo, setEditingPromo] = useState<PromoCode | null>(null)
+  const [editingPromoType, setEditingPromoType] = useState<string>("DISCOUNT")
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (editingPromo) {
+      setEditingPromoType(editingPromo.type)
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [editingPromo])
   const [discount, setDiscount] = useState(initialDiscount)
   const [snow, setSnow] = useState(initialSnow)
   const [maintenance, setMaintenance] = useState(initialMaintenance)
@@ -387,9 +406,9 @@ export function SettingsTab({
       </div>
 
       {/* Модальное окно редактирования промокода */}
-      {editingPromo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6">
+      {mounted && editingPromo && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-md my-auto rounded-2xl bg-card border border-border shadow-2xl p-6 animate-in zoom-in-95 duration-200">
             <h3 className="font-medium text-foreground mb-4">Редактировать промокод</h3>
             <form
               onSubmit={(e) => {
@@ -416,15 +435,17 @@ export function SettingsTab({
                   placeholder="Код" 
                   className="px-4 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground uppercase focus:outline-none focus:ring-2 focus:ring-primary/20" 
                 />
-                <select 
-                  name="type" 
-                  required 
-                  defaultValue={editingPromo.type}
-                  className="px-4 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground focus:outline-none"
-                >
-                  <option value="DISCOUNT">Скидка (%)</option>
-                  <option value="BALANCE">Баланс (₽)</option>
-                </select>
+                <div>
+                  <input type="hidden" name="type" value={editingPromoType} />
+                  <CustomSelect
+                    value={editingPromoType}
+                    onChange={setEditingPromoType}
+                    options={[
+                      { value: "DISCOUNT", label: "Скидка (%)" },
+                      { value: "BALANCE", label: "Баланс (₽)" }
+                    ]}
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <input 
@@ -460,7 +481,8 @@ export function SettingsTab({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

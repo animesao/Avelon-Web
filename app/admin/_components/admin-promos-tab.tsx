@@ -1,6 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
+import { CustomSelect } from "@/components/admin/custom-select"
 import { notify } from "@/lib/notify"
 import { 
   Gift, Plus, Trash2, Edit, Save, X, Eye, EyeOff, 
@@ -27,7 +29,23 @@ interface AdminPromosTabProps {
 }
 
 export function AdminPromosTab({ promos, onRefresh }: AdminPromosTabProps) {
+  const [mounted, setMounted] = useState(false)
   const [showModal, setShowModal] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (showModal) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [showModal])
   const [editingPromo, setEditingPromo] = useState<PromoCode | null>(null)
   const [search, setSearch] = useState("")
   const [filterType, setFilterType] = useState<"ALL" | "DISCOUNT" | "BALANCE">("ALL")
@@ -438,9 +456,9 @@ export function AdminPromosTab({ promos, onRefresh }: AdminPromosTabProps) {
       )}
 
       {/* Modal create / edit */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6 animate-in zoom-in-95 duration-200">
+      {mounted && showModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-md my-auto rounded-2xl bg-card border border-border shadow-2xl p-6 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <Gift className="size-5 text-purple-500" />
@@ -477,14 +495,14 @@ export function AdminPromosTab({ promos, onRefresh }: AdminPromosTabProps) {
                   <label className="block text-xs font-medium text-muted-foreground mb-1.5">
                     Тип промокода
                   </label>
-                  <select
+                  <CustomSelect
                     value={formType}
-                    onChange={(e) => setFormType(e.target.value as any)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-xs text-foreground focus:outline-none"
-                  >
-                    <option value="DISCOUNT">Скидка (%)</option>
-                    <option value="BALANCE">Начисление на баланс (₽)</option>
-                  </select>
+                    onChange={(val) => setFormType(val as any)}
+                    options={[
+                      { value: "DISCOUNT", label: "Скидка (%)", icon: <Percent className="size-3.5 text-purple-400" /> },
+                      { value: "BALANCE", label: "Начисление на баланс (₽)", icon: <Coins className="size-3.5 text-amber-400" /> }
+                    ]}
+                  />
                 </div>
 
                 <div>
@@ -577,7 +595,8 @@ export function AdminPromosTab({ promos, onRefresh }: AdminPromosTabProps) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Plus, Server, Globe, HardDrive, RefreshCw, RotateCw } from "lucide-react"
+import { createPortal } from "react-dom"
+import { CustomSelect } from "@/components/admin/custom-select"
+import { Plus, Server, Globe, HardDrive, RefreshCw, RotateCw, User as UserIcon } from "lucide-react"
 import { notify } from "@/lib/notify"
 
 interface User {
@@ -89,7 +91,23 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
   })
 
   // Reinstall modal
+  const [mounted, setMounted] = useState(false)
   const [reinstallModal, setReinstallModal] = useState<Service | null>(null)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (reinstallModal) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [reinstallModal])
   const [reinstallOs, setReinstallOs] = useState("Ubuntu 22.04")
   const [reinstallPassword, setReinstallPassword] = useState("")
   const [reinstalling, setReinstalling] = useState(false)
@@ -356,18 +374,18 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">Пользователь</label>
-              <select
+              <CustomSelect
                 value={formData.userId}
-                onChange={(e) => setFormData({ ...formData, userId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-xl bg-accent border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              >
-                <option value="">Выберите пользователя</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.email} {u.name ? `(${u.name})` : ""}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setFormData({ ...formData, userId: val })}
+                placeholder="Выберите пользователя"
+                searchable={true}
+                options={users.map((u) => ({
+                  value: u.id,
+                  label: u.name ? `${u.name} (${u.email})` : u.email,
+                  sublabel: u.id,
+                  icon: <UserIcon className="size-3.5 text-muted-foreground" />
+                }))}
+              />
             </div>
 
             <div>
@@ -407,18 +425,18 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
 
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">Статус</label>
-              <select
+              <CustomSelect
                 value={formData.status}
-                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-xl bg-accent border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              >
-                <option value="UNPAID">Не оплачен</option>
-                <option value="INSTALLING">Установка</option>
-                <option value="READY">Готов</option>
-                <option value="ACTIVE">Активен</option>
-                <option value="SUSPENDED">Приостановлен</option>
-                <option value="GRACE_PERIOD">Grace Period</option>
-              </select>
+                onChange={(val) => setFormData({ ...formData, status: val })}
+                options={[
+                  { value: "UNPAID", label: "Не оплачен" },
+                  { value: "INSTALLING", label: "Установка" },
+                  { value: "READY", label: "Готов" },
+                  { value: "ACTIVE", label: "Активен" },
+                  { value: "SUSPENDED", label: "Приостановлен" },
+                  { value: "GRACE_PERIOD", label: "Grace Period" },
+                ]}
+              />
             </div>
 
             <div>
@@ -584,10 +602,10 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
         </div>
       )}
 
-      {/* Reinstall Modal (оставил в том же визуальном стиле) */}
-      {reinstallModal && serviceType === "dedicated" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6 space-y-4">
+      {/* Reinstall Modal */}
+      {mounted && reinstallModal && serviceType === "dedicated" && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-md my-auto rounded-2xl bg-card border border-border shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-200">
             <div>
               <h3 className="font-medium text-foreground">Переустановка ОС</h3>
               <p className="text-sm text-muted-foreground">Сервер: {reinstallModal.name}</p>
@@ -595,17 +613,14 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
 
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">Выберите ОС</label>
-              <select
+              <CustomSelect
                 value={reinstallOs}
-                onChange={(e) => setReinstallOs(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-accent border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              >
-                {osOptions.map((os) => (
-                  <option key={os} value={os}>
-                    {os}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setReinstallOs(val)}
+                options={osOptions.map((os) => ({
+                  value: os,
+                  label: os
+                }))}
+              />
             </div>
 
             <div>
@@ -639,7 +654,8 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Table (как в AdminServersTable) */}
@@ -702,22 +718,21 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
                   <td className="px-5 py-3 text-sm text-muted-foreground">{service.paidAmount || 0} ₽</td>
 
                   <td className="px-5 py-3">
-                    <select
+                    <CustomSelect
+                      size="sm"
                       value={service.status}
-                      onChange={(e) => changeStatus(service.id, e.target.value)}
-                      className={`text-xs px-2.5 py-1 rounded-full ${
-                        statusColors[service.status] || "bg-gray-500/20 text-gray-500"
-                      } cursor-pointer border-0 focus:outline-none focus:ring-0`}
-                      title="Изменить статус"
-                    >
-                      <option value="UNPAID">Не оплачен</option>
-                      <option value="PENDING">Ожидание</option>
-                      <option value="INSTALLING">Установка</option>
-                      <option value="READY">Готов</option>
-                      <option value="ACTIVE">Активен</option>
-                      <option value="SUSPENDED">Приостановлен</option>
-                      <option value="GRACE_PERIOD">Grace Period</option>
-                    </select>
+                      onChange={(val) => changeStatus(service.id, val)}
+                      className="w-36"
+                      options={[
+                        { value: "UNPAID", label: "Не оплачен" },
+                        { value: "PENDING", label: "Ожидание" },
+                        { value: "INSTALLING", label: "Установка" },
+                        { value: "READY", label: "Готов" },
+                        { value: "ACTIVE", label: "Активен" },
+                        { value: "SUSPENDED", label: "Приостановлен" },
+                        { value: "GRACE_PERIOD", label: "Grace Period" },
+                      ]}
+                    />
                   </td>
 
                   <td className="px-5 py-3 text-sm text-muted-foreground">

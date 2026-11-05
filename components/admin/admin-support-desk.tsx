@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
+import { CustomSelect } from "@/components/admin/custom-select"
 import {
   Mail,
   Send,
@@ -66,7 +68,23 @@ export function AdminSupportDesk() {
   const [sendingReply, setSendingReply] = useState(false)
 
   // Модалка создания нового письма
+  const [mounted, setMounted] = useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (composeOpen) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [composeOpen])
   const [composeTo, setComposeTo] = useState("")
   const [composeSubject, setComposeSubject] = useState("")
   const [composeBody, setComposeBody] = useState("")
@@ -449,15 +467,17 @@ export function AdminSupportDesk() {
 
                   {/* Быстрые действия */}
                   <div className="flex items-center gap-2 shrink-0">
-                    <select
+                    <CustomSelect
+                      size="sm"
                       value={selectedMessage.status}
-                      onChange={(e) => handleUpdateStatus(selectedMessage.id, e.target.value as any)}
-                      className="px-2.5 py-1.5 rounded-xl border border-border bg-background text-xs text-foreground focus:outline-none"
-                    >
-                      <option value="NEW">Новое</option>
-                      <option value="ANSWERED">Отвечено</option>
-                      <option value="CLOSED">Закрыто</option>
-                    </select>
+                      onChange={(val) => handleUpdateStatus(selectedMessage.id, val as any)}
+                      className="w-36"
+                      options={[
+                        { value: "NEW", label: "Новое", icon: <Clock className="size-3.5 text-blue-400" /> },
+                        { value: "ANSWERED", label: "Отвечено", icon: <CheckCircle2 className="size-3.5 text-emerald-400" /> },
+                        { value: "CLOSED", label: "Закрыто", icon: <Check className="size-3.5 text-muted-foreground" /> }
+                      ]}
+                    />
 
                     <button
                       onClick={() => handleDeleteMessage(selectedMessage.id)}
@@ -577,9 +597,9 @@ export function AdminSupportDesk() {
       </div>
 
       {/* Модалка «Написать новое письмо» */}
-      {composeOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-lg rounded-3xl border border-border bg-card p-6 shadow-2xl relative">
+      {mounted && composeOpen && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-lg my-auto rounded-3xl border border-border bg-card p-6 shadow-2xl relative animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-4 border-b border-border mb-4">
               <div className="flex items-center gap-2">
                 <Mail className="size-5 text-primary" />
@@ -666,7 +686,8 @@ export function AdminSupportDesk() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

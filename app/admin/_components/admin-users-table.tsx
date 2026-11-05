@@ -1,6 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
+import { CustomSelect } from "@/components/admin/custom-select"
 import { 
   Users, Server, Database, Wallet, Shield, 
   Edit, Trash2, RefreshCw, Search, Save, X, Eye, EyeOff, CheckCircle, XCircle
@@ -38,7 +40,23 @@ export function AdminUsersTable({
   onVerifyUser,
   onSaveUser 
 }: AdminUsersTableProps) {
+  const [mounted, setMounted] = useState(false)
   const [editingUser, setEditingUser] = useState<User | null>(null)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (editingUser) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [editingUser])
   const [editingUserForm, setEditingUserForm] = useState({ 
     name: '', 
     email: '', 
@@ -200,9 +218,9 @@ export function AdminUsersTable({
       )}
 
       {/* Edit User Modal */}
-      {editingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl">
+      {mounted && editingUser && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-md my-auto rounded-2xl border border-border bg-card p-6 shadow-xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-semibold text-foreground">Редактировать пользователя</h2>
               <button 
@@ -276,14 +294,14 @@ export function AdminUsersTable({
               
               <div>
                 <label className="text-sm text-muted-foreground mb-1 block">Роль</label>
-                <select
+                <CustomSelect
                   value={editingUserForm.role}
-                  onChange={(e) => setEditingUserForm({ ...editingUserForm, role: e.target.value })}
-                  className="w-full px-4 py-2 rounded-xl bg-accent/50 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                >
-                  <option value="USER">USER</option>
-                  <option value="ADMIN">ADMIN</option>
-                </select>
+                  onChange={(val) => setEditingUserForm({ ...editingUserForm, role: val })}
+                  options={[
+                    { value: "USER", label: "USER (Обычный пользователь)", icon: <Users className="size-3.5 text-blue-400" /> },
+                    { value: "ADMIN", label: "ADMIN (Администратор)", icon: <Shield className="size-3.5 text-rose-400" /> }
+                  ]}
+                />
               </div>
               
               <div>
@@ -319,7 +337,8 @@ export function AdminUsersTable({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

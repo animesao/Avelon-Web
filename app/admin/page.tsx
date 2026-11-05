@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { notify } from "@/lib/notify"
@@ -184,7 +185,57 @@ export default function AdminPage() {
   const [editingUserForm, setEditingUserForm] = useState({ name: '', email: '', newPassword: '', balance: 0, role: 'USER' })
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null)
   const [showNewPlan, setShowNewPlan] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [newStatusType, setNewStatusType] = useState('NODE')
+  const [newStatusNodeId, setNewStatusNodeId] = useState('')
+  const [editStatusNodeId, setEditStatusNodeId] = useState('')
+  const [editNodeActive, setEditNodeActive] = useState('true')
+  const [editNodeAllowCreation, setEditNodeAllowCreation] = useState('true')
+  const [editPromoType, setEditPromoType] = useState<'DISCOUNT' | 'BALANCE'>('DISCOUNT')
+  const [planDurationUnit, setPlanDurationUnit] = useState('DAYS')
+  const [planRenewalUnit, setPlanRenewalUnit] = useState('DAYS')
   const [editingNode, setEditingNode] = useState<Node | null>(null)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (editingStatus) {
+      setEditStatusNodeId(editingStatus.nodeId || '')
+    }
+  }, [editingStatus])
+
+  useEffect(() => {
+    if (editingNode) {
+      setEditNodeActive(editingNode.isActive ? 'true' : 'false')
+      setEditNodeAllowCreation(editingNode.allowCreation !== false ? 'true' : 'false')
+    }
+  }, [editingNode])
+
+  useEffect(() => {
+    if (editingPromo) {
+      setEditPromoType(editingPromo.type)
+    }
+  }, [editingPromo])
+
+  useEffect(() => {
+    if (editingPlan) {
+      setPlanDurationUnit(editingPlan.durationUnit || 'DAYS')
+      setPlanRenewalUnit(editingPlan.renewalUnit || editingPlan.durationUnit || 'DAYS')
+    }
+  }, [editingPlan])
+
+  useEffect(() => {
+    if (showNewStatus || editingStatus || editingNode || editingPromo) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [showNewStatus, editingStatus, editingNode, editingPromo])
   const [selectedCountryCode, setSelectedCountryCode] = useState<string>('')
   const [selectedNodeType, setSelectedNodeType] = useState<'MINECRAFT' | 'CODING' | 'ALL'>('MINECRAFT')
   
@@ -2001,14 +2052,15 @@ export default function AdminPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <select
+                        <CustomSelect
+                          size="sm"
                           value={cluster.countryCode || ''}
-                          onChange={async (e) => {
+                          onChange={async (val) => {
                             try {
                               const r = await fetch('/api/admin/vmmanager/clusters', {
                                 method: 'PATCH',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ id: cluster.id, countryCode: e.target.value || null })
+                                body: JSON.stringify({ id: cluster.id, countryCode: val || null })
                               })
                               if (r.ok) {
                                 loadVmClusters()
@@ -2016,15 +2068,17 @@ export default function AdminPage() {
                               }
                             } catch { notify.error('Ошибка') }
                           }}
-                          className="text-xs px-2 py-1 rounded-lg bg-accent border border-border text-foreground"
-                        >
-                          <option value="">Флаг</option>
-                          <option value="de">🇩🇪 DE</option>
-                          <option value="fi">🇫🇮 FI</option>
-                          <option value="nl">🇳🇱 NL</option>
-                          <option value="ru">🇷🇺 RU</option>
-                          <option value="fr">🇫🇷 FR</option>
-                        </select>
+                          className="w-28"
+                          placeholder="Флаг"
+                          options={[
+                            { value: "", label: "Без флага" },
+                            { value: "de", label: "🇩🇪 DE" },
+                            { value: "fi", label: "🇫🇮 FI" },
+                            { value: "nl", label: "🇳🇱 NL" },
+                            { value: "ru", label: "🇷🇺 RU" },
+                            { value: "fr", label: "🇫🇷 FR" },
+                          ]}
+                        />
                         <button
                           onClick={async () => {
                             try {
@@ -2383,9 +2437,9 @@ export default function AdminPage() {
           </div>
         )}
 
-        {showNewStatus && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl">
+        {mounted && showNewStatus && createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+            <div className="w-full max-w-md my-auto rounded-2xl bg-card border border-border shadow-2xl animate-in zoom-in-95 duration-200">
               <div className="flex items-center justify-between px-5 py-4 border-b border-border">
                 <h2 className="font-medium text-foreground">Новый статус</h2>
                 <button onClick={() => setShowNewStatus(false)} className="size-8 rounded-lg flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
@@ -2425,12 +2479,17 @@ export default function AdminPage() {
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Тип</label>
-                  <select name="type" required className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none">
-                    <option value="NODE">Узел (Node)</option>
-                    <option value="WEB">Веб-сайт</option>
-                    <option value="GAME">Игровая панель</option>
-                    <option value="ROUTER">Роутер</option>
-                  </select>
+                  <input type="hidden" name="type" value={newStatusType} />
+                  <CustomSelect
+                    value={newStatusType}
+                    onChange={setNewStatusType}
+                    options={[
+                      { value: "NODE", label: "Узел (Node)" },
+                      { value: "WEB", label: "Веб-сайт" },
+                      { value: "GAME", label: "Игровая панель" },
+                      { value: "ROUTER", label: "Роутер" },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">URL (для WEB)</label>
@@ -2446,12 +2505,20 @@ export default function AdminPage() {
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Узел (для NODE)</label>
-                  <select name="nodeId" className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none">
-                    <option value="">Не выбран</option>
-                    {nodes.map((node) => (
-                      <option key={node.id} value={node.id}>{node.name}</option>
-                    ))}
-                  </select>
+                  <input type="hidden" name="nodeId" value={newStatusNodeId} />
+                  <CustomSelect
+                    value={newStatusNodeId}
+                    onChange={setNewStatusNodeId}
+                    placeholder="Не выбран"
+                    clearable={true}
+                    options={[
+                      { value: "", label: "Не выбран" },
+                      ...nodes.map((node) => ({
+                        value: node.id,
+                        label: node.name
+                      }))
+                    ]}
+                  />
                 </div>
                 <div className="flex gap-2 pt-2">
                   <button type="button" onClick={() => setShowNewStatus(false)} className="flex-1 px-4 py-2 text-sm rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">Отмена</button>
@@ -2459,12 +2526,13 @@ export default function AdminPage() {
                 </div>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
-        {editingStatus && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl">
+        {mounted && editingStatus && createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+            <div className="w-full max-w-md my-auto rounded-2xl bg-card border border-border shadow-2xl animate-in zoom-in-95 duration-200">
               <div className="flex items-center justify-between px-5 py-4 border-b border-border">
                 <h2 className="font-medium text-foreground">Редактировать статус</h2>
                 <button onClick={() => setEditingStatus(null)} className="size-8 rounded-lg flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
@@ -2514,12 +2582,20 @@ export default function AdminPage() {
                 {editingStatus.type === 'NODE' && (
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1.5">Узел</label>
-                    <select name="nodeId" defaultValue={editingStatus.nodeId || ''} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none">
-                      <option value="">Не выбран</option>
-                      {nodes.map((node) => (
-                        <option key={node.id} value={node.id}>{node.name}</option>
-                      ))}
-                    </select>
+                    <input type="hidden" name="nodeId" value={editStatusNodeId} />
+                    <CustomSelect
+                      value={editStatusNodeId}
+                      onChange={setEditStatusNodeId}
+                      placeholder="Не выбран"
+                      clearable={true}
+                      options={[
+                        { value: "", label: "Не выбран" },
+                        ...nodes.map((node) => ({
+                          value: node.id,
+                          label: node.name
+                        }))
+                      ]}
+                    />
                   </div>
                 )}
                 <div>
@@ -2532,7 +2608,8 @@ export default function AdminPage() {
                 </div>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {activeTab === "smtp" && (
@@ -2892,15 +2969,18 @@ export default function AdminPage() {
                           placeholder="30"
                           className="w-20 px-2.5 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none"
                         />
-                        <select
-                          name="durationUnit"
-                          defaultValue={editingPlan?.durationUnit ?? 'DAYS'}
-                          className="flex-1 px-2 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none"
-                        >
-                          {DURATION_UNITS.map(u => (
-                            <option key={u.key} value={u.key}>{u.label}</option>
-                          ))}
-                        </select>
+                        <div className="flex-1">
+                          <input type="hidden" name="durationUnit" value={planDurationUnit} />
+                          <CustomSelect
+                            size="sm"
+                            value={planDurationUnit}
+                            onChange={setPlanDurationUnit}
+                            options={DURATION_UNITS.map(u => ({
+                              value: u.key,
+                              label: u.label
+                            }))}
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -2918,15 +2998,18 @@ export default function AdminPage() {
                           placeholder="30"
                           className="w-20 px-2.5 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none"
                         />
-                        <select
-                          name="renewalUnit"
-                          defaultValue={editingPlan?.renewalUnit ?? editingPlan?.durationUnit ?? 'DAYS'}
-                          className="flex-1 px-2 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none"
-                        >
-                          {DURATION_UNITS.map(u => (
-                            <option key={u.key} value={u.key}>{u.label}</option>
-                          ))}
-                        </select>
+                        <div className="flex-1">
+                          <input type="hidden" name="renewalUnit" value={planRenewalUnit} />
+                          <CustomSelect
+                            size="sm"
+                            value={planRenewalUnit}
+                            onChange={setPlanRenewalUnit}
+                            options={DURATION_UNITS.map(u => ({
+                              value: u.key,
+                              label: u.label
+                            }))}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -3518,9 +3601,9 @@ export default function AdminPage() {
         </div>
       )}
 
-      {editingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl">
+      {mounted && editingUser && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-md my-auto rounded-2xl bg-card border border-border shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <h2 className="font-medium text-foreground">Редактировать пользователя</h2>
               <button onClick={() => setEditingUser(null)} className="size-8 rounded-lg flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
@@ -3563,14 +3646,14 @@ export default function AdminPage() {
 
               <div>
                 <label className="block text-xs text-muted-foreground mb-1.5">Роль</label>
-                <select
+                <CustomSelect
                   value={editingUserForm.role}
-                  onChange={(e) => setEditingUserForm({ ...editingUserForm, role: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                >
-                  <option value="USER">USER</option>
-                  <option value="ADMIN">ADMIN</option>
-                </select>
+                  onChange={(val) => setEditingUserForm({ ...editingUserForm, role: val })}
+                  options={[
+                    { value: "USER", label: "USER (Пользователь)", icon: <Users className="size-3.5 text-blue-400" /> },
+                    { value: "ADMIN", label: "ADMIN (Администратор)", icon: <Shield className="size-3.5 text-rose-400" /> }
+                  ]}
+                />
               </div>
 
               <div>
@@ -3611,12 +3694,13 @@ export default function AdminPage() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {editingNode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl">
+      {mounted && editingNode && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-md my-auto rounded-2xl bg-card border border-border shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <h2 className="font-medium text-foreground">Редактировать ноду</h2>
               <button onClick={() => setEditingNode(null)} className="size-8 rounded-lg flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
@@ -3688,17 +3772,27 @@ export default function AdminPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Статус</label>
-                  <select name="isActive" defaultValue={editingNode.isActive ? 'true' : 'false'} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none appearance-none cursor-pointer" style={{backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 9L1 4h10z'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 8px center', paddingRight: '28px'}}>
-                    <option value="true">Активна</option>
-                    <option value="false">Неактивна</option>
-                  </select>
+                  <input type="hidden" name="isActive" value={editNodeActive} />
+                  <CustomSelect
+                    value={editNodeActive}
+                    onChange={setEditNodeActive}
+                    options={[
+                      { value: "true", label: "Активна" },
+                      { value: "false", label: "Неактивна" }
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Создание</label>
-                  <select name="allowCreation" defaultValue={editingNode.allowCreation !== false ? 'true' : 'false'} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none appearance-none cursor-pointer" style={{backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 9L1 4h10z'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 8px center', paddingRight: '28px'}}>
-                    <option value="true">Разрешено</option>
-                    <option value="false">Запрещено</option>
-                  </select>
+                  <input type="hidden" name="allowCreation" value={editNodeAllowCreation} />
+                  <CustomSelect
+                    value={editNodeAllowCreation}
+                    onChange={setEditNodeAllowCreation}
+                    options={[
+                      { value: "true", label: "Разрешено" },
+                      { value: "false", label: "Запрещено" }
+                    ]}
+                  />
                 </div>
               </div>
               <div>
@@ -3774,12 +3868,13 @@ export default function AdminPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {editingPromo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl">
+      {mounted && editingPromo && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-md my-auto rounded-2xl bg-card border border-border shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <h2 className="font-medium text-foreground">Редактировать промокод</h2>
               <button onClick={() => setEditingPromo(null)} className="size-8 rounded-lg flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
@@ -3809,10 +3904,15 @@ export default function AdminPage() {
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Тип</label>
-                  <select name="type" required defaultValue={editingPromo.type} className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none">
-                    <option value="DISCOUNT">Скидка (%)</option>
-                    <option value="BALANCE">Баланс (₽)</option>
-                  </select>
+                  <input type="hidden" name="type" value={editPromoType} />
+                  <CustomSelect
+                    value={editPromoType}
+                    onChange={(val) => setEditPromoType(val as any)}
+                    options={[
+                      { value: "DISCOUNT", label: "Скидка (%)" },
+                      { value: "BALANCE", label: "Баланс (₽)" }
+                    ]}
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -3835,7 +3935,8 @@ export default function AdminPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

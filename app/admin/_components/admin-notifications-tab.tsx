@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
+import { CustomSelect } from "@/components/admin/custom-select"
 import { notify } from "@/lib/notify"
 import {
   Bell,
@@ -98,7 +100,23 @@ export function AdminNotificationsTab() {
   const [testingDiscord, setTestingDiscord] = useState(false)
 
   // Modal state
+  const [mounted, setMounted] = useState(false)
   const [showModal, setShowModal] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (showModal) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [showModal])
   const [editingItem, setEditingItem] = useState<AdminNotification | null>(null)
   const [savingItem, setSavingItem] = useState(false)
 
@@ -744,9 +762,9 @@ export function AdminNotificationsTab() {
       )}
 
       {/* МОДАЛЬНОЕ ОКНО: Создание / Редактирование уведомления */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-lg rounded-2xl border border-border/70 bg-card p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+      {mounted && showModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="w-full max-w-lg my-auto rounded-2xl border border-border/70 bg-card p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border/50 pb-3">
               <h2 className="font-heading font-semibold text-lg text-foreground">
                 {editingItem ? "Редактировать уведомление" : "Новое уведомление"}
@@ -776,17 +794,17 @@ export function AdminNotificationsTab() {
               {/* Тип уведомления */}
               <div>
                 <label className="text-xs font-medium text-foreground block mb-1">Тип уведомления</label>
-                <select
+                <CustomSelect
                   value={form.type}
-                  onChange={(e: any) => setForm({ ...form, type: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-border/50 bg-accent/30 text-sm text-foreground focus:outline-none focus:border-foreground/30 transition-all"
-                >
-                  <option value="INFO">ℹ️ Инфо (Синий)</option>
-                  <option value="SUCCESS">✅ Успех / Акция (Зелёный)</option>
-                  <option value="WARNING">⚠️ Внимание / Предупреждение (Жёлтый)</option>
-                  <option value="MAINTENANCE">🔧 Технические работы (Фиолетовый)</option>
-                  <option value="ERROR">❌ Ошибка / Критично (Красный)</option>
-                </select>
+                  onChange={(val) => setForm({ ...form, type: val as any })}
+                  options={[
+                    { value: "INFO", label: "Инфо (Синий)", icon: <Info className="size-3.5 text-blue-400" /> },
+                    { value: "SUCCESS", label: "Успех / Акция (Зелёный)", icon: <CheckCircle2 className="size-3.5 text-emerald-400" /> },
+                    { value: "WARNING", label: "Внимание (Жёлтый)", icon: <AlertTriangle className="size-3.5 text-amber-400" /> },
+                    { value: "MAINTENANCE", label: "Технические работы (Фиолетовый)", icon: <Wrench className="size-3.5 text-purple-400" /> },
+                    { value: "ERROR", label: "Ошибка (Красный)", icon: <AlertCircle className="size-3.5 text-rose-400" /> },
+                  ]}
+                />
               </div>
 
               {/* Кому отправить (Всем или отдельному пользователю) */}
@@ -823,19 +841,19 @@ export function AdminNotificationsTab() {
                 {form.targetType === "user" && (
                   <div className="pt-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
                     <label className="text-[11px] text-muted-foreground block mb-1">Выберите пользователя:</label>
-                    <select
+                    <CustomSelect
                       value={form.userId}
-                      onChange={(e) => setForm({ ...form, userId: e.target.value })}
-                      required={form.targetType === "user"}
-                      className="w-full px-3 py-2 rounded-lg border border-border/50 bg-card text-xs text-foreground focus:outline-none focus:border-foreground/30 transition-all font-mono"
-                    >
-                      <option value="">-- Выберите пользователя ({users.length} зарегистрировано) --</option>
-                      {users.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.email} {u.name ? `(${u.name})` : ""}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setForm({ ...form, userId: val })}
+                      placeholder={`-- Выберите пользователя (${users.length} зарегистрировано) --`}
+                      searchable={true}
+                      clearable={true}
+                      options={users.map((u) => ({
+                        value: u.id,
+                        label: u.name ? `${u.name} (${u.email})` : u.email,
+                        sublabel: u.id,
+                        icon: <User className="size-3.5 text-muted-foreground" />
+                      }))}
+                    />
                   </div>
                 )}
               </div>
@@ -981,7 +999,8 @@ export function AdminNotificationsTab() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
