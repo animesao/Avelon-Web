@@ -1165,14 +1165,17 @@ function ServerCard({
   const usedCpu = res ? `${res.cpu_absolute.toFixed(2)}%` : (isOff ? '0%' : null)
   const usedDisk = res ? formatUsedBytes(res.disk_bytes) : null
 
-  const ramPercent = res && server.plan.ram > 0
-    ? Math.min(100, Math.round((res.memory_bytes / server.plan.ram) * 100))
+  const planRamBytes = server.plan.ram * 1024 * 1024
+  const planDiskBytes = server.plan.disk * 1024 * 1024
+
+  const ramPercent = res && planRamBytes > 0
+    ? Math.min(100, Math.round((res.memory_bytes / planRamBytes) * 100))
     : 0
-  const cpuPercent = res
-    ? Math.min(100, Math.round(res.cpu_absolute))
-    : 0
-  const diskPercent = res && server.plan.disk > 0
-    ? Math.min(100, Math.round((res.disk_bytes / server.plan.disk) * 100))
+  const cpuPercent = res && server.plan.cpu > 0
+    ? Math.min(100, Math.round((res.cpu_absolute / server.plan.cpu) * 100))
+    : (res ? Math.min(100, Math.round(res.cpu_absolute)) : 0)
+  const diskPercent = res && planDiskBytes > 0
+    ? Math.min(100, Math.round((res.disk_bytes / planDiskBytes) * 100))
     : 0
 
   const statusConfig = {
@@ -1304,7 +1307,7 @@ function ServerCard({
               </div>
               <div className="flex justify-between text-[10px] text-muted-foreground">
                 <span>Использование</span>
-                <span className="font-mono font-medium text-foreground">{isOff ? '0%' : `${ramPercent}%`}</span>
+                <span className="font-semibold tabular-nums text-foreground">{isOff ? '0%' : `${ramPercent}%`}</span>
               </div>
             </div>
 
@@ -1327,7 +1330,7 @@ function ServerCard({
               </div>
               <div className="flex justify-between text-[10px] text-muted-foreground">
                 <span>Нагрузка</span>
-                <span className="font-mono font-medium text-foreground">{isOff ? '0%' : `${cpuPercent}%`}</span>
+                <span className="font-semibold tabular-nums text-foreground">{isOff ? '0%' : `${cpuPercent}%`}</span>
               </div>
             </div>
 
@@ -1350,7 +1353,7 @@ function ServerCard({
               </div>
               <div className="flex justify-between text-[10px] text-muted-foreground">
                 <span>Занято</span>
-                <span className="font-mono font-medium text-foreground">{isOff ? '0%' : `${diskPercent}%`}</span>
+                <span className="font-semibold tabular-nums text-foreground">{isOff ? '0%' : `${diskPercent}%`}</span>
               </div>
             </div>
           </div>
@@ -1397,7 +1400,7 @@ function ServerCard({
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Осталось</span>
-              <span className="font-medium text-foreground font-mono">{formatTimeRemaining(server)}</span>
+              <span className="font-semibold tabular-nums text-foreground">{formatTimeRemaining(server)}</span>
             </div>
             {calculateRefund(server) > 0 && (
               <div className="flex items-center justify-between">
