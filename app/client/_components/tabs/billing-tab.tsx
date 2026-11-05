@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { User, ServerData } from "../types"
 import { 
   Wallet, Plus, ArrowUpRight, ArrowDownRight, Zap, Receipt, 
   CreditCard, Bitcoin, ShieldCheck, Clock, ChevronLeft, ChevronRight,
-  TrendingDown, CheckCircle2, Sparkles, AlertCircle
+  TrendingDown, CheckCircle2, Sparkles, AlertCircle, FileText, QrCode
 } from "lucide-react"
 import Image from "next/image"
 
@@ -23,7 +24,7 @@ interface BillingTabProps {
   servers: ServerData[]
 }
 
-const PRESET_AMOUNTS = [100, 300, 500, 1000, 2500, 5000]
+const PRESET_AMOUNTS = [100, 300, 500, 1000, 3000, 5000, 10000]
 
 export function BillingTab({ user, servers }: BillingTabProps) {
   const router = useRouter()
@@ -50,6 +51,10 @@ export function BillingTab({ user, servers }: BillingTabProps) {
 
   const handlePayment = () => {
     const amount = selectedAmount || parseInt(customAmount) || 0
+    if (amount > 10000) {
+      alert("Максимальная сумма разового пополнения — 10 000 ₽ (лимит эквайринга)")
+      return
+    }
     if (amount >= 10) {
       router.push(`/payments?amount=${amount}`)
     }
@@ -160,20 +165,25 @@ export function BillingTab({ user, servers }: BillingTabProps) {
 
             {/* Произвольная сумма */}
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">
-                Или произвольная сумма:
-              </label>
+              <div className="flex items-center justify-between text-xs">
+                <label className="font-medium text-muted-foreground">
+                  Или произвольная сумма:
+                </label>
+                <span className="text-[11px] font-mono text-muted-foreground">
+                  Лимит: от 10 ₽ до 10 000 ₽
+                </span>
+              </div>
               <div className="relative flex items-center">
                 <input
                   type="number"
                   min="10"
-                  max="100000"
+                  max="10000"
                   value={customAmount}
                   onChange={(e) => {
                     setCustomAmount(e.target.value)
                     setSelectedAmount(null)
                   }}
-                  placeholder="Введите сумму (от 10 ₽)"
+                  placeholder="Введите сумму (от 10 ₽ до 10 000 ₽)"
                   className="w-full px-4 py-3.5 rounded-2xl border border-border/70 bg-accent/20 text-sm font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 focus:bg-accent/40 transition-all"
                 />
                 <span className="absolute right-4 text-xs font-semibold text-muted-foreground pointer-events-none">
@@ -186,58 +196,64 @@ export function BillingTab({ user, servers }: BillingTabProps) {
             <button
               type="button"
               onClick={handlePayment}
-              disabled={currentPayAmount < 10}
-              className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-foreground text-background font-bold text-sm hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xl shadow-foreground/10 cursor-pointer"
+              disabled={currentPayAmount < 10 || currentPayAmount > 10000}
+              className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-foreground text-background font-bold text-sm hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xl shadow-foreground/10 cursor-pointer font-heading"
             >
               <Zap className="size-4 fill-current" />
-              <span>Перейти к оплате {currentPayAmount >= 10 ? `${currentPayAmount} ₽` : ''}</span>
+              <span>Перейти к оплате {currentPayAmount >= 10 && currentPayAmount <= 10000 ? `${currentPayAmount} ₽` : ''}</span>
             </button>
 
-            {/* Поддерживаемые платежные методы */}
+            {/* Поддерживаемые платежные методы Platega */}
             <div className="pt-4 border-t border-border/40 space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-foreground/80">Доступные способы:</span>
+                <span className="font-medium text-foreground/80">Платёжный шлюз Platega:</span>
                 <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
                   <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Моментально без задержек
+                  Активен
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 border border-border/40">
-                  <CreditCard className="size-4 text-sky-400 shrink-0" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-accent/30 border border-border/60">
+                  <div className="size-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                    <QrCode className="size-4.5" />
+                  </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">Карты РФ</p>
-                    <p className="text-[10px] text-muted-foreground truncate">МИР, Visa, MC</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-bold text-foreground">СБП НСПК</p>
+                      <span className="text-[10px] font-mono text-emerald-400 font-semibold">8.5%</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground truncate">QR + оплата по ссылке из банка</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 border border-border/40">
-                  <div className="size-4 relative shrink-0">
-                    <Image src="/sbp-icon.svg" alt="СБП" fill className="object-contain" />
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-accent/30 border border-border/60">
+                  <div className="size-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                    <Bitcoin className="size-4.5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">СБП</p>
-                    <p className="text-[10px] text-muted-foreground truncate">QR код / Банк</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-bold text-foreground">Криптоплатежи</p>
+                      <span className="text-[10px] font-mono text-amber-400 font-semibold">5%</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground truncate">USDT (TRC20, TON), TON, BTC</p>
                   </div>
                 </div>
+              </div>
 
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 border border-border/40">
-                  <div className="size-4 relative shrink-0 rounded-full overflow-hidden">
-                    <Image src="/yoomoney.png" alt="ЮMoney" fill className="object-cover" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">ЮMoney</p>
-                    <p className="text-[10px] text-muted-foreground truncate">Кошелек</p>
-                  </div>
+              {/* Юридическая информация и кодовое слово проверки */}
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground border-t border-border/30">
+                <div className="flex items-center gap-3">
+                  <Link href="/terms" className="hover:text-foreground underline underline-offset-2">
+                    Пользовательское соглашение
+                  </Link>
+                  <span>•</span>
+                  <Link href="/privacy" className="hover:text-foreground underline underline-offset-2">
+                    Политика конфиденциальности
+                  </Link>
                 </div>
-
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 border border-border/40">
-                  <Bitcoin className="size-4 text-amber-400 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">Крипта</p>
-                    <p className="text-[10px] text-muted-foreground truncate">USDT, TON, BTC</p>
-                  </div>
+                <div className="font-mono text-[10px] text-muted-foreground/70">
+                  Проверка: <strong className="text-foreground font-semibold">плаtega</strong>
                 </div>
               </div>
             </div>

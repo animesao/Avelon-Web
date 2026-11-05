@@ -13,18 +13,32 @@ export default function SupportPage() {
           <h1 className="font-heading text-3xl font-bold text-foreground md:text-4xl">Поддержка</h1>
           <p className="mt-4 text-muted-foreground">Мы готовы помочь вам 24/7</p>
           
-          <div className="mt-12 grid gap-6 sm:grid-cols-2">
+          <div className="mt-12 grid gap-6 sm:grid-cols-3">
+            <Link 
+              href="/client"
+              className="flex flex-col gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-6 transition-all hover:border-primary/50 hover:bg-primary/10"
+            >
+              <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <FileText className="size-6" />
+              </div>
+              <div>
+                <h3 className="font-heading text-lg font-bold text-foreground">Тикет-система</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Обращения в личном кабинете</p>
+                <p className="mt-2 text-sm text-primary font-medium">Открыть панель тикетов →</p>
+              </div>
+            </Link>
+
             <a 
               href="mailto:support@ayeronode.pw"
-              className="flex flex-col gap-4 rounded-2xl border border-border/50 bg-card/30 p-6 transition-all hover:border-primary/30"
+              className="flex flex-col gap-4 rounded-2xl border border-border/50 bg-card/30 p-6 transition-all hover:border-primary/30 hover:bg-card/50"
             >
               <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
                 <Mail className="size-6 text-primary" />
               </div>
               <div>
-                <h3 className="font-heading text-lg font-bold text-foreground">Email</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Напишите нам на почту</p>
-                <p className="mt-2 text-sm text-primary">support@ayeronode.pw</p>
+                <h3 className="font-heading text-lg font-bold text-foreground">Email поддержка</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Официальная почта поддержки</p>
+                <p className="mt-2 text-sm text-primary font-mono">support@ayeronode.pw</p>
               </div>
             </a>
 
@@ -32,18 +46,17 @@ export default function SupportPage() {
               href="https://dsc.gg/ayeronode"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-col gap-4 rounded-2xl border border-border/50 bg-card/30 p-6 transition-all hover:border-indigo-500/30"
+              className="flex flex-col gap-4 rounded-2xl border border-border/50 bg-card/30 p-6 transition-all hover:border-indigo-500/30 hover:bg-card/50"
             >
               <div className="flex size-12 items-center justify-center rounded-xl bg-indigo-500/10">
                 <MessageCircle className="size-6 text-indigo-500" />
               </div>
               <div>
-                <h3 className="font-heading text-lg font-bold text-foreground">Discord</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Присоединяйтесь к сообществу</p>
-                <p className="mt-2 text-sm text-indigo-500">dsc.gg/ayeronode</p>
+                <h3 className="font-heading text-lg font-bold text-foreground">Discord комьюнити</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Чат с администрацией</p>
+                <p className="mt-2 text-sm text-indigo-500 font-mono">dsc.gg/ayeronode</p>
               </div>
             </a>
-
           </div>
 
           <div className="mt-8 flex items-center gap-3 rounded-2xl border border-border/50 bg-card/30 p-6">

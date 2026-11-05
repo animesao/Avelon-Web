@@ -2,38 +2,28 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Server, Cloud, Cpu, HardDrive, Database, Wifi, Code, Shield, RussianRuble, DollarSign, Euro, Lock, Zap, Flame, ArrowRight, LogIn, Archive, Radio } from "lucide-react"
-// import { publicGamePlans } from "@/lib/public-plans" // закомментировано: теперь данные загружаются из БД
-
-
-// --- СТАТИЧЕСКИЕ ТАРИФЫ (ЗАКОММЕНТИРОВАНО - ТЕПЕРЬ ЗАГРУЖАЮТСЯ ИЗ БД) ---
-/*
-const vdsPlansPromo = [
-  { name: "PROMO-1", cpu: "AMD Ryzen 7 1700X PRO", vcpu: 1, ram: "2 ГБ", disk: "20 ГБ", diskType: "NVMe", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 110 },
-  { name: "PROMO-2", cpu: "AMD Ryzen 7 1700X PRO", vcpu: 3, ram: "4 ГБ", disk: "40 ГБ", diskType: "NVMe", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 199 },
-  { name: "PROMO-3", cpu: "AMD Ryzen 7 1700X PRO", vcpu: 4, ram: "6 ГБ", disk: "60 ГБ", diskType: "NVMe", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 299 },
-  { name: "PROMO-4", cpu: "AMD Ryzen 7 1700X PRO", vcpu: 5, ram: "12 ГБ", disk: "80 ГБ", diskType: "NVMe", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 429 },
-  { name: "PROMO-5", cpu: "AMD Ryzen 7 1700X PRO", vcpu: 6, ram: "16 ГБ", disk: "100 ГБ", diskType: "NVMe", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 579 },
-  { name: "PROMO-6", cpu: "AMD Ryzen 7 1700X PRO", vcpu: 8, ram: "24 ГБ", disk: "150 ГБ", diskType: "NVMe", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 799 },
-]
-
-const vdsPlansStandard = [
-  { name: "DE-1", cpu: "Intel Core i5-12500", vcpu: 1, ram: "2 ГБ", disk: "40 ГБ", diskType: "SSD", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 149 },
-  { name: "DE-2", cpu: "Intel Core i5-12500", vcpu: 2, ram: "4 ГБ", disk: "80 ГБ", diskType: "SSD", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 319 },
-  { name: "DE-3", cpu: "Intel Core i5-12500", vcpu: 4, ram: "8 ГБ", disk: "160 ГБ", diskType: "SSD", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 520 },
-  { name: "DE-4", cpu: "Intel Core i5-12500", vcpu: 6, ram: "16 ГБ", disk: "240 ГБ", diskType: "SSD", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 859 },
-  { name: "DE-5", cpu: "Intel Core i5-12500", vcpu: 8, ram: "24 ГБ", disk: "240 ГБ", diskType: "SSD", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 1099 },
-  { name: "DE-6", cpu: "Intel Core i5-12500", vcpu: 12, ram: "32 ГБ", disk: "450 ГБ", diskType: "SSD", network: "1 Гбит/с", location: "Germany", flag: "/de.png", price: 1599 },
-]
-
-const codingPlans = [
-  { name: "Junior", icon: "code", vcpu: 2, ram: "4 ГБ", disk: "50 ГБ", kernelSupport: "full", port: "1 Гбит/с", price: 150 },
-  { name: "Middle", icon: "code", vcpu: 4, ram: "8 ГБ", disk: "100 ГБ", kernelSupport: "full", port: "1 Гбит/с", price: 300 },
-  { name: "Senior", icon: "code", vcpu: 6, ram: "16 ГБ", disk: "200 ГБ", kernelSupport: "full", port: "1 Гбит/с", price: 550 },
-  { name: "Lead", icon: "code", vcpu: 8, ram: "32 ГБ", disk: "400 ГБ", kernelSupport: "full", port: "1 Гбит/с", price: 900 },
-  { name: "Architect", icon: "code", vcpu: 12, ram: "64 ГБ", disk: "800 ГБ", kernelSupport: "full", port: "1 Гбит/с", price: 1500 },
-]
-*/
+import { 
+  Server, 
+  Cloud, 
+  Cpu, 
+  HardDrive, 
+  Database, 
+  Wifi, 
+  Code, 
+  ShieldCheck, 
+  RussianRuble, 
+  DollarSign, 
+  Euro, 
+  Zap, 
+  Flame, 
+  ArrowRight, 
+  LogIn, 
+  Archive, 
+  Radio,
+  Sparkles,
+  Layers,
+  Check
+} from "lucide-react"
 
 const currencies = {
   RUB: { symbol: "₽", rate: 1, icon: RussianRuble },
@@ -42,7 +32,7 @@ const currencies = {
 }
 
 type Currency = keyof typeof currencies
-type VdsSubType = "standard" | "promo"
+type VdsSubType = "promo" | "standard"
 type VdsLocation = "de" | "fi"
 
 const codingIcons: Record<string, React.ReactNode> = {
@@ -52,23 +42,15 @@ const codingIcons: Record<string, React.ReactNode> = {
 export function Pricing() {
   const [categories, setCategories] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([
     { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
-    { key: "CODING", name: "Coding", visible: true, order: 2 },
-    { key: "VDS", name: "VDS", visible: true, order: 3 },
+    { key: "CODING", name: "Coding & Bots", visible: true, order: 2 },
+    { key: "VDS", name: "VDS Серверы", visible: true, order: 3 },
   ])
   const [activeCategoryKey, setActiveCategoryKey] = useState<string>("MINECRAFT")
   const [currency, setCurrency] = useState<Currency>("RUB")
   const [user, setUser] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, left: 0 })
-  const [currencyIndicatorStyle, setCurrencyIndicatorStyle] = useState({ width: 0, left: 0 })
   const [vdsSubType, setVdsSubType] = useState<VdsSubType>("promo")
-  const [vdsIndicatorStyle, setVdsIndicatorStyle] = useState({ width: 0, left: 0 })
   const [vdsLocation, setVdsLocation] = useState<VdsLocation>("de")
-  const [locationIndicatorStyle, setLocationIndicatorStyle] = useState({ width: 0, left: 0 })
-  const tabsRef = useRef<HTMLDivElement>(null)
-  const currencyRef = useRef<HTMLDivElement>(null)
-  const vdsTabsRef = useRef<HTMLDivElement>(null)
-  const locationRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -85,6 +67,19 @@ export function Pricing() {
       .catch(() => {})
   }, [])
 
+  const checkAuth = async () => {
+    try {
+      const res = await fetch('/api/auth/me')
+      if (res.ok) {
+        const data = await res.json()
+        if (data.user?.id !== 'public') {
+          setUser(data.user)
+        }
+      }
+    } catch {}
+    setLoading(false)
+  }
+
   const loadDbPlans = async () => {
     try {
       const res = await fetch('/api/public/plans')
@@ -97,9 +92,11 @@ export function Pricing() {
         }
         if (data.categories && Array.isArray(data.categories)) {
           const visibleCats = data.categories.filter((c: any) => c.visible !== false)
-          setCategories(visibleCats)
-          if (visibleCats.length > 0 && !visibleCats.some((c: any) => c.key === activeCategoryKey)) {
-            setActiveCategoryKey(visibleCats[0].key)
+          if (visibleCats.length > 0) {
+            setCategories(visibleCats)
+            if (!visibleCats.some((c: any) => c.key === activeCategoryKey)) {
+              setActiveCategoryKey(visibleCats[0].key)
+            }
           }
         }
       }
@@ -136,88 +133,13 @@ export function Pricing() {
     return () => window.removeEventListener('setPricingType', handleSetType as EventListener)
   }, [])
 
-  useEffect(() => {
-    const updateIndicator = () => {
-      if (!tabsRef.current) return
-      const activeButton = tabsRef.current.querySelector(`[data-category="${activeCategoryKey}"]`) as HTMLButtonElement
-      if (activeButton) {
-        setIndicatorStyle({
-          width: activeButton.offsetWidth,
-          left: activeButton.offsetLeft,
-        })
-      }
-    }
-    updateIndicator()
-    window.addEventListener('resize', updateIndicator)
-    return () => window.removeEventListener('resize', updateIndicator)
-  }, [activeCategoryKey, categories])
-
-  useEffect(() => {
-    const updateCurrencyIndicator = () => {
-      if (!currencyRef.current) return
-      const activeButton = currencyRef.current.querySelector(`[data-currency="${currency}"]`) as HTMLButtonElement
-      if (activeButton) {
-        setCurrencyIndicatorStyle({
-          width: activeButton.offsetWidth,
-          left: activeButton.offsetLeft,
-        })
-      }
-    }
-    updateCurrencyIndicator()
-    window.addEventListener('resize', updateCurrencyIndicator)
-    return () => window.removeEventListener('resize', updateCurrencyIndicator)
-  }, [currency])
-
-  useEffect(() => {
-    const updateVdsIndicator = () => {
-      if (!vdsTabsRef.current) return
-      const activeButton = vdsTabsRef.current.querySelector(`[data-vds-type="${vdsSubType}"]`) as HTMLButtonElement
-      if (activeButton) {
-        setVdsIndicatorStyle({
-          width: activeButton.offsetWidth,
-          left: activeButton.offsetLeft,
-        })
-      }
-    }
-    updateVdsIndicator()
-    window.addEventListener('resize', updateVdsIndicator)
-    return () => window.removeEventListener('resize', updateVdsIndicator)
-  }, [vdsSubType, activeCategoryKey])
-
-  useEffect(() => {
-    const updateLocationIndicator = () => {
-      if (!locationRef.current) return
-      const activeButton = locationRef.current.querySelector(`[data-location="${vdsLocation}"]`) as HTMLButtonElement
-      if (activeButton) {
-        setLocationIndicatorStyle({
-          width: activeButton.offsetWidth,
-          left: activeButton.offsetLeft,
-        })
-      }
-    }
-    updateLocationIndicator()
-    window.addEventListener('resize', updateLocationIndicator)
-    return () => window.removeEventListener('resize', updateLocationIndicator)
-  }, [vdsLocation, activeCategoryKey, vdsSubType])
-
-  const checkAuth = async () => {
-    try {
-      const res = await fetch('/api/auth/me')
-      if (res.ok) {
-        const data = await res.json()
-        if (data.user?.id === 'public') {
-          setUser(null)
-        } else {
-          setUser(data.user)
-        }
-      }
-    } catch {}
-    setLoading(false)
-  }
-
-  const handleSelectPlan = () => {
+  const handleSelectPlan = (planId?: string) => {
     if (user) {
-      router.push('/client')
+      const params = new URLSearchParams()
+      params.set('tab', 'create')
+      if (planId) params.set('planId', planId)
+      if (activeCategoryKey) params.set('category', activeCategoryKey.toLowerCase())
+      router.push(`/client?${params.toString()}`)
     } else {
       router.push('/?auth=open')
     }
@@ -243,9 +165,6 @@ export function Pricing() {
           port: '1 Гбит/с',
           price: p.price,
           discount: p.discount,
-          supportedLanguages: p.supportedLanguages,
-          egg: p.egg,
-          eggOptions: p.eggOptions,
         }))
     }
 
@@ -267,9 +186,6 @@ export function Pricing() {
           port: '1 Гбит/с',
           price: p.price,
           discount: p.discount,
-          supportedLanguages: p.supportedLanguages,
-          egg: p.egg,
-          eggOptions: p.eggOptions,
         }))
     }
 
@@ -281,7 +197,6 @@ export function Pricing() {
           try {
             if (p.vdsCustomSpecs) specs = JSON.parse(p.vdsCustomSpecs)
           } catch {}
-          // Фильтр по типу promo / standard
           if (vdsSubType === "promo") {
             return specs.vdsType === "promo" || p.name.toUpperCase().startsWith("PROMO")
           } else {
@@ -298,7 +213,7 @@ export function Pricing() {
             id: p.id,
             name: p.name,
             category: p.category,
-            cpu: specs.cpuModel || "High Performance CPU",
+            cpu: specs.cpuModel || "AMD Ryzen PRO / Intel Xeon",
             vcpu: p.cpu ? Math.round(p.cpu / 100) : 1,
             ram: p.ram >= 1024 ? `${Math.round(p.ram / 1024)} ГБ` : `${p.ram} МБ`,
             disk: p.disk >= 1024 ? `${Math.round(p.disk / 1024)} ГБ` : `${p.disk} МБ`,
@@ -307,11 +222,11 @@ export function Pricing() {
             location: specs.location || "Germany",
             flag: specs.flag || "/de.png",
             price: p.price,
+            discount: p.discount,
           }
         })
     }
 
-    // Для любых других (пользовательских) категорий (DEDICATED, DOMAIN, STORAGEBOX, VPN, etc.)
     return dbPlans
       .filter((p) => p.category === activeCategoryKey)
       .map((p) => {
@@ -329,16 +244,13 @@ export function Pricing() {
           vcpu: p.cpu ? (p.cpu >= 100 ? Math.round(p.cpu / 100) : p.cpu / 100) : 1,
           ram: p.ram ? (p.ram >= 1024 ? `${Math.round(p.ram / 1024)} ГБ` : `${p.ram} МБ`) : '—',
           disk: p.disk ? (p.disk >= 1024 ? `${Math.round(p.disk / 1024)} ГБ` : `${p.disk} МБ`) : '—',
-          diskType: specs.diskType || "SSD",
+          diskType: specs.diskType || "NVMe",
           network: specs.network || "1 Гбит/с",
           location: specs.location || undefined,
           flag: specs.flag || undefined,
           db: p.databases,
           backups: p.backups,
           allocations: p.allocations,
-          supportedLanguages: p.supportedLanguages,
-          egg: p.egg,
-          eggOptions: p.eggOptions,
           discount: p.discount,
           price: p.price,
         }
@@ -357,88 +269,81 @@ export function Pricing() {
   }
 
   return (
-    <section id="pricing" className="scroll-mt-32 px-4 py-12 sm:px-8 sm:py-20 md:px-16 lg:px-24">
-      <div className="max-w-[1320px] mx-auto">
-        {/* Header */}
-        <div className="flex flex-col gap-4 mb-6 sm:mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 mb-1 sm:mb-2">
-                <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl md:text-3xl">
-                  Тарифы
-                </h2>
-                {globalDiscount > 0 && (
-                  <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-red-500/15 text-red-400 border border-red-500/30 flex items-center gap-1.5 animate-pulse">
-                    <span>🔥</span>
-                    <span>Скидка -{globalDiscount}%</span>
-                  </span>
-                )}
-              </div>
-              <p className="text-sm sm:text-base text-muted-foreground">
-                Выберите подходящий тариф для вашего сервера
-              </p>
+    <section id="pricing" className="scroll-mt-24 px-4 py-16 sm:px-8 sm:py-24 md:px-16 lg:px-24 relative">
+      {/* Декоративное неоновое свечение в секции */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-primary/5 blur-[140px] pointer-events-none rounded-full" />
+
+      <div className="max-w-[1320px] mx-auto relative z-10">
+        {/* Заголовок и переключатели */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary mb-3">
+              <Sparkles className="size-3" />
+              <span>Прозрачные тарифы без скрытых платежей</span>
             </div>
+            <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground tracking-tight flex items-center gap-3">
+              <span>Тарифные планы</span>
+              {globalDiscount > 0 && (
+                <span className="px-3 py-1 text-xs font-bold rounded-full bg-gradient-to-r from-red-500/20 to-orange-500/20 text-red-400 border border-red-500/30 flex items-center gap-1.5 animate-pulse">
+                  <span>🔥</span>
+                  <span>Скидка -{globalDiscount}%</span>
+                </span>
+              )}
+            </h2>
+            <p className="text-sm sm:text-base text-muted-foreground mt-2 max-w-xl">
+              Выберите производительность под свои задачи. Смена тарифа и автоматический возврат неиспользованных средств в 1 клик.
+            </p>
           </div>
-          
-          {/* Service and Currency Selection */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-            <div ref={tabsRef} className="relative flex rounded-lg border border-border/50 bg-card/50 p-1 overflow-x-auto scrollbar-hide">
-              <div
-                className="absolute top-1 h-[calc(100%-8px)] rounded-md bg-primary transition-all duration-300 ease-out"
-                style={{
-                  width: indicatorStyle.width,
-                  left: indicatorStyle.left,
-                }}
-              />
+
+          {/* Панель фильтров: Категории и Валюта */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Селектор категорий */}
+            <div className="flex items-center rounded-2xl border border-white/10 bg-card/60 p-1.5 backdrop-blur-xl shadow-lg">
               {categories
                 .filter(cat => cat.visible)
                 .sort((a, b) => a.order - b.order)
                 .map((cat) => {
+                  const isActive = activeCategoryKey === cat.key
                   return (
                     <button
                       key={cat.key}
-                      data-category={cat.key}
                       onClick={() => setActiveCategoryKey(cat.key)}
-                      className={`relative z-10 flex items-center gap-1 sm:gap-1.5 rounded-md px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                        activeCategoryKey === cat.key ? "text-primary-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
+                      className={`relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                        isActive
+                          ? "bg-foreground text-background shadow-md"
+                          : "text-muted-foreground hover:text-foreground hover:bg-white/5"
                       }`}
                     >
                       {cat.key === 'MINECRAFT' ? (
-                        <Server className="size-3.5 sm:size-4" />
+                        <Server className="size-4" />
                       ) : cat.key === 'CODING' ? (
-                        <Code className="size-3.5 sm:size-4" />
+                        <Code className="size-4" />
                       ) : cat.key === 'VDS' ? (
-                        <Cloud className="size-3.5 sm:size-4" />
+                        <Cloud className="size-4" />
                       ) : (
-                        <Zap className="size-3.5 sm:size-4" />
+                        <Zap className="size-4" />
                       )}
-                      {cat.name}
+                      <span>{cat.name}</span>
                     </button>
                   )
                 })}
             </div>
 
-            <div ref={currencyRef} className="relative flex rounded-lg border border-border/50 bg-card/50 p-1 self-start sm:self-auto">
-              <div
-                className="absolute top-1 h-[calc(100%-8px)] rounded-md bg-primary transition-all duration-300 ease-out"
-                style={{
-                  width: currencyIndicatorStyle.width,
-                  left: currencyIndicatorStyle.left,
-                }}
-              />
+            {/* Селектор валют */}
+            <div className="flex items-center rounded-2xl border border-white/10 bg-card/60 p-1.5 backdrop-blur-xl shadow-lg">
               {(Object.keys(currencies) as Currency[]).map((cur) => {
-                const CurrencyIcon = currencies[cur].icon
+                const isActive = currency === cur
                 return (
                   <button
                     key={cur}
-                    data-currency={cur}
                     onClick={() => setCurrency(cur)}
-                    className={`relative z-10 flex items-center gap-1 rounded-md px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium ${
-                      currency === cur ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                    className={`flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                      isActive
+                        ? "bg-foreground text-background shadow-md"
+                        : "text-muted-foreground hover:text-foreground hover:bg-white/5"
                     }`}
                   >
-                    <CurrencyIcon className="size-3 sm:size-3.5" />
-                    {cur}
+                    <span>{cur}</span>
                   </button>
                 )
               })}
@@ -446,275 +351,239 @@ export function Pricing() {
           </div>
         </div>
 
-        {/* VDS Sub-tabs */}
+        {/* Дополнительный под-селектор для VDS (PROMO vs STANDARD) */}
         {activeCategoryKey === "VDS" && (
-          <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row gap-2 sm:gap-3">
-            {/* Location selector */}
-            <div 
-              ref={locationRef} 
-              className="relative inline-flex rounded-lg border border-border/50 bg-card/50 p-1 min-h-[40px] sm:min-h-[44px] items-center"
-            >
-              <span className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-foreground">
-                <img src="/de.png" alt="Germany" className="size-4 rounded-sm" />
-                Germany
-              </span>
+          <div className="mb-8 flex flex-wrap items-center gap-3">
+            <div className="flex items-center rounded-2xl border border-white/10 bg-card/50 p-1 backdrop-blur-xl">
+              <button
+                onClick={() => setVdsSubType("promo")}
+                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  vdsSubType === "promo"
+                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/20"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Flame className="size-4 text-white" />
+                <span>VDS PROMO (ХИТ)</span>
+              </button>
+              <button
+                onClick={() => setVdsSubType("standard")}
+                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  vdsSubType === "standard"
+                    ? "bg-foreground text-background shadow-md"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Zap className="size-4" />
+                <span>VDS STANDARD</span>
+              </button>
             </div>
 
-            {/* Plan type selector */}
-            <div ref={vdsTabsRef} className="relative inline-flex rounded-lg border border-border/50 bg-card/50 p-1">
-              <div
-                className="absolute top-1 h-[calc(100%-8px)] rounded-md bg-primary transition-all duration-300 ease-out"
-                style={{
-                  width: vdsIndicatorStyle.width,
-                  left: vdsIndicatorStyle.left,
-                }}
-              />
-              <button
-                data-vds-type="promo"
-                onClick={() => setVdsSubType("promo")}
-                className={`relative z-10 flex items-center gap-1.5 rounded-md px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium ${
-                  vdsSubType === "promo" ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Flame className="size-3.5 sm:size-4" />
-                VDS - PROMO
-                <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-orange-500/20 text-orange-400 font-semibold">
-                  ХИТ
-                </span>
-              </button>
-              <button
-                data-vds-type="standard"
-                onClick={() => setVdsSubType("standard")}
-                className={`relative z-10 flex items-center gap-1.5 rounded-md px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium ${
-                  vdsSubType === "standard" ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Zap className="size-3.5 sm:size-4" />
-                VDS
-              </button>
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-white/10 bg-card/40 text-xs text-muted-foreground font-medium">
+              <img src="/de.png" alt="DE" className="size-4 rounded-sm" />
+              <span>Германия (Фалькенштайн / Франкфурт)</span>
             </div>
           </div>
         )}
 
-        {/* Pricing Grid */}
-        <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Сетка тарифов */}
+        <div className="grid gap-5 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {plansLoading ? (
-            <div className="col-span-full py-12 text-center text-muted-foreground">
-              Загрузка тарифов...
+            <div className="col-span-full py-16 text-center text-muted-foreground flex flex-col items-center justify-center gap-3">
+              <div className="size-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+              <span className="text-sm">Загружаем тарифы платформы...</span>
             </div>
           ) : plans.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-muted-foreground">
-              Тарифы в этой категории временно недоступны
+            <div className="col-span-full py-16 text-center rounded-3xl border border-white/10 bg-card/30 p-8 text-muted-foreground">
+              В этой категории сейчас нет активных тарифов.
             </div>
           ) : (
-            plans.map((plan, index) => (
-              <div
-                key={plan.id || plan.name}
-                className="relative rounded-xl sm:rounded-2xl border border-border/50 bg-card/30 backdrop-blur-sm overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300"
-                style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'both' }}
-              >
-                {/* Promo badge - removed */}
-                {/* Header */}
-                <div className="p-4 sm:p-5 pb-3 sm:pb-4">
-                  <div className="flex items-center gap-3">
-                    {activeCategoryKey === "MINECRAFT" && "mob" in plan ? (
-                      <img
-                        src={(plan as any).customImg || `https://mc-heads.net/head/${(plan as any).mob}`}
-                        alt={plan.name}
-                        className="size-11 sm:size-12 rounded-xl"
-                      />
-                    ) : (plan as any).customImg ? (
-                      <img
-                        src={(plan as any).customImg}
-                        alt={plan.name}
-                        className="size-11 sm:size-12 rounded-xl object-contain bg-muted/40 p-1"
-                      />
-                    ) : activeCategoryKey === "CODING" && "icon" in plan ? (
-                      <div className="flex size-11 sm:size-12 items-center justify-center rounded-xl bg-muted/50">
-                        {codingIcons[(plan as any).icon] || <Code className="size-5 sm:size-6 text-muted-foreground" />}
-                      </div>
-                    ) : activeCategoryKey === "VDS" ? (
-                      <div className="flex size-11 sm:size-12 items-center justify-center rounded-xl bg-muted/50">
-                        <Cloud className="size-5 sm:size-6 text-muted-foreground" />
-                      </div>
-                    ) : (
-                      <div className="flex size-11 sm:size-12 items-center justify-center rounded-xl bg-muted/50">
-                        <Server className="size-5 sm:size-6 text-muted-foreground" />
-                      </div>
-                    )}
-                    <div className="flex-1">
-                      <h3 className="font-heading text-base sm:text-lg font-semibold text-foreground">{plan.name}</h3>
-                      <span className="text-[10px] sm:text-xs text-muted-foreground/80 uppercase tracking-wider">
-                        {categories.find(c => c.key === activeCategoryKey)?.name || plan.category}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+            plans.map((plan, index) => {
+              const planDiscount = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
+              const isDiscounted = planDiscount > 0
+              const finalPrice = isDiscounted ? Math.round(plan.price * (1 - planDiscount / 100)) : plan.price
 
-                {/* Price */}
-                {(() => {
-                  const planDiscount = ((plan as any).discount && (plan as any).discount > 0) ? (plan as any).discount : globalDiscount
-                  const isDiscounted = planDiscount > 0
-                  const finalPrice = isDiscounted ? Math.round(plan.price * (1 - planDiscount / 100)) : plan.price
+              return (
+                <div
+                  key={plan.id || plan.name}
+                  className="group relative rounded-3xl border border-white/10 bg-card/40 backdrop-blur-xl p-6 transition-all duration-300 hover:border-primary/40 hover:bg-card/70 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/10 flex flex-col justify-between overflow-hidden"
+                >
+                  {/* Фоновый легкий градиент карточки */}
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/15 transition-all duration-300 pointer-events-none" />
 
-                  return (
-                    <div className="border-y border-border/30 bg-muted/30 px-4 sm:px-5 py-2.5 sm:py-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="font-heading text-xl sm:text-2xl font-bold text-foreground transition-all duration-300">
-                            {formatPrice(finalPrice)}
-                          </span>
-                          {isDiscounted && (
-                            <span className="text-xs text-muted-foreground line-through font-mono">
-                              {formatPrice(plan.price)}
-                            </span>
-                          )}
-                          <span className="text-[10px] sm:text-xs text-muted-foreground">/мес</span>
-                        </div>
-
-                        {isDiscounted && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500 text-white shadow-sm shadow-red-500/20">
-                            -{planDiscount}%
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })()}
-
-                {/* Specs */}
-                <div className="p-4 sm:p-5 pt-3 sm:pt-4">
-                  <div className="space-y-2">
-                    {/* CPU for VDS */}
-                    {"cpu" in plan && Boolean((plan as any).cpu) && (
-                      <>
-                        <div className="flex items-center justify-between text-xs sm:text-sm">
-                          <div className="flex items-center gap-2">
-                            <Cpu className="size-3.5 sm:size-4 text-muted-foreground" />
-                            <span className="text-muted-foreground">CPU</span>
+                  <div>
+                    {/* Шапка карточки */}
+                    <div className="flex items-start justify-between gap-3 mb-5">
+                      <div className="flex items-center gap-3.5">
+                        {activeCategoryKey === "MINECRAFT" && "mob" in plan ? (
+                          <div className="size-13 rounded-2xl bg-muted/50 border border-white/10 flex items-center justify-center p-1 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
+                            <img
+                              src={(plan as any).customImg || `https://mc-heads.net/head/${(plan as any).mob}`}
+                              alt={plan.name}
+                              className="size-11 object-contain rounded-xl"
+                            />
                           </div>
-                          <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md text-[10px] sm:text-xs">{(plan as any).cpu}</span>
-                        </div>
-                        <div className="h-px bg-border/30" />
-                      </>
-                    )}
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
-                      <div className="flex items-center gap-2">
-                        <Cpu className="size-3.5 sm:size-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">vCPU</span>
-                      </div>
-                      <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{plan.vcpu}</span>
-                    </div>
-                    <div className="h-px bg-border/30" />
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
-                      <div className="flex items-center gap-2">
-                        <Server className="size-3.5 sm:size-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">RAM</span>
-                      </div>
-                      <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{plan.ram}</span>
-                    </div>
-                    <div className="h-px bg-border/30" />
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
-                      <div className="flex items-center gap-2">
-                        <HardDrive className="size-3.5 sm:size-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">{activeCategoryKey === "VDS" ? (plan as any).diskType : "NVMe"}</span>
-                      </div>
-                      <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{plan.disk}</span>
-                    </div>
-                    {/* Базы данных (для не-VDS тарифов) */}
-                    {activeCategoryKey !== "VDS" && "db" in plan && (plan as any).db !== undefined && (
-                      <>
-                        <div className="h-px bg-border/30" />
-                        <div className="flex items-center justify-between text-xs sm:text-sm">
-                          <div className="flex items-center gap-2">
-                            <Database className="size-3.5 sm:size-4 text-muted-foreground" />
-                            <span className="text-muted-foreground">Базы данных</span>
+                        ) : (plan as any).customImg ? (
+                          <div className="size-13 rounded-2xl bg-muted/50 border border-white/10 flex items-center justify-center p-1 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
+                            <img
+                              src={(plan as any).customImg}
+                              alt={plan.name}
+                              className="size-11 object-contain rounded-xl"
+                            />
                           </div>
-                          <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{(plan as any).db}</span>
-                        </div>
-                      </>
-                    )}
-
-                    {/* Бэкапы (для не-VDS тарифов) */}
-                    {activeCategoryKey !== "VDS" && "backups" in plan && (plan as any).backups !== undefined && (
-                      <>
-                        <div className="h-px bg-border/30" />
-                        <div className="flex items-center justify-between text-xs sm:text-sm">
-                          <div className="flex items-center gap-2">
-                            <Archive className="size-3.5 sm:size-4 text-muted-foreground" />
-                            <span className="text-muted-foreground">Бэкапы</span>
-                          </div>
-                          <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{(plan as any).backups}</span>
-                        </div>
-                      </>
-                    )}
-
-                    {/* Порты (для не-VDS тарифов) */}
-                    {activeCategoryKey !== "VDS" && "allocations" in plan && (plan as any).allocations !== undefined && (
-                      <>
-                        <div className="h-px bg-border/30" />
-                        <div className="flex items-center justify-between text-xs sm:text-sm">
-                          <div className="flex items-center gap-2">
-                            <Radio className="size-3.5 sm:size-4 text-muted-foreground" />
-                            <span className="text-muted-foreground">Порты</span>
-                          </div>
-                          <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{(plan as any).allocations}</span>
-                        </div>
-                      </>
-                    )}
-                    <div className="h-px bg-border/30" />
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
-                      <div className="flex items-center gap-2">
-                        <Wifi className="size-3.5 sm:size-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">Сеть</span>
-                      </div>
-                      <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">
-                        {activeCategoryKey === "VDS" ? (plan as any).network : ((plan as any).port || "1 Гбит/с")}
-                      </span>
-                    </div>
-                    {/* Location for VDS */}
-                    {activeCategoryKey === "VDS" && "location" in plan && (
-                      <>
-                        <div className="h-px bg-border/30" />
-                        <div className="flex items-center justify-between text-xs sm:text-sm">
-                          <div className="flex items-center gap-2">
-                            <img src={(plan as any).flag} alt={(plan as any).location} className="size-3.5 sm:size-4 rounded-sm" />
-                            <span className="text-muted-foreground">Локация</span>
-                          </div>
-                          <span className="font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded-md">{(plan as any).location}</span>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {/* Button */}
-                  <div className="mt-3 sm:mt-4">
-                    {loading ? (
-                      <button disabled className="w-full rounded-xl border border-border/50 bg-muted/30 py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-muted-foreground">
-                        Загрузка...
-                      </button>
-                    ) : (
-                      <button 
-                        onClick={handleSelectPlan}
-                        className="w-full rounded-xl bg-foreground py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-background flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
-                      >
-                        {user ? (
-                          <>
-                            Выбрать тариф
-                            <ArrowRight className="size-4" />
-                          </>
                         ) : (
-                          <>
-                            <LogIn className="size-4" />
-                            Войти и выбрать
-                          </>
+                          <div className="size-13 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 text-primary group-hover:scale-105 transition-transform">
+                            {activeCategoryKey === "VDS" ? (
+                              <Cloud className="size-6" />
+                            ) : activeCategoryKey === "CODING" ? (
+                              <Code className="size-6" />
+                            ) : (
+                              <Server className="size-6" />
+                            )}
+                          </div>
                         )}
-                      </button>
-                    )}
+
+                        <div>
+                          <h3 className="font-heading text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                            {plan.name}
+                          </h3>
+                          <span className="text-xs text-muted-foreground font-medium">
+                            {activeCategoryKey === "VDS" ? (plan as any).location : "Game High-FPS"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Бейдж скидки или хит */}
+                      {isDiscounted ? (
+                        <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-red-500/15 text-red-400 border border-red-500/30">
+                          -{planDiscount}%
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-1 text-[11px] font-medium rounded-full bg-white/5 border border-white/10 text-muted-foreground">
+                          NVMe 4.0
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Блок цены */}
+                    <div className="rounded-2xl border border-white/5 bg-background/50 p-4 mb-5">
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-heading text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+                          {formatPrice(finalPrice)}
+                        </span>
+                        {isDiscounted && (
+                          <span className="text-xs text-muted-foreground line-through font-mono">
+                            {formatPrice(plan.price)}
+                          </span>
+                        )}
+                        <span className="text-xs text-muted-foreground font-medium">/ месяц</span>
+                      </div>
+                    </div>
+
+                    {/* Список характеристик */}
+                    <div className="space-y-2.5 text-xs mb-6">
+                      {/* CPU Model for VDS */}
+                      {"cpu" in plan && Boolean((plan as any).cpu) && (
+                        <div className="flex items-center justify-between py-1 border-b border-white/5">
+                          <span className="text-muted-foreground flex items-center gap-1.5">
+                            <Cpu className="size-3.5 text-blue-400" />
+                            Процессор
+                          </span>
+                          <span className="font-semibold text-foreground truncate max-w-[170px]">
+                            {(plan as any).cpu}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* vCPU */}
+                      <div className="flex items-center justify-between py-1 border-b border-white/5">
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Cpu className="size-3.5 text-blue-400" />
+                          Вычислительные ядра
+                        </span>
+                        <span className="font-semibold text-foreground font-mono">
+                          {plan.vcpu} vCPU
+                        </span>
+                      </div>
+
+                      {/* RAM */}
+                      <div className="flex items-center justify-between py-1 border-b border-white/5">
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Zap className="size-3.5 text-purple-400" />
+                          Оперативная память
+                        </span>
+                        <span className="font-semibold text-foreground font-mono">
+                          {plan.ram}
+                        </span>
+                      </div>
+
+                      {/* Disk */}
+                      <div className="flex items-center justify-between py-1 border-b border-white/5">
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <HardDrive className="size-3.5 text-emerald-400" />
+                          Накопитель {activeCategoryKey === "VDS" ? (plan as any).diskType : "NVMe SSD"}
+                        </span>
+                        <span className="font-semibold text-foreground font-mono">
+                          {plan.disk}
+                        </span>
+                      </div>
+
+                      {/* Backups & DB for Game / Coding */}
+                      {activeCategoryKey !== "VDS" && "backups" in plan && (
+                        <div className="flex items-center justify-between py-1 border-b border-white/5">
+                          <span className="text-muted-foreground flex items-center gap-1.5">
+                            <Archive className="size-3.5 text-amber-400" />
+                            Резервные копии
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            {(plan as any).backups} слота
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Network & Protection */}
+                      <div className="flex items-center justify-between py-1 border-b border-white/5">
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Wifi className="size-3.5 text-cyan-400" />
+                          Канал связи
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          {(plan as any).network || "1 Гбит/с"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between py-1">
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <ShieldCheck className="size-3.5 text-emerald-400" />
+                          Защита от атак
+                        </span>
+                        <span className="font-semibold text-emerald-400">
+                          Game Anti-DDoS
+                        </span>
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Кнопка заказа */}
+                  <button
+                    onClick={() => handleSelectPlan(plan.id)}
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl bg-foreground py-3.5 text-sm font-bold text-background transition-all duration-200 hover:bg-foreground/90 hover:scale-[1.01] active:scale-[0.99] shadow-lg cursor-pointer font-heading"
+                  >
+                    {user ? (
+                      <>
+                        <span>Настроить и заказать</span>
+                        <ArrowRight className="size-4" />
+                      </>
+                    ) : (
+                      <>
+                        <LogIn className="size-4" />
+                        <span>Войти и заказать</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-              </div>
-            ))
+              )
+            })
           )}
         </div>
       </div>

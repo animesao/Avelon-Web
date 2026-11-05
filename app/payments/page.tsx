@@ -14,6 +14,11 @@ import {
   Tag,
   Sparkles,
   CheckCircle2,
+  FileText,
+  Lock,
+  Headphones,
+  QrCode,
+  Bitcoin,
 } from "lucide-react"
 import { notify } from "@/lib/notify"
 
@@ -34,7 +39,7 @@ function PaymentsContent() {
 
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [selectedMethod, setSelectedMethod] = useState<"freekassa" | "crystalpay" | "yoomoney" | "heleket">("freekassa")
+  const [selectedMethod, setSelectedMethod] = useState<"platega_sbp" | "platega_crypto">("platega_sbp")
   const [promoCode, setPromoCode] = useState("")
   const [promoLoading, setPromoLoading] = useState(false)
   const [promoResult, setPromoResult] = useState<{ valid: boolean; bonus?: number; message?: string } | null>(null)
@@ -94,53 +99,29 @@ function PaymentsContent() {
       return
     }
 
+    if (amountNumber > 10000) {
+      notify.error("Максимальная сумма разового пополнения — 10 000 ₽ (лимит провайдера)")
+      return
+    }
+
     setProcessing(true)
     try {
-      let payload: any
-      let endpoint: string
-
-      if (selectedMethod === "heleket") {
-        payload = {
-          amount: amountNumber / 90,
-          currency: "USDT",
-          promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
-        }
-        endpoint = "/api/heleket/create"
-      } else if (selectedMethod === "yoomoney") {
-        payload = {
-          amount: amountNumber,
-          promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
-        }
-        endpoint = "/api/yoomoney/create"
-      } else if (selectedMethod === "crystalpay") {
-        payload = {
-          amount: amountNumber,
-          promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
-        }
-        endpoint = "/api/crystalpay/create"
-      } else if (selectedMethod === "freekassa") {
-        payload = {
-          amount: amountNumber,
-          promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
-        }
-        endpoint = "/api/freekassa/create"
-      } else {
-        notify.error("Неподдерживаемый метод")
-        setProcessing(false)
-        return
-      }
-
-      const res = await fetch(endpoint, {
+      const res = await fetch("/api/platega/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          amount: amountNumber,
+          promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
+          paymentMethod: selectedMethod === "platega_crypto" ? "crypto" : "sbp",
+        }),
       })
+
       const data = await res.json()
 
       if (res.ok && data.paymentUrl) {
         window.location.href = data.paymentUrl
       } else {
-        notify.error(data.error || "Ошибка создания платежа")
+        notify.error(data.error || "Ошибка создания платежа Platega")
       }
     } catch {
       notify.error("Ошибка сети при создании платежа")
@@ -162,16 +143,16 @@ function PaymentsContent() {
   if (status === "success" && orderId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6 relative">
-        <div className="w-full max-w-sm rounded-2xl border border-border/50 bg-card/40 backdrop-blur-xl p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-card/60 backdrop-blur-xl p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
           <div className="size-16 mx-auto rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4">
             <Check className="size-8 text-emerald-400" />
           </div>
-          <h1 className="font-heading text-2xl font-bold mb-2">Оплата успешна</h1>
-          <p className="text-sm text-muted-foreground mb-2">Средства успешно зачислены на ваш баланс</p>
+          <h1 className="font-heading text-2xl font-bold mb-2">Оплата принята</h1>
+          <p className="text-sm text-muted-foreground mb-2">Платёж Platega успешно зарегистрирован</p>
           <p className="text-xs font-mono text-muted-foreground/60 mb-6 truncate">Заказ: {orderId}</p>
           <Link
             href="/client/billing"
-            className="block w-full py-3 bg-foreground text-background rounded-xl text-sm font-semibold hover:bg-foreground/90 transition-all hover:scale-[1.02]"
+            className="block w-full py-3 bg-foreground text-background rounded-2xl text-sm font-semibold hover:bg-foreground/90 transition-all hover:scale-[1.02]"
           >
             Вернуться в панель
           </Link>
@@ -184,7 +165,7 @@ function PaymentsContent() {
   if (status === "fail" && orderId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6 relative">
-        <div className="w-full max-w-sm rounded-2xl border border-border/50 bg-card/40 backdrop-blur-xl p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-card/60 backdrop-blur-xl p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
           <div className="size-16 mx-auto rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-4">
             <AlertCircle className="size-8 text-red-400" />
           </div>
@@ -193,7 +174,7 @@ function PaymentsContent() {
           <p className="text-xs font-mono text-muted-foreground/60 mb-6 truncate">Заказ: {orderId}</p>
           <Link
             href="/client/billing"
-            className="block w-full py-3 bg-foreground text-background rounded-xl text-sm font-semibold hover:bg-foreground/90 transition-all hover:scale-[1.02]"
+            className="block w-full py-3 bg-foreground text-background rounded-2xl text-sm font-semibold hover:bg-foreground/90 transition-all hover:scale-[1.02]"
           >
             Попробовать снова
           </Link>
@@ -204,36 +185,22 @@ function PaymentsContent() {
 
   const methods = [
     {
-      id: "freekassa" as const,
-      name: "FreeKassa",
-      subtitle: "СБП, Карты РФ, ЮMoney, QIWI, Криптовалюта",
-      badges: ["СБП", "Карты РФ", "Крипта"],
+      id: "platega_sbp" as const,
+      name: "СБП НСПК (Platega)",
+      subtitle: "Оплата по QR-коду и по ссылке из любого банковского приложения РФ (НСПК)",
+      badges: ["СБП НСПК", "8.5%", "Без задержек"],
       popular: true,
-      icon: "/freekassa.svg",
+      Icon: QrCode,
+      color: "text-emerald-400",
     },
     {
-      id: "crystalpay" as const,
-      name: "CrystalPay",
-      subtitle: "СБП, Карты РФ (МИР, Visa, MC), Кошельки",
-      badges: ["СБП", "Карты РФ"],
+      id: "platega_crypto" as const,
+      name: "Криптоплатежи (Platega)",
+      subtitle: "Прямая оплата в криптовалюте: USDT (TRC-20, TON, BEP-20), TON, BTC",
+      badges: ["Криптоплатежи", "5%", "USDT / TON"],
       popular: false,
-      icon: "/crystalpay.png",
-    },
-    {
-      id: "yoomoney" as const,
-      name: "ЮMoney",
-      subtitle: "Банковские карты РФ, кошелёк ЮMoney",
-      badges: ["Карты РФ", "Кошелек"],
-      popular: false,
-      icon: "/yoomoney.png",
-    },
-    {
-      id: "heleket" as const,
-      name: "Криптовалюта (Heleket)",
-      subtitle: "USDT (TRC20, TON, BEP20), BTC, TRX, TON",
-      badges: ["USDT", "BTC", "TON"],
-      popular: false,
-      icon: "/heleket.png",
+      Icon: Bitcoin,
+      color: "text-amber-400",
     },
   ]
 
@@ -243,106 +210,113 @@ function PaymentsContent() {
         {/* Кнопка назад */}
         <Link
           href="/client/billing"
-          className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground mb-4 px-3 py-1.5 rounded-lg border border-border/40 bg-card/30 hover:bg-card/60 transition-all"
+          className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground mb-4 px-3.5 py-2 rounded-xl border border-white/10 bg-card/40 hover:bg-card/70 transition-all cursor-pointer"
         >
           <ArrowLeft className="size-3.5" />
           Вернуться к балансу
         </Link>
 
-        {/* Главная карточка */}
-        <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-          {/* Верхняя плашка суммы */}
-          <div className="p-6 sm:p-7 border-b border-border/40 text-center relative overflow-hidden bg-gradient-to-b from-card/80 to-card/30">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-[11px] font-medium text-primary mb-3">
-              <Sparkles className="size-3" />
-              Пополнение баланса AyeroNode
-            </div>
-            <p className="font-heading text-4xl sm:text-5xl font-black text-foreground tabular-nums tracking-tight">
-              {amountNumber.toLocaleString("ru-RU")} ₽
-            </p>
-            {promoResult?.valid && promoResult.bonus ? (
-              <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-400">
-                <CheckCircle2 className="size-3.5" />
-                +{promoResult.bonus} ₽ бонус по промокоду
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground mt-2">
-                Средства будут моментально зачислены на ваш баланс
-              </p>
-            )}
+        {/* Кодовое слово и инфо проверки для банка */}
+        <div className="mb-4 rounded-2xl border border-primary/30 bg-primary/10 p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
+          <div className="flex items-center gap-2">
+            <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-muted-foreground">Проверка эквайринга:</span>
+            <span className="font-mono font-bold text-foreground bg-background/60 px-2 py-0.5 rounded-md border border-white/10">
+              плаtega
+            </span>
           </div>
+          <span className="text-[11px] text-muted-foreground font-mono">Лимит: 10 000 ₽</span>
+        </div>
 
-          <div className="p-6 sm:p-7 space-y-6">
-            {/* Способ оплаты */}
+        {/* Главная карточка */}
+        <div className="rounded-3xl border border-white/10 bg-card/60 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
+          <div className="space-y-6">
+            {/* Шапка */}
             <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Способ оплаты
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Пополнение баланса
                 </span>
-                <span className="text-[11px] text-emerald-400 font-medium">Без комиссии</span>
+                <span className="text-xs font-mono text-muted-foreground">
+                  ID: {user.id.slice(0, 8)}
+                </span>
               </div>
+              <div className="flex items-baseline justify-between">
+                <h1 className="font-heading text-3xl font-extrabold text-foreground">
+                  {amountNumber.toLocaleString("ru-RU")}{" "}
+                  <span className="text-xl font-normal text-muted-foreground">₽</span>
+                </h1>
+                <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+                  Провайдер: Platega
+                </span>
+              </div>
+              {amountNumber > 10000 && (
+                <p className="text-xs text-rose-400 mt-2 font-medium">
+                  ⚠️ Сумма превышает установленный лимит банка (макс. 10 000 ₽ за одну транзакцию).
+                </p>
+              )}
+            </div>
+
+            {/* Выбор метода оплаты Platega */}
+            <div className="space-y-2.5">
+              <label className="text-xs font-semibold text-foreground/90 block">
+                Выберите метод оплаты (Platega):
+              </label>
 
               <div className="space-y-2.5">
-                {methods.map((m) => {
-                  const isSelected = selectedMethod === m.id
+                {methods.map((method) => {
+                  const isSelected = selectedMethod === method.id
+                  const Icon = method.Icon
                   return (
                     <button
-                      key={m.id}
+                      key={method.id}
                       type="button"
-                      onClick={() => setSelectedMethod(m.id)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-center gap-3.5 cursor-pointer relative ${
+                      onClick={() => setSelectedMethod(method.id)}
+                      className={`w-full flex items-center justify-between p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer ${
                         isSelected
-                          ? "border-foreground/40 bg-foreground/[0.06] shadow-sm ring-1 ring-foreground/20"
-                          : "border-border/50 bg-card/30 hover:border-border hover:bg-card/60"
+                          ? "border-primary/60 bg-primary/10 shadow-lg shadow-primary/5 ring-1 ring-primary/30"
+                          : "border-white/10 bg-card/40 hover:border-white/20 hover:bg-card/70"
                       }`}
                     >
-                      {/* Логотип метода */}
-                      <div className="size-11 rounded-xl bg-card border border-border/50 flex items-center justify-center p-2 shrink-0">
-                        <Image
-                          src={m.icon}
-                          alt={m.name}
-                          width={32}
-                          height={32}
-                          className="size-7 object-contain"
-                        />
-                      </div>
-
-                      {/* Текст */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-heading font-semibold text-sm text-foreground">
-                            {m.name}
-                          </span>
-                          {m.popular && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                              Популярно
-                            </span>
-                          )}
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border border-white/10 ${
+                          isSelected ? "bg-primary/20" : "bg-muted/40"
+                        }`}>
+                          <Icon className={`size-5.5 ${method.color}`} />
                         </div>
-                        <p className="text-xs text-muted-foreground truncate mt-0.5">
-                          {m.subtitle}
-                        </p>
-                        <div className="flex items-center gap-1.5 mt-1.5">
-                          {m.badges.map((badge) => (
-                            <span
-                              key={badge}
-                              className="text-[10px] px-1.5 py-0.5 rounded bg-muted/40 border border-border/30 text-muted-foreground font-medium"
-                            >
-                              {badge}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-heading font-bold text-sm text-foreground">
+                              {method.name}
                             </span>
-                          ))}
+                            {method.popular && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                Рекомендуем
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                            {method.subtitle}
+                          </p>
+                          <div className="flex gap-1.5 mt-1.5">
+                            {method.badges.map((b, i) => (
+                              <span
+                                key={i}
+                                className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-white/5 border border-white/5 text-muted-foreground"
+                              >
+                                {b}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       </div>
 
-                      {/* Индикатор выбора */}
-                      <div
-                        className={`size-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                          isSelected
-                            ? "bg-foreground text-background"
-                            : "border border-border/60 text-transparent"
-                        }`}
-                      >
-                        <Check className="size-3 stroke-[3]" />
+                      <div className={`size-5 rounded-full border flex items-center justify-center shrink-0 ml-3 transition-colors ${
+                        isSelected
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-muted-foreground/40 bg-transparent"
+                      }`}>
+                        {isSelected && <Check className="size-3 stroke-[3]" />}
                       </div>
                     </button>
                   )
@@ -351,81 +325,67 @@ function PaymentsContent() {
             </div>
 
             {/* Промокод */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Промокод
-                </span>
-                {promoResult?.valid && (
-                  <span className="text-[11px] text-emerald-400 font-medium">Активен</span>
-                )}
-              </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Промокод на бонус к пополнению:
+              </label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Tag className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Tag className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                   <input
                     type="text"
                     value={promoCode}
                     onChange={(e) => {
-                      setPromoCode(e.target.value.toUpperCase())
+                      setPromoCode(e.target.value)
                       setPromoResult(null)
                     }}
-                    placeholder="Введите промокод (если есть)"
-                    className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-border/50 bg-card/50 text-sm font-mono uppercase placeholder:font-sans placeholder:normal-case placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 transition-colors"
+                    placeholder="Введите промокод"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-white/10 bg-background/50 text-xs font-mono uppercase text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 transition-all"
                   />
                 </div>
                 <button
+                  type="button"
                   onClick={checkPromo}
                   disabled={promoLoading || !promoCode.trim()}
-                  className="px-4 py-2.5 rounded-xl border border-border/50 bg-card/40 hover:bg-card text-sm font-medium hover:border-foreground/30 disabled:opacity-40 transition-all cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-white/10 bg-card/60 hover:bg-card text-xs font-semibold hover:border-white/20 disabled:opacity-40 transition-all cursor-pointer font-heading"
                 >
                   {promoLoading ? <Loader2 className="size-4 animate-spin" /> : "Применить"}
                 </button>
               </div>
               {promoResult && (
                 <div
-                  className={`flex items-center gap-2 mt-2 px-3 py-2 rounded-lg border text-xs ${
+                  className={`flex items-center gap-2 mt-2 px-3 py-2 rounded-xl border text-xs ${
                     promoResult.valid
                       ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
                       : "bg-red-500/10 border-red-500/20 text-red-400"
                   }`}
                 >
-                  {promoResult.valid ? (
-                    <Check className="size-3.5 shrink-0" />
-                  ) : (
-                    <AlertCircle className="size-3.5 shrink-0" />
-                  )}
+                  {promoResult.valid ? <Check className="size-3.5 shrink-0" /> : <AlertCircle className="size-3.5 shrink-0" />}
                   <span>
-                    {promoResult.valid
-                      ? `Промокод активирован! Бонус +${promoResult.bonus} ₽`
-                      : promoResult.message}
+                    {promoResult.valid ? `Промокод активирован! Бонус +${promoResult.bonus} ₽` : promoResult.message}
                   </span>
                 </div>
               )}
             </div>
 
-            {/* Расчет баланса */}
-            <div className="rounded-xl border border-border/40 bg-muted/20 p-4 space-y-2.5 text-xs">
+            {/* Расчет баланса и чек */}
+            <div className="rounded-2xl border border-white/5 bg-background/50 p-4 space-y-2 text-xs">
               <div className="flex justify-between items-center text-muted-foreground">
-                <span>Текущий баланс</span>
-                <span className="font-mono text-foreground font-medium">
-                  {user.balance.toLocaleString("ru-RU")} ₽
-                </span>
+                <span>Email плательщика:</span>
+                <span className="font-mono text-foreground font-medium">{user.email}</span>
               </div>
               <div className="flex justify-between items-center text-muted-foreground">
-                <span>Сумма пополнения</span>
-                <span className="font-mono text-foreground font-medium">
-                  +{amountNumber.toLocaleString("ru-RU")} ₽
-                </span>
+                <span>Сумма пополнения:</span>
+                <span className="font-mono text-foreground font-medium">+{amountNumber.toLocaleString("ru-RU")} ₽</span>
               </div>
               {promoResult?.valid && promoResult.bonus && (
                 <div className="flex justify-between items-center text-emerald-400 font-medium">
-                  <span>Бонус по промокоду</span>
+                  <span>Бонус промокода:</span>
                   <span className="font-mono">+{promoResult.bonus.toLocaleString("ru-RU")} ₽</span>
                 </div>
               )}
-              <div className="pt-2.5 border-t border-border/40 flex justify-between items-center">
-                <span className="font-medium text-foreground">Баланс после зачисления</span>
+              <div className="pt-2 border-t border-white/5 flex justify-between items-center">
+                <span className="font-semibold text-foreground">Баланс после зачисления:</span>
                 <span className="font-mono font-bold text-sm text-emerald-400">
                   {newBalance.toLocaleString("ru-RU")} ₽
                 </span>
@@ -435,34 +395,42 @@ function PaymentsContent() {
             {/* Кнопка оплаты */}
             <button
               onClick={handlePayment}
-              disabled={processing || amountNumber < 10}
-              className="w-full flex items-center justify-center gap-2 py-3.5 bg-foreground text-background rounded-xl text-sm font-semibold hover:bg-foreground/90 disabled:opacity-50 transition-all hover:scale-[1.01] active:scale-[0.99] shadow-lg shadow-foreground/5 cursor-pointer"
+              disabled={processing || amountNumber < 10 || amountNumber > 10000}
+              className="w-full flex items-center justify-center gap-2 py-4 bg-foreground text-background rounded-2xl text-sm font-bold hover:bg-foreground/90 disabled:opacity-50 transition-all hover:scale-[1.01] active:scale-[0.99] shadow-xl cursor-pointer font-heading"
             >
               {processing ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Перенаправление на оплату...
+                  Переход к шлюзу Platega...
                 </>
               ) : (
                 <>
                   <Zap className="size-4 fill-current" />
-                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽
+                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через Platega
                 </>
               )}
             </button>
 
-            {/* Подвал с безопасностью и офертой */}
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground/70 pt-1">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="size-3.5 text-emerald-500" />
-                Защищено 256-bit SSL
-              </span>
-              <Link
-                href="/docs"
-                className="hover:text-foreground underline underline-offset-2 transition-colors"
-              >
-                Условия оферты
-              </Link>
+            {/* Документация и ссылки для банка */}
+            <div className="pt-3 border-t border-white/10 space-y-2 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link href="/terms" className="hover:text-foreground underline underline-offset-2 flex items-center gap-1">
+                  <FileText className="size-3" />
+                  <span>Пользовательское соглашение</span>
+                </Link>
+                <Link href="/privacy" className="hover:text-foreground underline underline-offset-2 flex items-center gap-1">
+                  <Lock className="size-3" />
+                  <span>Политика конфиденциальности</span>
+                </Link>
+                <Link href="/support" className="hover:text-foreground underline underline-offset-2 flex items-center gap-1">
+                  <Headphones className="size-3" />
+                  <span>Поддержка</span>
+                </Link>
+              </div>
+
+              <div className="text-center text-[10px] text-muted-foreground/60 pt-1">
+                Передача данных защищена 256-bit SSL. Провайдер платежей Platega. Кодовое слово: плаtega
+              </div>
             </div>
           </div>
         </div>

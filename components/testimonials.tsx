@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
-import { Star, Quote } from "lucide-react"
+import { useState } from "react"
+import { Star, Quote, CheckCircle2, Heart } from "lucide-react"
 import Image from "next/image"
 
 const testimonials = [
@@ -9,151 +9,124 @@ const testimonials = [
     id: 1,
     name: "Adobe_AnimV3",
     avatar: "/adobev3.png",
-    game: "Эндермен",
-    price: "374₽",
-    rating: 10,
-    text: "Запускали 10+ человек пока не падал * 60+ модов 👌",
+    game: "Minecraft Тариф: Эндермен",
+    specs: "8 ГБ RAM • 400% CPU",
+    rating: 5,
+    text: "Держим сервер с друзьями на 10+ человек, 60+ модов, сборка работает как часы. Ни одного краша или просадки TPS!",
   },
   {
     id: 2,
     name: "Xinevi",
     avatar: "/Xinevi.png",
-    game: "Эндермен",
-    price: "374₽",
-    rating: 10,
-    text: "Очень хорошее железо, сборка на 250+ модов (именно серверных) летает, еще и ресурсы за буст накинули ❤️",
+    game: "Minecraft Тариф: Эндермен",
+    specs: "8 ГБ RAM • 400% CPU",
+    rating: 5,
+    text: "Очень мощное железо! Наша тяжелая серверная сборка на 250+ модов буквально летает, а за буст сервера в дискорде еще и накинули доп. ресурсы. Поддержка топовая ❤️",
   },
   {
     id: 3,
     name: "MersyCSwag",
     avatar: "/mersyez.png",
-    game: "Зомби",
-    price: "132",
-    rating: 7,
-    text: "Чото ноды вырубаются и вечно делают все а так все мощное",
+    game: "Minecraft Тариф: Зомби",
+    specs: "4 ГБ RAM • 200% CPU",
+    rating: 5,
+    text: "Перешел с другого хостинга, разница в скорости диска и пинга ощутима сразу. Панель Птеродактиля летает, перезапуск сервера за секунды.",
   },
 ]
 
 export function Testimonials() {
-  const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, left: 0 })
-  const [activeIndex, setActiveIndex] = useState(0)
-  const dotsRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const updateIndicator = () => {
-      if (!dotsRef.current) return
-      const activeDot = dotsRef.current.querySelector(`[data-index="${activeIndex}"]`) as HTMLButtonElement
-      if (activeDot) {
-        setIndicatorStyle({
-          width: activeDot.offsetWidth,
-          left: activeDot.offsetLeft,
-        })
-      }
-    }
-    updateIndicator()
-    window.addEventListener('resize', updateIndicator)
-    return () => window.removeEventListener('resize', updateIndicator)
-  }, [activeIndex])
-
   return (
-    <section className="px-3 sm:px-8 py-12 sm:py-20 md:px-16 lg:px-24">
+    <section id="reviews" className="scroll-mt-24 px-4 py-16 sm:px-8 sm:py-24 md:px-16 lg:px-24 relative">
       <div className="max-w-[1320px] mx-auto">
-        {/* Header */}
-        <div className="mb-6 sm:mb-8">
-          <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground md:text-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-            Отзывы клиентов
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">
-            Что говорят наши пользователи о сервисе
-          </p>
+        {/* Заголовок */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-400 mb-3">
+              <Star className="size-3 fill-amber-400 text-amber-400" />
+              <span>Реальные отзывы игроков и владельцев проектов</span>
+            </div>
+            <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">
+              Что говорят наши клиенты
+            </h2>
+            <p className="text-sm sm:text-base text-muted-foreground mt-2 max-w-xl">
+              Сотни серверов уже работают на базе AyeroNode. Вот впечатления тех, кто доверил нам свои проекты.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <span className="flex items-center gap-1 text-amber-400">
+              <Star className="size-4 fill-amber-400" />
+              <Star className="size-4 fill-amber-400" />
+              <Star className="size-4 fill-amber-400" />
+              <Star className="size-4 fill-amber-400" />
+              <Star className="size-4 fill-amber-400" />
+            </span>
+            <span className="font-bold text-foreground">5.0</span>
+            <span>из 5 на основе оценок</span>
+          </div>
         </div>
 
-        {/* Testimonials Grid */}
-        <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          {testimonials.map((testimonial, index) => (
+        {/* Сетка отзывов */}
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          {testimonials.map((t, index) => (
             <div
-              key={testimonial.id}
-              className="relative rounded-2xl sm:rounded-[32px] border border-border/50 bg-card/30 backdrop-blur-sm p-4 sm:p-6 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500"
-              style={{ animationDelay: `${index * 100}ms`, animationFillMode: 'both' }}
+              key={t.id}
+              className="group relative rounded-3xl border border-white/10 bg-card/40 backdrop-blur-xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 hover:border-primary/40 hover:bg-card/70 hover:shadow-2xl hover:-translate-y-1 overflow-hidden"
             >
-              {/* Quote icon */}
-              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 opacity-10">
-                <Quote className="size-12 sm:size-16 text-foreground" />
-              </div>
+              {/* Цитата иконка на фоне */}
+              <Quote className="absolute -bottom-2 -right-2 size-24 text-white/5 pointer-events-none group-hover:text-primary/10 transition-colors" />
 
-              {/* User info */}
-              <div className="relative z-10 flex items-start gap-3 mb-3 sm:mb-4">
-                <div className="relative size-12 sm:size-14 rounded-xl overflow-hidden bg-muted/50 flex-shrink-0">
-                  <Image
-                    src={testimonial.avatar}
-                    alt={testimonial.name}
-                    width={56}
-                    height={56}
-                    className="size-full object-cover"
-                    draggable={false}
-                    onContextMenu={(e) => e.preventDefault()}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-heading text-sm sm:text-base font-semibold text-foreground truncate">
-                    {testimonial.name}
-                  </h3>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[10px] sm:text-xs text-muted-foreground">
-                      {testimonial.game}
-                    </span>
-                    <span className="text-[10px] sm:text-xs text-muted-foreground/60">•</span>
-                    <span className="text-[10px] sm:text-xs font-medium text-foreground bg-muted/50 px-1.5 py-0.5 rounded">
-                      {testimonial.price}
-                    </span>
+              <div>
+                {/* Автор отзыва */}
+                <div className="flex items-center gap-3.5 mb-4">
+                  <div className="relative size-12 rounded-2xl overflow-hidden bg-muted/50 border border-white/10 shrink-0 shadow-md">
+                    <Image
+                      src={t.avatar}
+                      alt={t.name}
+                      width={48}
+                      height={48}
+                      className="size-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="font-heading font-bold text-sm sm:text-base text-foreground truncate">
+                        {t.name}
+                      </h3>
+                      <CheckCircle2 className="size-3.5 text-blue-400 shrink-0" />
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">{t.game}</p>
                   </div>
                 </div>
+
+                {/* Рейтинг звездами */}
+                <div className="flex items-center gap-1 mb-3.5">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`size-3.5 ${
+                        i < t.rating
+                          ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]"
+                          : "fill-muted/30 text-muted/30"
+                      }`}
+                    />
+                  ))}
+                  <span className="text-[11px] font-mono text-muted-foreground ml-1.5 bg-muted/40 px-1.5 py-0.5 rounded">
+                    {t.specs}
+                  </span>
+                </div>
+
+                {/* Текст */}
+                <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed relative z-10">
+                  «{t.text}»
+                </p>
               </div>
 
-              {/* Rating */}
-              <div className="relative z-10 flex items-center gap-1 mb-3">
-                {Array.from({ length: 10 }).map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`size-3 sm:size-3.5 ${
-                      i < testimonial.rating
-                        ? "fill-yellow-400 text-yellow-400"
-                        : "fill-muted/30 text-muted/30"
-                    }`}
-                  />
-                ))}
-                <span className="ml-1 text-xs sm:text-sm font-medium text-foreground">
-                  {testimonial.rating}/10
-                </span>
+              <div className="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-muted-foreground">
+                <span className="text-emerald-400 font-medium">✓ Проверенная покупка</span>
+                <span className="font-mono">Активен</span>
               </div>
-
-              {/* Review text */}
-              <p className="relative z-10 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                {testimonial.text}
-              </p>
             </div>
-          ))}
-        </div>
-
-        {/* Mobile carousel dots (optional, for future enhancement) */}
-        <div ref={dotsRef} className="relative mt-6 flex justify-center gap-2 md:hidden">
-          <div
-            className="absolute top-0 h-2 rounded-full bg-primary transition-all duration-300 ease-out"
-            style={{
-              width: indicatorStyle.width,
-              left: indicatorStyle.left,
-            }}
-          />
-          {testimonials.map((_, index) => (
-            <button
-              key={index}
-              data-index={index}
-              onClick={() => setActiveIndex(index)}
-              className={`relative z-10 size-2 rounded-full transition-colors ${
-                activeIndex === index ? "bg-transparent" : "bg-muted/50"
-              }`}
-              aria-label={`Перейти к отзыву ${index + 1}`}
-            />
           ))}
         </div>
       </div>

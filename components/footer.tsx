@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Mail, ShieldAlert, Server } from "lucide-react"
+import { Mail, ShieldAlert, Server, ArrowRight, Heart } from "lucide-react"
 
 function DiscordIcon({ className }: { className?: string }) {
   return (
@@ -15,137 +15,163 @@ export function Footer() {
   const currentYear = new Date().getFullYear()
   
   return (
-    <footer className="relative border-t border-border/50 bg-card/20">
-      <div className="px-3 sm:px-8 py-8 sm:py-12 md:px-16 lg:px-24">
-        <div className="mb-8 sm:mb-12 flex flex-col items-center justify-between gap-4 sm:gap-6 rounded-xl sm:rounded-2xl border border-border/50 p-5 sm:p-8 text-center sm:flex-row sm:text-left">
-          <div>
-            <h3 className="font-heading text-lg sm:text-xl font-bold text-foreground">Готовы начать?</h3>
-            <p className="mt-1 text-xs sm:text-sm text-muted-foreground">Создайте свой сервер за пару минут</p>
-          </div>
-          <button 
-            onClick={() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })}
-            className="w-full sm:w-auto rounded-lg sm:rounded-xl bg-primary px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-primary-foreground transition-all duration-200 hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            Выбрать тариф
-          </button>
-        </div>
+    <footer className="relative border-t border-white/10 bg-background/80 backdrop-blur-2xl">
+      <div className="px-4 sm:px-8 py-12 sm:py-16 md:px-16 lg:px-24 max-w-[1320px] mx-auto">
+        {/* Призыв к действию перед футером */}
+        <div className="relative mb-12 sm:mb-16 rounded-3xl border border-white/10 bg-gradient-to-r from-card/80 via-primary/10 to-card/80 p-6 sm:p-10 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
+          <div className="absolute -top-24 -left-24 size-64 bg-primary/20 blur-3xl rounded-full pointer-events-none" />
 
-        <div className="grid gap-8 sm:gap-10 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="col-span-2 sm:col-span-2 lg:col-span-1">
-            <Link href="/" className="flex items-center gap-2 group">
-              <div className="size-8 sm:size-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
-                <Server className="size-4 sm:size-5 text-primary" />
-              </div>
-              <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                AyeroNode<span className="text-primary">.pw</span>
-              </span>
-            </Link>
-            <p className="mt-2 sm:mt-3 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              Хостинг для тех, кто ценит скорость и надёжность
+          <div className="text-center md:text-left relative z-10">
+            <h3 className="font-heading text-xl sm:text-2xl md:text-3xl font-extrabold text-foreground tracking-tight">
+              Готовы запустить свой сервер?
+            </h3>
+            <p className="mt-2 text-xs sm:text-sm text-muted-foreground max-w-lg leading-relaxed">
+              Мгновенное автоматическое развертывание сразу после подтверждения оплаты. Начните прямо сейчас.
             </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-3 relative z-10 w-full md:w-auto">
+            <button 
+              onClick={() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })}
+              className="w-full sm:w-auto rounded-2xl bg-foreground px-7 py-3.5 text-xs sm:text-sm font-bold text-background transition-all duration-200 hover:bg-foreground/90 hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 cursor-pointer font-heading"
+            >
+              <span>Выбрать тариф</span>
+              <ArrowRight className="size-4" />
+            </button>
+            <Link
+              href="/client"
+              className="w-full sm:w-auto rounded-2xl border border-white/10 bg-card/60 px-6 py-3.5 text-xs sm:text-sm font-semibold text-foreground backdrop-blur-md hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center font-heading"
+            >
+              Личный кабинет
+            </Link>
+          </div>
+        </div>
+
+        {/* Сетка футера */}
+        <div className="grid gap-10 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+          {/* Бренд */}
+          <div className="col-span-2">
+            <Link href="/" className="inline-flex items-center gap-2.5 group">
+              <div className="size-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
+                <Server className="size-5 text-primary" />
+              </div>
+              <span className="font-heading text-xl font-bold tracking-tight text-foreground">
+                AyeroNode<span className="text-primary">.pw</span>
+              </span>
+            </Link>
+            <p className="mt-3 text-xs sm:text-sm leading-relaxed text-muted-foreground max-w-sm">
+              Игровой и VDS хостинг нового поколения. Сверхмощные процессоры, скоростные NVMe Gen4 накопители и фильтрация DDoS-атак.
+            </p>
+
+            <div className="mt-5 flex items-center gap-2">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+              <span className="text-xs font-mono font-medium text-muted-foreground">
+                Статус сети: <span className="text-emerald-400">100% Онлайн</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Навигация */}
           <div>
-            <h4 className="mb-3 sm:mb-4 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">Навигация</h4>
-            <ul className="space-y-2 sm:space-y-2.5">
+            <h4 className="mb-4 text-xs font-bold uppercase tracking-wider text-foreground font-heading">
+              Навигация
+            </h4>
+            <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <Link href="/docs" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/docs" className="text-muted-foreground hover:text-foreground transition-colors">
                   Документация
                 </Link>
               </li>
               <li>
-                <Link href="/status" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/status" className="text-muted-foreground hover:text-foreground transition-colors">
                   Статус систем
                 </Link>
               </li>
               <li>
-                <Link href="/faq" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/faq" className="text-muted-foreground hover:text-foreground transition-colors">
                   FAQ
                 </Link>
               </li>
               <li>
-                <Link href="/support" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/support" className="text-muted-foreground hover:text-foreground transition-colors">
                   Поддержка
                 </Link>
               </li>
             </ul>
           </div>
 
+          {/* Правовая информация */}
           <div>
-            <h4 className="mb-3 sm:mb-4 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">Правовое</h4>
-            <ul className="space-y-2 sm:space-y-2.5">
+            <h4 className="mb-4 text-xs font-bold uppercase tracking-wider text-foreground font-heading">
+              Правовое
+            </h4>
+            <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <Link href="/terms" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/terms" className="text-muted-foreground hover:text-foreground transition-colors">
                   Соглашение
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/privacy" className="text-muted-foreground hover:text-foreground transition-colors">
                   Конфиденциальность
                 </Link>
               </li>
               <li>
-                <Link href="/refund" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/refund" className="text-muted-foreground hover:text-foreground transition-colors">
                   Возврат средств
                 </Link>
               </li>
               <li>
-                <Link href="/offer" className="text-xs sm:text-sm text-foreground/70 transition-all duration-200 hover:text-foreground hover:translate-x-1 inline-block">
+                <Link href="/offer" className="text-muted-foreground hover:text-foreground transition-colors">
                   Оферта
                 </Link>
               </li>
             </ul>
           </div>
 
+          {/* Контакты */}
           <div className="col-span-2 sm:col-span-1">
-            <h4 className="mb-3 sm:mb-4 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">Связаться</h4>
-            <div className="space-y-2 sm:space-y-3">
+            <h4 className="mb-4 text-xs font-bold uppercase tracking-wider text-foreground font-heading">
+              Контакты
+            </h4>
+            <div className="space-y-2.5">
               <a 
                 href="mailto:support@ayeronode.pw" 
-                className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border/50 bg-card/50 p-2 sm:p-3 transition-all duration-200 hover:border-primary/30 hover:scale-[1.02]"
+                className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-card/40 p-2.5 hover:border-white/15 transition-all text-xs"
               >
-                <div className="flex size-7 sm:size-8 items-center justify-center rounded-md sm:rounded-lg bg-primary/10">
-                  <Mail className="size-3.5 sm:size-4 text-primary" />
-                </div>
-                <div>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">Email</p>
-                  <p className="text-xs sm:text-sm text-foreground">support@ayeronode.pw</p>
-                </div>
+                <Mail className="size-4 text-primary shrink-0" />
+                <span className="text-muted-foreground hover:text-foreground truncate">support@ayeronode.pw</span>
               </a>
-              <a 
-                href="mailto:abuse@ayeronode.pw" 
-                className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border/50 bg-card/50 p-2 sm:p-3 transition-all duration-200 hover:border-primary/30 hover:scale-[1.02]"
-              >
-                <div className="flex size-7 sm:size-8 items-center justify-center rounded-md sm:rounded-lg bg-red-500/10">
-                  <ShieldAlert className="size-3.5 sm:size-4 text-red-500" />
-                </div>
-                <div>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">Abuse</p>
-                  <p className="text-xs sm:text-sm text-foreground">abuse@ayeronode.pw</p>
-                </div>
-              </a>
+
               <a 
                 href="https://dsc.gg/ayeronode" 
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border/50 bg-card/50 p-2 sm:p-3 transition-all duration-200 hover:border-primary/30 hover:scale-[1.02]"
+                className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-card/40 p-2.5 hover:border-white/15 transition-all text-xs"
               >
-                <div className="flex size-7 sm:size-8 items-center justify-center rounded-md sm:rounded-lg bg-indigo-500/10">
-                  <DiscordIcon className="size-3.5 sm:size-4 text-indigo-500" />
-                </div>
-                <div>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">Discord</p>
-                  <p className="text-xs sm:text-sm text-foreground">Присоединиться</p>
-                </div>
+                <DiscordIcon className="size-4 text-indigo-400 shrink-0" />
+                <span className="text-muted-foreground hover:text-foreground">Discord Сервер</span>
               </a>
             </div>
           </div>
         </div>
 
-        <div className="mt-8 sm:mt-12 border-t border-border/30 pt-6 sm:pt-8">
-          <div className="text-center text-[10px] sm:text-xs leading-relaxed text-muted-foreground">
-            <p>© 2025{currentYear > 2025 ? `-${currentYear}` : ''} ayeronode.pw. All Rights Reserved.</p>
-            <p className="mt-1.5 sm:mt-2">ИП Носов Роман Александрович • ayeronode.pw</p>
+        {/* Копирайт и проверочные данные для банка */}
+        <div className="mt-12 border-t border-white/10 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+            <p>© 2025{currentYear > 2025 ? `-${currentYear}` : ''} AyeroNode.pw. Все права защищены.</p>
+            <span className="hidden sm:inline text-white/20">•</span>
+            <p>ИП Носов Роман Александрович • ИНН 590852703889</p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] text-muted-foreground/70">Эквайринг Platega</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-mono font-semibold text-foreground">
+              плаtega
+            </span>
           </div>
         </div>
       </div>

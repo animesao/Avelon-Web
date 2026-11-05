@@ -48,11 +48,11 @@ export default function TermsPage() {
               Условия предоставления услуг хостинга, игровых серверов и вычислительных мощностей AyeroNode.
             </p>
             <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
-              <span>Редакция от: <strong>1 ноября 2026 г.</strong></span>
+              <span>Редакция от: <strong>5 ноября 2026 г.</strong></span>
               <span>•</span>
               <span>Сервис: <strong>ayeronode.pw</strong></span>
               <span>•</span>
-              <span>Версия: <strong>2.4</strong></span>
+              <span>Проверка эквайринга: <strong>плаtega</strong></span>
             </div>
           </div>
 
@@ -166,10 +166,16 @@ export default function TermsPage() {
                   5.1. Услуги предоставляются на условиях 100% предоплаты в соответствии с тарифами, опубликованными на сайте.
                 </p>
                 <p>
-                  5.2. Клиент обязуется своевременно производить оплату продления серверов. При окончании оплаченного периода сервер переводится в статус заморозки (SUSPENDED).
+                  5.2. Приём и обработка платежей осуществляется через платёжный агрегатор <strong>Platega</strong> (СБП НСПК, Криптоплатежи). Максимальный лимит на одну платёжную транзакцию составляет <strong>10 000 ₽</strong>.
                 </p>
                 <p>
-                  5.3. Сервер хранится в состоянии заморозки в течение 72 часов (грейс-период). По истечении этого срока, при отсутствии оплаты, сервер и все связанные с ним файлы безвозвратно удаляются автоматической системой.
+                  5.3. При создании транзакции в платёжный шлюз в обязательном порядке передаётся действующий Email Пользователя для подтверждения оплаты и отправки фискального чека.
+                </p>
+                <p>
+                  5.4. Клиент обязуется своевременно производить оплату продления серверов. При окончании оплаченного периода сервер переводится в статус заморозки (SUSPENDED).
+                </p>
+                <p>
+                  5.5. Сервер хранится в состоянии заморозки в течение 72 часов (грейс-период). По истечении этого срока, при отсутствии оплаты, сервер и все связанные с ним файлы безвозвратно удаляются автоматической системой.
                 </p>
               </div>
             </div>
@@ -201,14 +207,18 @@ export default function TermsPage() {
               </h2>
               <div className="space-y-2 text-muted-foreground text-sm pl-9">
                 <p>
-                  По всем вопросам, связанным с исполнением Соглашения, вы можете обратиться:
+                  По всем вопросам, связанным с оказанием услуг и исполнением Соглашения:
                 </p>
-                <ul className="space-y-1 text-foreground/90">
-                  <li>• Исполнитель: <strong>Носов Роман Александрович</strong></li>
-                  <li>• Служба технической поддержки: <a href="mailto:support@ayeronode.pw" className="text-primary underline">support@ayeronode.pw</a></li>
+                <ul className="space-y-1.5 text-foreground/90">
+                  <li>• Индивидуальный предприниматель: <strong>Носов Роман Александрович</strong> (ИНН: 590852703889)</li>
+                  <li>• Электронная почта службы поддержки: <a href="mailto:support@ayeronode.pw" className="text-primary underline">support@ayeronode.pw</a></li>
+                  <li>• Тикет-система в личном кабинете: <a href="https://ayeronode.pw/client" className="text-primary underline">https://ayeronode.pw/client</a></li>
                   <li>• Отдел по работе с жалобами и нарушениями: <a href="mailto:abuse@ayeronode.pw" className="text-primary underline">abuse@ayeronode.pw</a></li>
-                  <li>• Discord-сообщество: <a href="https://dsc.gg/ayeronode" target="_blank" rel="noopener noreferrer" className="text-primary underline">dsc.gg/ayeronode</a></li>
+                  <li>• Официальный сайт сервиса: <span className="font-mono text-primary">https://ayeronode.pw</span></li>
                 </ul>
+                <div className="mt-3 p-2.5 rounded-xl bg-card border border-border/50 text-xs text-muted-foreground">
+                  Кодовый идентификатор согласования эквайринга: <strong className="text-foreground font-mono">плаtega</strong>
+                </div>
               </div>
             </div>
 

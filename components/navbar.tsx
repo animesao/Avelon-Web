@@ -38,6 +38,8 @@ export function Navbar() {
   const [authChecked, setAuthChecked] = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
   const servicesRef = useRef<HTMLDivElement>(null)
+  const [docsOpen, setDocsOpen] = useState(false)
+  const docsRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
 
   const [serviceCategories, setServiceCategories] = useState<Array<{ name: string; type: string }>>([
@@ -76,6 +78,9 @@ export function Navbar() {
     const handleClickOutside = (event: MouseEvent) => {
       if (servicesRef.current && !servicesRef.current.contains(event.target as Node)) {
         setServicesOpen(false)
+      }
+      if (docsRef.current && !docsRef.current.contains(event.target as Node)) {
+        setDocsOpen(false)
       }
     }
     document.addEventListener("mousedown", handleClickOutside)
@@ -134,13 +139,60 @@ export function Navbar() {
 
           {/* Навигационные ссылки */}
           <div className="hidden items-center gap-1 md:flex">
-            <Link
-              href="/docs"
-              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
-            >
-              <FileText className="size-3.5 shrink-0" />
-              <span>Документация</span>
-            </Link>
+            <div ref={docsRef} className="relative">
+              <button
+                onClick={() => setDocsOpen(!docsOpen)}
+                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200 cursor-pointer"
+              >
+                <FileText className="size-3.5 shrink-0" />
+                <span>Документы</span>
+                <ChevronDown className={`size-3 transition-transform duration-200 ${docsOpen ? "rotate-180" : ""}`} />
+              </button>
+              {docsOpen && (
+                <div className="absolute left-0 top-full mt-2 w-52 rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-xl backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+                  <Link
+                    href="/terms"
+                    onClick={() => setDocsOpen(false)}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150"
+                  >
+                    <FileText className="size-3.5 shrink-0 text-primary" />
+                    <span>Пользовательское соглашение</span>
+                  </Link>
+                  <Link
+                    href="/privacy"
+                    onClick={() => setDocsOpen(false)}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150"
+                  >
+                    <Shield className="size-3.5 shrink-0 text-emerald-400" />
+                    <span>Политика конфиденциальности</span>
+                  </Link>
+                  <Link
+                    href="/offer"
+                    onClick={() => setDocsOpen(false)}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150"
+                  >
+                    <FileText className="size-3.5 shrink-0" />
+                    <span>Договор оферты</span>
+                  </Link>
+                  <Link
+                    href="/refund"
+                    onClick={() => setDocsOpen(false)}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150"
+                  >
+                    <FileText className="size-3.5 shrink-0" />
+                    <span>Возврат средств</span>
+                  </Link>
+                  <Link
+                    href="/docs"
+                    onClick={() => setDocsOpen(false)}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150 border-t border-border/40 mt-1 pt-1.5"
+                  >
+                    <FileText className="size-3.5 shrink-0" />
+                    <span>База знаний (Docs)</span>
+                  </Link>
+                </div>
+              )}
+            </div>
 
             <div ref={servicesRef} className="relative">
               <button

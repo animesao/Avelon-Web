@@ -46,11 +46,11 @@ export default function PrivacyPage() {
               Как сервис AyeroNode собирает, обрабатывает, хранит и защищает вашу персональную информацию.
             </p>
             <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
-              <span>Редакция от: <strong>1 ноября 2026 г.</strong></span>
+              <span>Редакция от: <strong>5 ноября 2026 г.</strong></span>
               <span>•</span>
               <span>Сервис: <strong>ayeronode.pw</strong></span>
               <span>•</span>
-              <span>Стандарт: <strong>GDPR / 152-ФЗ</strong></span>
+              <span>Проверка эквайринга: <strong>плаtega</strong></span>
             </div>
           </div>
 
@@ -120,8 +120,13 @@ export default function PrivacyPage() {
                   <li><strong>IP-адреса и технические логи</strong> — собираются в целях безопасности, противодействия мошенничеству (антифрод) и расследования несанкционированного доступа.</li>
                   <li><strong>История финансовых транзакций</strong> — номера заказов, суммы, выбранный способ оплаты и статус платежа (без хранения данных банковских карт).</li>
                 </ul>
-                <div className="p-3 rounded-xl bg-card border border-border/60 text-xs text-muted-foreground">
-                  💳 <strong>Важно:</strong> Платформа AyeroNode <strong>не хранит</strong> полные номера ваших банковских карт, CVC/CVV коды и платёжные пароли. Обработка платежей осуществляется напрямую сертифицированными провайдерами (ЮKassa, СБП, FreeKassa, CrystalPay, Heleket) по стандарту PCI DSS.
+                <div className="p-3 rounded-xl bg-card border border-border/60 text-xs text-muted-foreground space-y-1.5">
+                  <p>
+                    💳 <strong>Важно:</strong> Платформа AyeroNode <strong>не хранит</strong> данные ваших банковских карт. Приём платежей осуществляется через платёжный агрегатор <strong>Platega</strong> (СБП НСПК, Криптоплатежи) в соответствии со стандартом безопасности PCI DSS.
+                  </p>
+                  <p>
+                    📧 При создании транзакции в платёжный шлюз в обязательном порядке передаётся адрес электронной почты (Email) Пользователя для отправки электронного чека и идентификации транзакции. Максимальный лимит на одну транзакцию составляет 10 000 ₽.
+                  </p>
                 </div>
               </div>
             </div>
