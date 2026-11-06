@@ -37,7 +37,7 @@ export interface ServerData {
   startupPreset: string | null
   plan: { id: string; name: string; ram: number; cpu: number; disk: number; price: number; isFree?: boolean; category?: string }
   node: { id: string; name: string; locationName: string | null; countryCode: string | null; priceModifier?: number } | null
-  location?: { id: string; name: string; slug: string; countryCode: string; flagUrl?: string | null; city?: string | null; datacenter?: string | null } | null
+  location?: { id: string; name: string; slug: string; countryCode: string; flag?: string | null; flagUrl?: string | null; city?: string | null; datacenter?: string | null } | null
   currentResources?: {
     memory_bytes: number
     cpu_absolute: number

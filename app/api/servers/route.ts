@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
         plan: { select: { id: true, name: true, ram: true, cpu: true, disk: true, price: true, category: true } },
         egg: { select: { id: true, name: true } },
         node: { select: { id: true, name: true, locationName: true, countryCode: true, priceModifier: true } },
-        location: { select: { id: true, name: true, slug: true, countryCode: true, flagUrl: true, city: true, datacenter: true } },
+        location: { select: { id: true, name: true, slug: true, countryCode: true, flag: true, city: true, datacenter: true } },
       },
       orderBy: { createdAt: 'desc' },
     })

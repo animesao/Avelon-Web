@@ -334,32 +334,53 @@ export function ServersTab({
 
             {/* Вкладки категорий */}
             <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-              {[
-                { key: "ALL", label: "Все", count: totalServers },
-                { key: "MINECRAFT", label: "Minecraft", count: servers.filter(s => (s.plan?.category || 'MINECRAFT') === 'MINECRAFT').length },
-                { key: "VDS", label: "VDS", count: vdsServers.length },
-                { key: "CODING", label: "Coding", count: servers.filter(s => s.plan?.category === 'CODING').length },
-                ...(otherServicesCount > 0 ? [{ key: "OTHER", label: "Другие", count: otherServicesCount }] : []),
-              ].filter(t => t.count > 0 || t.key === "ALL").map((tab) => {
-                const isActive = categoryFilter === tab.key
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setCategoryFilter(tab.key)}
-                    className={`px-3 py-2 rounded-xl text-xs font-medium transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-                      isActive
-                        ? "bg-foreground text-background font-semibold shadow-sm"
-                        : "bg-card/50 hover:bg-accent border border-border/50 text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-background/20 text-background' : 'bg-muted text-muted-foreground'}`}>
-                      {tab.count}
-                    </span>
-                  </button>
-                )
-              })}
+              {(() => {
+                const dynamicTabs = categoriesConfig.map(c => ({
+                  key: c.key,
+                  label: c.name,
+                  count: c.key === "VDS" 
+                    ? vdsServers.length 
+                    : servers.filter(s => (s.plan?.category || '').toUpperCase() === c.key.toUpperCase()).length
+                }))
+
+                const knownKeys = new Set(["ALL", "OTHER", ...categoriesConfig.map(c => c.key.toUpperCase())])
+                const extraServerCats = Array.from(new Set(servers.map(s => (s.plan?.category || 'MINECRAFT').toUpperCase())))
+                  .filter(k => !knownKeys.has(k))
+                  .map(k => ({
+                    key: k,
+                    label: k,
+                    count: servers.filter(s => (s.plan?.category || '').toUpperCase() === k).length
+                  }))
+
+                const allTabs = [
+                  { key: "ALL", label: "Все", count: totalServers },
+                  ...dynamicTabs,
+                  ...extraServerCats,
+                  ...(vdsServers.length > 0 && !categoriesConfig.some(c => c.key === "VDS") ? [{ key: "VDS", label: "VDS", count: vdsServers.length }] : []),
+                  ...(otherServicesCount > 0 ? [{ key: "OTHER", label: "Другие", count: otherServicesCount }] : []),
+                ]
+
+                return allTabs.filter(t => t.count > 0 || t.key === "ALL").map((tab) => {
+                  const isActive = categoryFilter === tab.key
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setCategoryFilter(tab.key)}
+                      className={`px-3 py-2 rounded-xl text-xs font-medium transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                        isActive
+                          ? "bg-foreground text-background font-semibold shadow-sm"
+                          : "bg-card/50 hover:bg-accent border border-border/50 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-background/20 text-background' : 'bg-muted text-muted-foreground'}`}>
+                        {tab.count}
+                      </span>
+                    </button>
+                  )
+                })
+              })()}
             </div>
           </div>
         )}
