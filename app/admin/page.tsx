@@ -188,6 +188,7 @@ export default function AdminPage() {
   const [mounted, setMounted] = useState(false)
   const [newStatusType, setNewStatusType] = useState('NODE')
   const [newStatusNodeId, setNewStatusNodeId] = useState('')
+  const [newStatusName, setNewStatusName] = useState('')
   const [editStatusNodeId, setEditStatusNodeId] = useState('')
   const [editNodeActive, setEditNodeActive] = useState('true')
   const [editNodeAllowCreation, setEditNodeAllowCreation] = useState('true')
@@ -2174,7 +2175,7 @@ export default function AdminPage() {
                   <span className="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
                   Автообновление: 8с
                 </span>
-                <button onClick={() => setShowNewStatus(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm hover:bg-accent transition-colors">
+                <button onClick={() => { setNewStatusName(''); setNewStatusNodeId(''); setShowNewStatus(true) }} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm hover:bg-accent transition-colors">
                   <Plus className="size-4" />
                   Добавить
                 </button>
@@ -2456,6 +2457,8 @@ export default function AdminPage() {
                     if (r.ok) {
                       loadServiceStatuses()
                       setShowNewStatus(false)
+                      setNewStatusName('')
+                      setNewStatusNodeId('')
                       notify.success('Статус создан')
                     }
                   } catch {}
@@ -2464,7 +2467,15 @@ export default function AdminPage() {
               >
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Название</label>
-                  <input type="text" name="name" required className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" />
+                  <input 
+                    type="text" 
+                    name="name" 
+                    value={newStatusName} 
+                    onChange={(e) => setNewStatusName(e.target.value)} 
+                    required 
+                    placeholder="Например: Node-01 или WEB"
+                    className="w-full px-3 py-2 rounded-lg bg-accent border border-border text-sm text-foreground focus:outline-none" 
+                  />
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Тип</label>
@@ -2497,7 +2508,13 @@ export default function AdminPage() {
                   <input type="hidden" name="nodeId" value={newStatusNodeId} />
                   <CustomSelect
                     value={newStatusNodeId}
-                    onChange={setNewStatusNodeId}
+                    onChange={(val) => {
+                      setNewStatusNodeId(val)
+                      if (val && !newStatusName) {
+                        const sel = nodes.find(n => n.id === val)
+                        if (sel) setNewStatusName(sel.name)
+                      }
+                    }}
                     placeholder="Не выбран"
                     clearable={true}
                     options={[

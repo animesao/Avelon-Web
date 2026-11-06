@@ -465,7 +465,8 @@ export function AdminLogsTable() {
           onClick={() => setSelectedLog(null)}
         >
           <div 
-            className="w-full max-w-2xl my-auto rounded-3xl border border-border/70 bg-[#0c0d12] shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+            className="w-full max-w-2xl my-auto rounded-3xl border border-border/70 shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+            style={{ backgroundColor: "#0d0f17" }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Заголовок модалки */}
@@ -607,7 +608,8 @@ export function AdminLogsTable() {
           onClick={() => setShowPurgeModal(false)}
         >
           <div 
-            className="w-full max-w-md my-auto rounded-3xl border border-border/70 bg-[#0c0d12] shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-200"
+            className="w-full max-w-md my-auto rounded-3xl border border-border/70 shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-200"
+            style={{ backgroundColor: "#0d0f17" }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">

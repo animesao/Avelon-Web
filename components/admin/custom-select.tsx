@@ -48,9 +48,22 @@ export function CustomSelect({
   const updatePosition = () => {
     if (ref.current) {
       const rect = ref.current.getBoundingClientRect()
+      const dropdownWidth = Math.min(Math.max(rect.width, 240), 380)
+      let left = rect.left
+      if (left + dropdownWidth > window.innerWidth - 12) {
+        left = window.innerWidth - dropdownWidth - 12
+      }
+      if (left < 12) left = 12
+
+      let top = rect.bottom + 6
+      const estimatedHeight = 280
+      if (top + estimatedHeight > window.innerHeight && rect.top > estimatedHeight) {
+        top = Math.max(12, rect.top - 6 - estimatedHeight)
+      }
+
       setCoords({
-        top: rect.bottom + window.scrollY + 6,
-        left: rect.left + window.scrollX,
+        top,
+        left,
         width: rect.width,
       })
     }
@@ -188,25 +201,30 @@ export function CustomSelect({
         <div 
           ref={dropdownRef}
           style={{
-            position: "absolute",
+            position: "fixed",
             top: `${coords.top}px`,
             left: `${coords.left}px`,
             minWidth: `${Math.max(coords.width, 240)}px`,
             maxWidth: "380px",
+            backgroundColor: "#0d0f17",
+            borderColor: "rgba(255, 255, 255, 0.12)",
+            boxShadow: "0 25px 60px rgba(0,0,0,0.98), 0 0 0 1px rgba(255, 255, 255, 0.1)",
+            zIndex: 99999,
           }}
-          className="z-[9999] rounded-2xl border border-border/80 bg-[#0c0d12] shadow-[0_25px_60px_rgba(0,0,0,0.95)] p-1 animate-in fade-in-0 zoom-in-95 duration-150"
+          className="rounded-2xl border p-1 animate-in fade-in-0 zoom-in-95 duration-150"
         >
           {searchable && (
-            <div className="p-2 border-b border-border/50">
+            <div className="p-2 border-b border-white/10">
               <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-zinc-400" />
                 <input
                   ref={searchRef}
                   type="text"
                   placeholder="Поиск..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/5 border border-border/60 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
+                  style={{ backgroundColor: "#151824", color: "#ffffff" }}
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-white/10 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-primary/50"
                 />
               </div>
             </div>
@@ -214,14 +232,14 @@ export function CustomSelect({
           
           <div className="max-h-56 overflow-y-auto p-1 space-y-0.5 [scrollbar-width:thin]">
             {Object.keys(groupedOptions).length === 0 ? (
-              <div className="px-3 py-4 text-xs text-muted-foreground text-center">
+              <div className="px-3 py-4 text-xs text-zinc-400 text-center">
                 {searchQuery ? 'Ничего не найдено' : 'Нет вариантов'}
               </div>
             ) : (
               Object.entries(groupedOptions).map(([groupName, groupOptions]) => (
                 <div key={groupName} className="space-y-0.5">
                   {groupName !== 'default' && (
-                    <div className="px-2.5 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/40 mb-1">
+                    <div className="px-2.5 py-1 text-[10px] font-semibold text-zinc-400 uppercase tracking-wider border-b border-white/5 mb-1">
                       {groupName}
                     </div>
                   )}
@@ -243,22 +261,22 @@ export function CustomSelect({
                           option.disabled 
                             ? "opacity-50 cursor-not-allowed" 
                             : isSelected
-                            ? "bg-primary/10 text-primary font-semibold border border-primary/20"
-                            : "text-foreground hover:bg-white/10 hover:text-foreground cursor-pointer"
+                            ? "bg-primary/20 text-primary font-semibold border border-primary/30"
+                            : "text-zinc-200 hover:bg-white/10 hover:text-white cursor-pointer"
                         }`}
                       >
                         <div className="flex items-center gap-2 flex-1 min-w-0">
                           {option.icon && (
-                            <div className="flex-shrink-0 text-muted-foreground flex items-center">
+                            <div className="flex-shrink-0 text-zinc-400 flex items-center">
                               {option.icon}
                             </div>
                           )}
                           <div className="flex flex-col min-w-0 flex-1">
-                            <span className="truncate">
+                            <span className="truncate text-zinc-100">
                               {option.label}
                             </span>
                             {option.sublabel && (
-                              <span className="text-[10px] text-muted-foreground truncate">
+                              <span className="text-[10px] text-zinc-400 truncate">
                                 {option.sublabel}
                               </span>
                             )}

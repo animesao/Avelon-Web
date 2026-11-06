@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // 3. Синхронизируем активные ноды без удаления истории
+    // 3. Синхронизируем только существующие в статусе ноды (не создавая принудительно удаленные)
     const nodes = await prisma.pterodactylNode.findMany({
       where: { isActive: true },
     })
@@ -45,25 +45,12 @@ export async function POST(request: NextRequest) {
 
     const existingByNodeId = new Map(existingNodeStatuses.filter(s => s.nodeId).map(s => [s.nodeId!, s]))
 
-    for (let i = 0; i < nodes.length; i++) {
-      const node = nodes[i]
+    for (const node of nodes) {
       const existing = existingByNodeId.get(node.id)
-      if (existing) {
-        if (existing.name !== node.name) {
-          await prisma.serviceStatus.update({
-            where: { id: existing.id },
-            data: { name: node.name },
-          })
-        }
-      } else {
-        await prisma.serviceStatus.create({
-          data: {
-            name: node.name,
-            type: 'NODE',
-            isSystem: false,
-            nodeId: node.id,
-            sortOrder: 10 + i,
-          },
+      if (existing && existing.name !== node.name) {
+        await prisma.serviceStatus.update({
+          where: { id: existing.id },
+          data: { name: node.name },
         })
       }
     }
