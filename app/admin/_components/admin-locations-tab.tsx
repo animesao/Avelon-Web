@@ -100,12 +100,7 @@ export function AdminLocationsTab() {
   const [availableNodes, setAvailableNodes] = useState<AvailableNode[]>([])
   const [availableClusters, setAvailableClusters] = useState<AvailableCluster[]>([])
   const [availablePlans, setAvailablePlans] = useState<AvailablePlan[]>([])
-  const [availableCategories, setAvailableCategories] = useState<LocationCategoryConfig[]>([
-    { key: "MINECRAFT", name: "Minecraft хостинг", visible: true, order: 1 },
-    { key: "CODING", name: "Coding (Node/Py)", visible: true, order: 2 },
-    { key: "VDS", name: "VDS / VPS", visible: true, order: 3 },
-    { key: "DEDICATED", name: "Выделенные", visible: true, order: 4 },
-  ])
+  const [availableCategories, setAvailableCategories] = useState<LocationCategoryConfig[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [filterCategory, setFilterCategory] = useState<string>("ALL")
@@ -177,7 +172,7 @@ export function AdminLocationsTab() {
         setAvailableNodes(data.availableNodes || [])
         setAvailableClusters(data.availableClusters || [])
         setAvailablePlans(data.availablePlans || [])
-        if (data.availableCategories && Array.isArray(data.availableCategories) && data.availableCategories.length > 0) {
+        if (data.availableCategories && Array.isArray(data.availableCategories)) {
           setAvailableCategories(data.availableCategories)
         }
       } else {
@@ -1181,6 +1176,11 @@ export function AdminLocationsTab() {
                     </div>
 
                     {!formAllCategories && (
+                      availableCategories.length === 0 ? (
+                        <div className="p-4 rounded-xl border border-dashed border-border/50 text-center text-xs text-muted-foreground">
+                          В базе данных нет категорий. Нажмите «Новая категория» выше, чтобы создать категорию.
+                        </div>
+                      ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 pt-2">
                         {availableCategories.map(cat => {
                           const isChecked = formCategories.includes(cat.key)
@@ -1201,6 +1201,7 @@ export function AdminLocationsTab() {
                           )
                         })}
                       </div>
+                      )
                     )}
                   </div>
 

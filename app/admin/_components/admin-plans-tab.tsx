@@ -133,7 +133,7 @@ export function AdminPlansTab() {
 
   // Categories config
   const [showCategoryModal, setShowCategoryModal] = useState(false)
-  const [categoriesConfig, setCategoriesConfig] = useState<PlanCategoryConfig[]>(DEFAULT_CATEGORIES)
+  const [categoriesConfig, setCategoriesConfig] = useState<PlanCategoryConfig[]>([])
   const [editingCategoryList, setEditingCategoryList] = useState<PlanCategoryConfig[]>([])
   const [newCatName, setNewCatName] = useState("")
   const [newCatKey, setNewCatKey] = useState("")
@@ -194,15 +194,11 @@ export function AdminPlansTab() {
 
   const loadCategoriesConfig = async () => {
     try {
-      const res = await fetch("/api/admin/settings")
+      const res = await fetch("/api/admin/categories")
       if (res.ok) {
-        const settings = await res.json()
-        const catSetting = settings.find((s: { key: string }) => s.key === "planCategories")
-        if (catSetting && catSetting.value) {
-          const parsed = JSON.parse(catSetting.value)
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setCategoriesConfig(parsed)
-          }
+        const data = await res.json()
+        if (Array.isArray(data.categories)) {
+          setCategoriesConfig(data.categories)
         }
       }
     } catch {}
@@ -280,7 +276,12 @@ export function AdminPlansTab() {
     setModalTab("general")
     setFormName("")
     setFormSlug("")
-    setFormCategory(categoryFilter === "ALL" ? (categoriesConfig[0]?.key || "MINECRAFT") : categoryFilter)
+    const defaultCat = categoryFilter !== "ALL"
+      ? categoryFilter
+      : categoriesConfig.length > 0
+      ? categoriesConfig[0].key
+      : ""
+    setFormCategory(defaultCat)
     setFormDescription("")
     setFormPrice(150)
     setFormDiscount(0)
@@ -1061,15 +1062,36 @@ export function AdminPlansTab() {
                           <span>Категории</span>
                         </button>
                       </div>
-                      <CustomSelect
-                        size="md"
-                        options={categoriesConfig.map(c => ({
-                          value: c.key,
-                          label: c.name
-                        }))}
-                        value={formCategory}
-                        onChange={setFormCategory}
-                      />
+                      {categoriesConfig.length === 0 ? (
+                        <div className="space-y-1.5">
+                          <input
+                            type="text"
+                            placeholder="Например: MINECRAFT, BOTS, VDS..."
+                            value={formCategory}
+                            onChange={e => setFormCategory(e.target.value.toUpperCase().replace(/\s+/g, '_'))}
+                            required
+                            className="w-full px-3 py-2 rounded-xl bg-accent/40 border border-border/50 text-xs text-foreground font-mono uppercase focus:outline-none focus:border-primary"
+                          />
+                          <p className="text-[10px] text-muted-foreground">
+                            В базе нет категорий. Введите код категории напрямую или нажмите «Категории» выше для создания.
+                          </p>
+                        </div>
+                      ) : (
+                        <CustomSelect
+                          size="md"
+                          options={[
+                            ...categoriesConfig.map(c => ({
+                              value: c.key,
+                              label: c.name
+                            })),
+                            ...(formCategory && !categoriesConfig.some(c => c.key === formCategory)
+                              ? [{ value: formCategory, label: `${formCategory} (пользовательская)` }]
+                              : [])
+                          ]}
+                          value={formCategory}
+                          onChange={setFormCategory}
+                        />
+                      )}
                     </div>
 
                     {/* Сортировка */}

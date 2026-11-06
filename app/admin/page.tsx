@@ -707,14 +707,7 @@ export default function AdminPage() {
   }
 
   const [planCategoryFilter, setPlanCategoryFilter] = useState<string>("ALL")
-  const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([
-    { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
-    { key: "CODING", name: "Coding", visible: true, order: 2 },
-    { key: "VDS", name: "VDS", visible: true, order: 3 },
-    { key: "DEDICATED", name: "Дедики", visible: true, order: 4 },
-    { key: "DOMAIN", name: "Домены", visible: true, order: 5 },
-    { key: "STORAGEBOX", name: "StorageBox", visible: true, order: 6 },
-  ])
+  const [categoriesConfig, setCategoriesConfig] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([])
   const [showCategoryModal, setShowCategoryModal] = useState(false)
   const [editingCategoryList, setEditingCategoryList] = useState<Array<{ key: string; name: string; visible: boolean; order: number }>>([])
   const [newCatName, setNewCatName] = useState('')
@@ -722,15 +715,11 @@ export default function AdminPage() {
 
   const loadCategoriesConfig = async () => {
     try {
-      const res = await fetch('/api/admin/settings')
+      const res = await fetch('/api/admin/categories')
       if (res.ok) {
-        const settings = await res.json()
-        const catSetting = settings.find((s: { key: string }) => s.key === 'planCategories')
-        if (catSetting && catSetting.value) {
-          const parsed = JSON.parse(catSetting.value)
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setCategoriesConfig(parsed)
-          }
+        const data = await res.json()
+        if (Array.isArray(data.categories)) {
+          setCategoriesConfig(data.categories)
         }
       }
     } catch {}

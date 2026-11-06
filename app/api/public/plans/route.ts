@@ -40,22 +40,21 @@ export async function GET() {
       })
     ])
 
-    let categories = [
-      { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
-      { key: "CODING", name: "Coding", visible: true, order: 2 },
-      { key: "VDS", name: "VDS", visible: true, order: 3 },
-      { key: "DEDICATED", name: "Дедики", visible: true, order: 4 },
-      { key: "DOMAIN", name: "Домены", visible: true, order: 5 },
-      { key: "STORAGEBOX", name: "StorageBox", visible: true, order: 6 },
-    ]
+    let categories: any[] = []
 
-    if (categoriesSetting && categoriesSetting.value) {
+    if (categoriesSetting) {
       try {
-        const parsed = JSON.parse(categoriesSetting.value)
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        const parsed = JSON.parse(categoriesSetting.value || '[]')
+        if (Array.isArray(parsed)) {
           categories = parsed
         }
       } catch {}
+    } else {
+      categories = [
+        { key: "MINECRAFT", name: "Minecraft", visible: true, order: 1 },
+        { key: "CODING", name: "Coding", visible: true, order: 2 },
+        { key: "VDS", name: "VDS", visible: true, order: 3 },
+      ]
     }
 
     return NextResponse.json({ plans, categories })

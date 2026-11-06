@@ -39,36 +39,33 @@ export function transliterateRussian(text: string): string {
     .replace(/^_|_$/g, '')
 }
 
+// GET: Список категорий ТОЛЬКО из БД (полная гибкость, без принудительного возврата удаленных)
 export async function GET(request: NextRequest) {
   const authError = requireAdminAuth(request)
   if (authError) return authError
 
   try {
-    const [catSetting, distinctPlans] = await Promise.all([
-      prisma.adminSettings.findUnique({ where: { key: 'planCategories' } }),
-      prisma.plan.findMany({ select: { category: true }, distinct: ['category'] }),
-    ])
+    const catSetting = await prisma.adminSettings.findUnique({
+      where: { key: 'planCategories' }
+    })
 
-    let categories: PlanCategoryConfig[] = [...DEFAULT_CATEGORIES]
-    if (catSetting?.value) {
+    let categories: PlanCategoryConfig[] = []
+    if (catSetting) {
       try {
-        const parsed = JSON.parse(catSetting.value)
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        const parsed = JSON.parse(catSetting.value || '[]')
+        if (Array.isArray(parsed)) {
           categories = parsed
         }
       } catch {}
-    }
-
-    // Дополняем категориями из существующих планов, если их нет в списке
-    for (const p of distinctPlans) {
-      if (p.category && !categories.some(c => c.key === p.category)) {
-        categories.push({
-          key: p.category,
-          name: p.category,
-          visible: true,
-          order: categories.length + 1,
-        })
-      }
+    } else {
+      // Инициализируем только при самом первом обращении если настройки нет вообще
+      categories = [...DEFAULT_CATEGORIES]
+      await prisma.adminSettings.create({
+        data: {
+          key: 'planCategories',
+          value: JSON.stringify(categories),
+        }
+      }).catch(() => {})
     }
 
     return NextResponse.json({ categories })
@@ -78,6 +75,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
+// POST: Добавление категории или полное сохранение списка (включая пустой массив)
 export async function POST(request: NextRequest) {
   const authError = requireAdminAuth(request)
   if (authError) return authError
@@ -86,20 +84,25 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     let updatedCategories: PlanCategoryConfig[] = []
 
-    if (Array.isArray(body.categories)) {
-      // Сохранение полного списка категорий
+    if (body.clearAll === true) {
+      // Полная очистка категорий
+      updatedCategories = []
+    } else if (Array.isArray(body.categories)) {
+      // Сохранение переданного массива (даже если он пустой)
       updatedCategories = body.categories
     } else if (body.name) {
       // Добавление одиночной категории
       const current = await prisma.adminSettings.findUnique({ where: { key: 'planCategories' } })
-      let currentList: PlanCategoryConfig[] = [...DEFAULT_CATEGORIES]
+      let currentList: PlanCategoryConfig[] = []
       if (current?.value) {
         try {
           const parsed = JSON.parse(current.value)
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          if (Array.isArray(parsed)) {
             currentList = parsed
           }
         } catch {}
+      } else {
+        currentList = [...DEFAULT_CATEGORIES]
       }
 
       let key = (body.key || '').trim().toUpperCase()
@@ -143,23 +146,36 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// DELETE: Удаление отдельной категории или всех сразу (?all=true)
 export async function DELETE(request: NextRequest) {
   const authError = requireAdminAuth(request)
   if (authError) return authError
 
   try {
     const { searchParams } = new URL(request.url)
+    const isAll = searchParams.get('all') === 'true'
     const key = searchParams.get('key')
+
+    if (isAll) {
+      // Удалить абсолютно все категории
+      await prisma.adminSettings.upsert({
+        where: { key: 'planCategories' },
+        create: { key: 'planCategories', value: '[]' },
+        update: { value: '[]' },
+      })
+      return NextResponse.json({ success: true, categories: [] })
+    }
+
     if (!key) {
       return NextResponse.json({ error: 'Category key required' }, { status: 400 })
     }
 
     const current = await prisma.adminSettings.findUnique({ where: { key: 'planCategories' } })
-    let currentList: PlanCategoryConfig[] = [...DEFAULT_CATEGORIES]
+    let currentList: PlanCategoryConfig[] = []
     if (current?.value) {
       try {
         const parsed = JSON.parse(current.value)
-        if (Array.isArray(parsed) && parsed.length > 0) currentList = parsed
+        if (Array.isArray(parsed)) currentList = parsed
       } catch {}
     }
 

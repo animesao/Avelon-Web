@@ -219,6 +219,27 @@ export function AdminCategoryModal({
     saveAllCategories(updated, true)
   }
 
+  // Delete all categories
+  const deleteAllCategories = async () => {
+    if (!confirm("Вы действительно хотите удалить ВСЕ категории? Список категорий в базе данных станет полностью пустым.")) return
+
+    try {
+      const res = await fetch("/api/admin/categories?all=true", {
+        method: "DELETE",
+      })
+
+      if (res.ok) {
+        setCategories([])
+        onCategoriesChange?.([])
+        notify.success("Все категории успешно удалены из базы данных")
+      } else {
+        notify.error("Не удалось очистить категории")
+      }
+    } catch {
+      notify.error("Ошибка при удалении всех категорий")
+    }
+  }
+
   // Delete category
   const deleteCategory = async (key: string, name: string) => {
     if (!confirm(`Вы действительно хотите удалить категорию "${name}"?`)) return
@@ -357,7 +378,19 @@ export function AdminCategoryModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
               <span>Существующие категории ({categories.length})</span>
-              <span>Изменения сохраняются автоматически</span>
+              <div className="flex items-center gap-2">
+                {categories.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={deleteAllCategories}
+                    className="text-red-400/80 hover:text-red-400 transition-colors cursor-pointer text-[10px] flex items-center gap-1 font-medium px-2 py-0.5 rounded bg-red-500/10 border border-red-500/20"
+                  >
+                    <Trash2 className="size-3" />
+                    <span>Удалить все</span>
+                  </button>
+                )}
+                <span>• Автосохранение</span>
+              </div>
             </div>
 
             {loading ? (
@@ -366,8 +399,12 @@ export function AdminCategoryModal({
                 Загрузка категорий...
               </div>
             ) : categories.length === 0 ? (
-              <div className="p-6 text-center text-xs text-muted-foreground border border-dashed border-border/50 rounded-2xl">
-                Категорий пока нет. Добавьте первую сверху!
+              <div className="p-8 text-center text-xs text-muted-foreground border border-dashed border-border/50 rounded-2xl space-y-2">
+                <Layers className="size-8 mx-auto text-muted-foreground/40" />
+                <p className="font-medium text-foreground">В базе данных нет категорий</p>
+                <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
+                  Все категории удалены. Создайте новую категорию в блоке выше, чтобы распределять тарифы и локации.
+                </p>
               </div>
             ) : (
               categories.map((cat, idx) => (

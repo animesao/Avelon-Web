@@ -71,55 +71,30 @@ export async function GET(request: NextRequest) {
       }),
     ])
 
-    // Формируем список категорий из базы данных
-    const categoryMap = new Map<string, { key: string; name: string; visible?: boolean; order?: number }>()
-    const defaultCategories = [
-      { key: 'MINECRAFT', name: 'Minecraft хостинг', visible: true, order: 1 },
-      { key: 'CODING', name: 'Coding (Node/Python)', visible: true, order: 2 },
-      { key: 'VDS', name: 'VDS / VPS', visible: true, order: 3 },
-      { key: 'DEDICATED', name: 'Выделенные серверы', visible: true, order: 4 },
-      { key: 'DOMAIN', name: 'Домены', visible: true, order: 5 },
-      { key: 'STORAGEBOX', name: 'StorageBox', visible: true, order: 6 },
-    ]
+    // Формируем список категорий строго из базы данных (без принудительного возврата удаленных)
+    let availableCategories: Array<{ key: string; name: string; visible?: boolean; order?: number }> = []
 
-    for (const def of defaultCategories) {
-      categoryMap.set(def.key, def)
-    }
-
-    if (catSetting?.value) {
+    if (catSetting) {
       try {
-        const parsed = JSON.parse(catSetting.value)
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          for (const item of parsed) {
-            const key = item.key || item.id
-            if (key) {
-              categoryMap.set(key, {
-                key,
-                name: item.name || key,
-                visible: item.visible !== false,
-                order: typeof item.order === 'number' ? item.order : 99,
-              })
-            }
-          }
+        const parsed = JSON.parse(catSetting.value || '[]')
+        if (Array.isArray(parsed)) {
+          availableCategories = parsed.map((item: any) => ({
+            key: item.key || item.id,
+            name: item.name || item.key,
+            visible: item.visible !== false,
+            order: typeof item.order === 'number' ? item.order : 99,
+          }))
         }
       } catch {}
+    } else {
+      availableCategories = [
+        { key: 'MINECRAFT', name: 'Minecraft', visible: true, order: 1 },
+        { key: 'CODING', name: 'Coding', visible: true, order: 2 },
+        { key: 'VDS', name: 'VDS', visible: true, order: 3 },
+      ]
     }
 
-    // Добавляем категории, которые уже назначены существующим тарифам в БД
-    for (const plan of plans) {
-      if (plan.category && !categoryMap.has(plan.category)) {
-        categoryMap.set(plan.category, {
-          key: plan.category,
-          name: plan.category,
-          visible: true,
-          order: 99,
-        })
-      }
-    }
-
-    const availableCategories = Array.from(categoryMap.values()).sort(
-      (a, b) => (a.order ?? 99) - (b.order ?? 99)
-    )
+    availableCategories.sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
 
     // Обогащаем локации расшифрованными данными
     const enrichedLocations = locations.map((loc) => {
