@@ -15,6 +15,18 @@ export type AdminLogAction =
   | 'VDS_DELETE'
   | 'VDS_SUSPEND'
   | 'VDS_UNSUSPEND'
+  | 'DEDICATED_CREATE'
+  | 'DEDICATED_DELETE'
+  | 'DEDICATED_SUSPEND'
+  | 'DEDICATED_UNSUSPEND'
+  | 'DOMAIN_CREATE'
+  | 'DOMAIN_DELETE'
+  | 'DOMAIN_SUSPEND'
+  | 'DOMAIN_UNSUSPEND'
+  | 'STORAGEBOX_CREATE'
+  | 'STORAGEBOX_DELETE'
+  | 'STORAGEBOX_SUSPEND'
+  | 'STORAGEBOX_UNSUSPEND'
   | 'ADMIN_LOGIN'
   | 'ADMIN_LOGOUT'
   | 'SETTINGS_UPDATE'
@@ -199,5 +211,49 @@ export const adminLogger = {
       description: `Удалена локация "${locationName}"`,
       adminId,
       metadata: { locationName }
+    }),
+
+  serverSuspend: (adminId: string, serverId: string, serverName: string, userId?: string) =>
+    logAdminAction({
+      action: 'SERVER_SUSPEND',
+      description: `Приостановлен сервер "${serverName}"`,
+      adminId,
+      userId,
+      metadata: { serverId, serverName }
+    }),
+
+  serverUnsuspend: (adminId: string, serverId: string, serverName: string, userId?: string) =>
+    logAdminAction({
+      action: 'SERVER_UNSUSPEND',
+      description: `Возобновлен сервер "${serverName}"`,
+      adminId,
+      userId,
+      metadata: { serverId, serverName }
+    }),
+
+  vdsDelete: (adminId: string, vdsId: string, vdsName: string, userId?: string) =>
+    logAdminAction({
+      action: 'VDS_DELETE',
+      description: `Удален VDS сервер "${vdsName}"`,
+      adminId,
+      userId,
+      metadata: { vdsId, vdsName }
+    }),
+
+  userDelete: (adminId: string, deletedUserId: string, email: string) =>
+    logAdminAction({
+      action: 'USER_DELETE',
+      description: `Удален пользователь: ${email} (${deletedUserId})`,
+      adminId,
+      metadata: { deletedUserId, email }
+    }),
+
+  userUpdate: (adminId: string, targetUserId: string, changes: Record<string, any>) =>
+    logAdminAction({
+      action: 'USER_UPDATE',
+      description: `Обновлены данные пользователя ${targetUserId}`,
+      adminId,
+      userId: targetUserId,
+      metadata: { targetUserId, changes }
     })
 }

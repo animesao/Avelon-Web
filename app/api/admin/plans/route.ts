@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { requireAdminAuth } from '@/lib/auth-admin'
+import { requireAdminAuth, verifyAdminAuth } from '@/lib/auth-admin'
+import { adminLogger } from '@/lib/admin-logger'
 
 export async function GET(request: NextRequest) {
   const authError = requireAdminAuth(request)
@@ -219,6 +220,11 @@ export async function POST(request: NextRequest) {
         _count: { select: { servers: true, vdsServers: true } },
       },
     })
+
+    const admin = verifyAdminAuth(request)
+    if (admin) {
+      await adminLogger.planCreate(admin.userId, plan.name, plan.price)
+    }
     
     return NextResponse.json(fullPlan)
   } catch (error) {
@@ -306,6 +312,11 @@ export async function PATCH(request: NextRequest) {
         _count: { select: { servers: true, vdsServers: true } },
       },
     })
+
+    const admin = verifyAdminAuth(request)
+    if (admin) {
+      await adminLogger.planUpdate(admin.userId, plan.name, { price: plan.price, ram: plan.ram, cpu: plan.cpu })
+    }
     
     return NextResponse.json(fullPlan)
   } catch (error) {
@@ -339,11 +350,18 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
+    const plan = await prisma.plan.findUnique({ where: { id }, select: { name: true } })
+
     await prisma.server.deleteMany({
       where: { planId: id, status: 'DELETED' },
     })
 
     await prisma.plan.delete({ where: { id } })
+
+    const admin = verifyAdminAuth(request)
+    if (admin && plan) {
+      await adminLogger.planDelete(admin.userId, plan.name)
+    }
     
     return NextResponse.json({ success: true })
   } catch (error) {

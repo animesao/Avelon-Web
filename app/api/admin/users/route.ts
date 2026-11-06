@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { requireAdminAuth } from '@/lib/auth-admin'
+import { requireAdminAuth, verifyAdminAuth } from '@/lib/auth-admin'
 import { adminLogger } from '@/lib/admin-logger'
 import { getJwtSecret } from '@/lib/auth'
 import jwt from 'jsonwebtoken'
@@ -109,6 +109,16 @@ export async function PATCH(request: NextRequest) {
         await adminLogger.balanceSubtract(userId, adminId, Math.abs(diff), 'Изменение администратором')
       }
     }
+
+    if (role !== undefined || name !== undefined || email !== undefined || password !== undefined || emailVerified !== undefined) {
+      await adminLogger.userUpdate(adminId, userId, {
+        ...(role !== undefined && { role }),
+        ...(name !== undefined && { name }),
+        ...(email !== undefined && { email }),
+        ...(emailVerified !== undefined && { emailVerified }),
+        ...(password !== undefined && { passwordChanged: true })
+      })
+    }
     
     return NextResponse.json(user)
   } catch (error) {
@@ -138,7 +148,17 @@ export async function DELETE(request: NextRequest) {
       }, { status: 400 })
     }
     
+    const targetUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true }
+    })
+    
     await prisma.user.delete({ where: { id: userId } })
+
+    const admin = verifyAdminAuth(request)
+    if (admin && targetUser) {
+      await adminLogger.userDelete(admin.userId, targetUser.id, targetUser.email)
+    }
     
     return NextResponse.json({ success: true })
   } catch (error) {

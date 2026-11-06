@@ -6,7 +6,8 @@ import {
   deleteServer as deletePterodactylServer,
   getPterodactylServerStatus
 } from '@/lib/pterodactyl'
-import { requireAdminAuth } from '@/lib/auth-admin'
+import { requireAdminAuth, verifyAdminAuth } from '@/lib/auth-admin'
+import { adminLogger } from '@/lib/admin-logger'
 
 export async function GET(request: NextRequest) {
   const authError = requireAdminAuth(request)
@@ -148,6 +149,12 @@ export async function POST(request: NextRequest) {
           where: { id: serverId },
           data: { status: 'SUSPENDED' },
         })
+        {
+          const admin = verifyAdminAuth(request)
+          if (admin) {
+            await adminLogger.serverSuspend(admin.userId, server.id, server.name, server.userId)
+          }
+        }
         break
         
       case 'unsuspend':
@@ -159,6 +166,12 @@ export async function POST(request: NextRequest) {
           where: { id: serverId },
           data: { status: 'ACTIVE' },
         })
+        {
+          const admin = verifyAdminAuth(request)
+          if (admin) {
+            await adminLogger.serverUnsuspend(admin.userId, server.id, server.name, server.userId)
+          }
+        }
         break
         
       case 'delete':
@@ -181,6 +194,12 @@ export async function POST(request: NextRequest) {
           where: { id: serverId },
           data: { status: 'DELETED' },
         })
+        {
+          const admin = verifyAdminAuth(request)
+          if (admin) {
+            await adminLogger.serverDelete(server.userId, admin.userId, server.id, server.name)
+          }
+        }
         break
         
       case 'force_delete':
@@ -197,6 +216,12 @@ export async function POST(request: NextRequest) {
         await prisma.server.delete({
           where: { id: serverId },
         })
+        {
+          const admin = verifyAdminAuth(request)
+          if (admin) {
+            await adminLogger.serverDelete(server.userId, admin.userId, server.id, server.name)
+          }
+        }
         break
         
       default:
