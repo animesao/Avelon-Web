@@ -6,7 +6,7 @@ import { notify } from "@/lib/notify"
 import { CustomSelect } from "./custom-select"
 import { Plan, Egg, PromoCode } from "./types"
 import { 
-  Plus, Trash2, Edit, Save, Eye, EyeOff, Gift
+  Plus, Trash2, Edit, Save, Eye, EyeOff, Gift, Sliders, Layers, Sparkles
 } from "lucide-react"
 
 interface SettingsTabProps {
@@ -53,6 +53,68 @@ export function SettingsTab({
   const [selectedBulkEgg, setSelectedBulkEgg] = useState("")
   const [selectedRemoveEgg, setSelectedRemoveEgg] = useState("")
   const [newPromoType, setNewPromoType] = useState<'DISCOUNT' | 'BALANCE'>('DISCOUNT')
+
+  const [limitsEnabled, setLimitsEnabled] = useState(true)
+  const [defaultFreeLimit, setDefaultFreeLimit] = useState(1)
+  const [defaultTotalLimit, setDefaultTotalLimit] = useState(0)
+
+  useEffect(() => {
+    fetch('/api/admin/settings')
+      .then((r) => r.json())
+      .then((settings) => {
+        if (Array.isArray(settings)) {
+          const lim = settings.find((s: { key: string }) => s.key === 'limitsModuleEnabled')
+          if (lim) setLimitsEnabled(lim.value !== 'false')
+          const free = settings.find((s: { key: string }) => s.key === 'defaultFreeServersLimit')
+          if (free) setDefaultFreeLimit(parseInt(free.value, 10) || 1)
+          const tot = settings.find((s: { key: string }) => s.key === 'defaultTotalServersLimit')
+          if (tot) setDefaultTotalLimit(parseInt(tot.value, 10) || 0)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const saveLimitsEnabled = async (enabled: boolean) => {
+    try {
+      const r = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'limitsModuleEnabled', value: enabled.toString() }),
+      })
+      if (r.ok) {
+        setLimitsEnabled(enabled)
+        notify.success(enabled ? 'Модуль лимитов включён' : 'Модуль лимитов выключен')
+      }
+    } catch {}
+  }
+
+  const saveDefaultFreeLimit = async (val: number) => {
+    try {
+      const r = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'defaultFreeServersLimit', value: val.toString() }),
+      })
+      if (r.ok) {
+        setDefaultFreeLimit(val)
+        notify.success('Лимит бесплатных тарифов сохранён')
+      }
+    } catch {}
+  }
+
+  const saveDefaultTotalLimit = async (val: number) => {
+    try {
+      const r = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'defaultTotalServersLimit', value: val.toString() }),
+      })
+      if (r.ok) {
+        setDefaultTotalLimit(val)
+        notify.success('Общий лимит серверов сохранён')
+      }
+    } catch {}
+  }
 
   const saveGlobalDiscount = async (value: number) => {
     try {
@@ -275,6 +337,84 @@ export function SettingsTab({
               <p className="text-sm text-red-500 font-medium">⚠️ Режим техработ активен!</p>
             </div>
           )}
+        </div>
+
+        {/* Модуль лимитов на аккаунты и тарифы */}
+        <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                <Sliders className="size-5" />
+              </div>
+              <div>
+                <h3 className="font-medium text-foreground">Модуль лимитов на аккаунты и тарифы</h3>
+                <p className="text-sm text-muted-foreground">
+                  Ограничения количества серверов и бесплатных тарифов на аккаунт с возможностью выдавать персональные квоты в разделе «Пользователи»
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => saveLimitsEnabled(!limitsEnabled)}
+              className={`relative w-12 h-6 rounded-full transition-colors ${limitsEnabled ? 'bg-primary' : 'bg-muted'}`}
+            >
+              <span className={`absolute top-1 size-4 rounded-full bg-white transition-transform shadow-sm ${limitsEnabled ? 'left-7' : 'left-1'}`} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-border">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Sparkles className="size-3.5 text-amber-500" />
+                Лимит бесплатных серверов по умолчанию (на 1 аккаунт)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={defaultFreeLimit}
+                  onChange={(e) => setDefaultFreeLimit(parseInt(e.target.value, 10) || 0)}
+                  className="w-full px-3 py-2 rounded-xl bg-accent border border-border text-sm text-foreground focus:outline-none"
+                />
+                <button
+                  onClick={() => saveDefaultFreeLimit(defaultFreeLimit)}
+                  className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap"
+                >
+                  Сохранить
+                </button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Сколько бесплатных серверов может создать пользователь, если ему не задан персональный лимит
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Layers className="size-3.5 text-blue-500" />
+                Общий лимит активных серверов по умолчанию
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  max="1000"
+                  value={defaultTotalLimit}
+                  onChange={(e) => setDefaultTotalLimit(parseInt(e.target.value, 10) || 0)}
+                  placeholder="0 (безлимит)"
+                  className="w-full px-3 py-2 rounded-xl bg-accent border border-border text-sm text-foreground focus:outline-none"
+                />
+                <button
+                  onClick={() => saveDefaultTotalLimit(defaultTotalLimit)}
+                  className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap"
+                >
+                  Сохранить
+                </button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                0 = безлимитно. Ограничивает суммарное число активных серверов на аккаунте
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 

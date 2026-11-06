@@ -10,6 +10,7 @@ import { sendDiscordLog } from '@/lib/discord'
 import { adminLogger } from '@/lib/admin-logger'
 import { generatePterodactylPassword, encryptPassword, decryptPassword } from '@/lib/pterodactyl-password'
 import { durationToMs, formatDurationRu } from '@/lib/duration'
+import { canUserOrderPlan } from '@/lib/limits'
 
 export async function POST(request: NextRequest) {
   let userId: string = ''
@@ -200,19 +201,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Бесплатные тарифы можно создавать только на бесплатных локациях' }, { status: 400 })
     }
 
-    if (plan.isFree) {
-      const existingFreeServers = await prisma.server.findMany({
-        where: {
-          userId: user.id,
-          plan: { isFree: true },
-          status: { not: 'DELETED' },
-        },
-      })
-      if (existingFreeServers.length > 0) {
-        return NextResponse.json({ 
-          error: 'Вы уже используете бесплатный тариф. Можно иметь только один бесплатный сервер.' 
-        }, { status: 400 })
-      }
+    // Проверка модульных лимитов пользователя (персональный лимит тарифа, лимит бесплатных, общий лимит)
+    const limitCheck = await canUserOrderPlan(user.id, plan.id)
+    if (!limitCheck.allowed) {
+      return NextResponse.json({ 
+        error: limitCheck.reason || 'Превышен лимит на заказ этого тарифа' 
+      }, { status: 400 })
     }
 
     // Расчёт срока аренды и стоимости по тарифу

@@ -13,11 +13,12 @@ import {
   Globe, Cpu, HardDrive, MemoryStick, Link2, Unlink, Home, Search,
   Zap, Shield, LogOut, Wallet, AlertCircle,
   Activity, Cloud, Mail, FileText, BarChart3, Heart, Target,
-  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift, Headphones
+  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift, Headphones, Sliders
 } from "lucide-react"
 import { AdminSidebar } from "./_components/admin-sidebar"
 import { AdminNotificationsTab } from "./_components/admin-notifications-tab"
 import { SettingsTab } from "@/components/admin/settings-tab"
+import { UserLimitsModal } from "@/components/admin/user-limits-modal"
 import { CustomSelect } from "@/components/admin/custom-select"
 import { StatusSelect } from "@/components/ui/status-select"
 import { AdminLogsTable } from "./_components/admin-logs-table"
@@ -182,6 +183,7 @@ export default function AdminPage() {
   const [syncingStatuses, setSyncingStatuses] = useState(false)
   
   const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [limitsUser, setLimitsUser] = useState<User | null>(null)
   const [editingUserForm, setEditingUserForm] = useState({ name: '', email: '', newPassword: '', balance: 0, role: 'USER' })
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null)
   const [showNewPlan, setShowNewPlan] = useState(false)
@@ -1374,6 +1376,13 @@ export default function AdminPage() {
                   </div>
 
                   <div className="flex items-center gap-1 flex-shrink-0">
+                    <button 
+                      onClick={() => setLimitsUser(user)} 
+                      className="size-8 rounded-lg hover:bg-primary/20 flex items-center justify-center text-muted-foreground hover:text-primary transition-all" 
+                      title="Лимиты и квоты аккаунта"
+                    >
+                      <Sliders className="size-4" />
+                    </button>
                     <button onClick={() => handleEditUserOpen(user)} className="size-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-all" title="Редактировать">
                       <Edit className="size-4" />
                     </button>
@@ -3727,6 +3736,14 @@ export default function AdminPage() {
           </div>
         </div>,
         document.body
+      )}
+
+      {mounted && limitsUser && (
+        <UserLimitsModal
+          user={limitsUser}
+          plans={plans}
+          onClose={() => setLimitsUser(null)}
+        />
       )}
     </div>
   )

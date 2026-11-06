@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
+import { canUserOrderPlan } from "@/lib/limits"
 import { prisma } from "@/lib/db"
 import { getVmManager } from "@/vm6/VmManager"
 import { getVMManager6API } from "@/vm6/vmmanager6"
@@ -180,6 +181,14 @@ export async function POST(request: NextRequest) {
 
     if (!plan || plan.category !== "VDS") {
       return NextResponse.json({ error: "Plan not found" }, { status: 404 })
+    }
+
+    // Проверка модульных лимитов пользователя на тариф VDS
+    const limitCheck = await canUserOrderPlan(user.id, plan.id)
+    if (!limitCheck.allowed) {
+      return NextResponse.json({ 
+        error: limitCheck.reason || "Превышен лимит на заказ этого тарифа" 
+      }, { status: 400 })
     }
 
     const osImage = await prisma.vdsOsImage.findFirst({
