@@ -1,7 +1,9 @@
 import crypto from 'crypto'
 
-const ALGORITHM = 'aes-256-cbc'
+const GCM_ALGORITHM = 'aes-256-gcm'
+const CBC_ALGORITHM = 'aes-256-cbc'
 const LEGACY_KEY = 'default-key-change-in-production-32chars'
+const GCM_SALT = 'ptero_pw_salt_v2_secure'
 
 function getEncryptionKey(): string {
   const key = process.env.PTERODACTYL_PASSWORD_KEY || process.env.JWT_SECRET
@@ -26,32 +28,50 @@ export function generatePterodactylPassword(): string {
 
 export function encryptPassword(password: string): string {
   const encKey = getEncryptionKey()
-  const iv = crypto.randomBytes(16)
-  const key = crypto.scryptSync(encKey, 'salt', 32)
-  const cipher = crypto.createCipheriv(ALGORITHM, key, iv)
+  const iv = crypto.randomBytes(12) // 12 bytes IV для AES-GCM
+  const key = crypto.scryptSync(encKey, GCM_SALT, 32)
+  const cipher = crypto.createCipheriv(GCM_ALGORITHM, key, iv)
   let encrypted = cipher.update(password, 'utf8', 'hex')
   encrypted += cipher.final('hex')
-  return iv.toString('hex') + ':' + encrypted
+  const authTag = cipher.getAuthTag()
+  return 'gcm:' + iv.toString('hex') + ':' + authTag.toString('hex') + ':' + encrypted
 }
 
 export function decryptPassword(encryptedPassword: string): string {
   try {
+    const encKey = getEncryptionKey()
+
+    // 1. Проверяем новый формат с проверкой целостности (AES-GCM)
+    if (encryptedPassword.startsWith('gcm:')) {
+      const parts = encryptedPassword.split(':')
+      if (parts.length !== 4) return ''
+      const [, ivHex, tagHex, encrypted] = parts
+      const iv = Buffer.from(ivHex, 'hex')
+      const tag = Buffer.from(tagHex, 'hex')
+      const key = crypto.scryptSync(encKey, GCM_SALT, 32)
+      const decipher = crypto.createDecipheriv(GCM_ALGORITHM, key, iv)
+      decipher.setAuthTag(tag)
+      let decrypted = decipher.update(encrypted, 'hex', 'utf8')
+      decrypted += decipher.final('utf8')
+      return decrypted
+    }
+
+    // 2. Обратная совместимость с legacy форматом (AES-CBC)
     const [ivHex, encrypted] = encryptedPassword.split(':')
     if (!ivHex || !encrypted) return ''
     const iv = Buffer.from(ivHex, 'hex')
-    const encKey = getEncryptionKey()
     
     // Сначала пробуем расшифровать текущим ключом
     try {
       const key = crypto.scryptSync(encKey, 'salt', 32)
-      const decipher = crypto.createDecipheriv(ALGORITHM, key, iv)
+      const decipher = crypto.createDecipheriv(CBC_ALGORITHM, key, iv)
       let decrypted = decipher.update(encrypted, 'hex', 'utf8')
       decrypted += decipher.final('utf8')
       return decrypted
     } catch {
-      // Резервный ключ для старых паролей
+      // Резервный ключ для старых паролей dev-среды
       const key = crypto.scryptSync(LEGACY_KEY, 'salt', 32)
-      const decipher = crypto.createDecipheriv(ALGORITHM, key, iv)
+      const decipher = crypto.createDecipheriv(CBC_ALGORITHM, key, iv)
       let decrypted = decipher.update(encrypted, 'hex', 'utf8')
       decrypted += decipher.final('utf8')
       return decrypted
@@ -63,5 +83,6 @@ export function decryptPassword(encryptedPassword: string): string {
 }
 
 export function isEncryptedPassword(password: string): boolean {
-  return password.includes(':') && password.length > 32
+  return (password.startsWith('gcm:') && password.split(':').length === 4) ||
+         (password.includes(':') && password.length > 32)
 }

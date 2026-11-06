@@ -20,6 +20,8 @@ function isAdmin(request: NextRequest): boolean {
   }
 }
 
+const STATIC_FILE_EXTENSIONS = /\.(ico|png|jpg|jpeg|svg|css|js|webp|woff2?|map|txt|xml|json)$/i
+
 function addSecurityHeaders(response: NextResponse): NextResponse {
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('X-Frame-Options', 'DENY')
@@ -28,10 +30,12 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
   
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   
-  response.headers.set(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:;"
-  )
+  const isDev = process.env.NODE_ENV !== 'production'
+  const scriptSrc = isDev
+    ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:;"
+    : "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:;"
+  
+  response.headers.set('Content-Security-Policy', scriptSrc)
   
   response.headers.set(
     'Permissions-Policy',
@@ -45,13 +49,18 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ayeronode.pw'
 
-  if (
-    pathname.startsWith('/_next') ||
-    pathname === '/maintenance' ||
-    pathname.startsWith('/maintenance') ||
-    pathname.includes('.')
-  ) {
-    return addSecurityHeaders(NextResponse.next())
+  // Никогда не пропускать админские маршруты как статические файлы
+  const isAdminRoute = pathname.startsWith('/admin') || pathname.startsWith('/api/admin')
+
+  if (!isAdminRoute) {
+    if (
+      pathname.startsWith('/_next') ||
+      pathname === '/maintenance' ||
+      pathname.startsWith('/maintenance') ||
+      STATIC_FILE_EXTENSIONS.test(pathname)
+    ) {
+      return addSecurityHeaders(NextResponse.next())
+    }
   }
 
   if (pathname.startsWith('/api')) {

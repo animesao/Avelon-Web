@@ -50,7 +50,8 @@ async function createTransporter() {
       pass: smtp.password,
     },
     tls: {
-      rejectUnauthorized: false,
+      // Валидация сертификата включена по умолчанию для защиты от MITM
+      rejectUnauthorized: process.env.SMTP_ALLOW_INSECURE_TLS !== 'true',
     },
     connectionTimeout: 15000,
   })
@@ -516,14 +517,14 @@ export async function sendVdsPasswordChangedEmail(
           ${ipRow}
           <tr>
             <td style="padding:10px 0;font-size:13px;color:#666;border-top:1px solid #333;">
-              <span style="display:inline-block;width:20px;text-align:center;margin-right:8px;">🔑</span>Новый пароль
+              <span style="display:inline-block;width:20px;text-align:center;margin-right:8px;">🔑</span>Статус
             </td>
-            <td style="padding:10px 0;font-size:14px;color:#10b981;text-align:right;font-family:monospace;border-top:1px solid #333;">${data.password}</td>
+            <td style="padding:10px 0;font-size:14px;color:#10b981;text-align:right;font-family:monospace;border-top:1px solid #333;">Успешно обновлён</td>
           </tr>
         </table>
       </div>
       
-      <p style="margin:0;font-size:12px;color:#666;text-align:center;">Сохраните новый пароль в надёжном месте</p>
+      <p style="margin:0;font-size:12px;color:#666;text-align:center;">В целях безопасности пароли не пересылаются в открытом виде по почте.</p>
     `
 
     await transporter.sendMail({
@@ -703,25 +704,30 @@ export async function sendCustomNotificationEmail(
 
     const transporter = await createTransporter()
     
-    // Форматируем переносы строк в абзацы или br
+    // Санитизируем входные данные для защиты от HTML-инъекций в письме
+    const safeTitle = escapeHtml(title)
+    const safeLinkText = linkText ? escapeHtml(linkText) : 'Перейти на сайт'
+    const safeLinkUrl = linkUrl && /^https?:\/\//i.test(linkUrl) ? linkUrl : null
+
+    // Форматируем переносы строк в абзацы
     const formattedMessage = message
       .split('\n')
-      .map(p => p.trim())
+      .map(p => escapeHtml(p.trim()))
       .filter(Boolean)
       .map(p => `<p style="margin:0 0 14px;font-size:14px;color:#d1d5db;line-height:1.6;">${p}</p>`)
       .join('')
 
     const content = `
-      <h2 style="margin:0 0 18px;font-size:20px;font-weight:700;color:#ffffff;line-height:1.3;">${title}</h2>
+      <h2 style="margin:0 0 18px;font-size:20px;font-weight:700;color:#ffffff;line-height:1.3;">${safeTitle}</h2>
       
       <div style="margin:0 0 24px;">
-        ${formattedMessage || `<p style="margin:0 0 14px;font-size:14px;color:#d1d5db;line-height:1.6;">${message}</p>`}
+        ${formattedMessage || `<p style="margin:0 0 14px;font-size:14px;color:#d1d5db;line-height:1.6;">${escapeHtml(message)}</p>`}
       </div>
       
-      ${linkUrl ? `
+      ${safeLinkUrl ? `
         <div style="text-align:center;margin:32px 0 24px;">
-          <a href="${linkUrl}" style="background:#ffffff;color:#000000;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;display:inline-block;box-shadow:0 4px 12px rgba(255,255,255,0.15);">
-            ${linkText || 'Перейти на сайт'}
+          <a href="${safeLinkUrl}" style="background:#ffffff;color:#000000;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;display:inline-block;box-shadow:0 4px 12px rgba(255,255,255,0.15);">
+            ${safeLinkText}
           </a>
         </div>
       ` : ''}

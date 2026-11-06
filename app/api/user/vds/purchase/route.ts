@@ -99,7 +99,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Тариф VDS не найден или неактивен' }, { status: 404 })
     }
 
-    const price = plan.price
+    // Строгая валидация периода аренды и пересчёт цены
+    const requestedDays = typeof days === 'number' ? Math.floor(days) : parseInt(String(days), 10)
+    let allowedPeriods: number[] = [30]
+    if (plan.billingPeriods) {
+      try {
+        const parsed = JSON.parse(plan.billingPeriods)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          allowedPeriods = parsed.map(Number).filter(n => n > 0)
+        }
+      } catch {}
+    }
+
+    if (isNaN(requestedDays) || !allowedPeriods.includes(requestedDays)) {
+      return NextResponse.json({ 
+        error: `Недопустимый период аренды. Допустимые периоды: ${allowedPeriods.join(', ')} дн.` 
+      }, { status: 400 })
+    }
+
+    const baseDuration = plan.durationValue || 30
+    const price = Math.max(1, Math.round((plan.price / baseDuration) * requestedDays))
     const preset = plan.vmPresetId || undefined
     const ram = plan.ram
     const cpu = plan.cpu
@@ -159,7 +178,7 @@ export async function POST(request: NextRequest) {
         userId: auth.userId,
         type: 'PAYMENT',
         amount: -price,
-        description: `Покупка VDS "${name}" на ${days} дней`,
+        description: `Покупка VDS "${name}" на ${requestedDays} дней`,
         status: 'COMPLETED'
       }
     })
@@ -179,9 +198,9 @@ export async function POST(request: NextRequest) {
           disk
         },
         {
-          planName,
+          planName: plan.name,
           price,
-          days,
+          days: requestedDays,
           autoRenew
         },
         user.email // Передаём email для создания аккаунта в VMManager6
@@ -222,7 +241,7 @@ export async function POST(request: NextRequest) {
       await prisma.transaction.updateMany({
         where: {
           userId: auth.userId,
-          description: `Покупка VDS "${name}" на ${days} дней`,
+          description: `Покупка VDS "${name}" на ${requestedDays} дней`,
           status: 'COMPLETED'
         },
         data: {

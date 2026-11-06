@@ -89,6 +89,19 @@ async function checkRouterStatus(
 ): Promise<{ isOnline: boolean; responseTime: number | null }> {
   if (!ip) return { isOnline: false, responseTime: null }
 
+  // Защита от SSRF (обращение к localhost, cloud metadata, link-local)
+  const trimmedIp = ip.trim().toLowerCase()
+  if (
+    trimmedIp === "localhost" ||
+    trimmedIp.startsWith("127.") ||
+    trimmedIp.startsWith("169.254.") ||
+    trimmedIp.startsWith("0.0.0.0") ||
+    trimmedIp === "::1" ||
+    trimmedIp.includes("metadata")
+  ) {
+    return { isOnline: false, responseTime: null }
+  }
+
   const start = Date.now()
   try {
     const controller = new AbortController()

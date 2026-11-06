@@ -53,10 +53,13 @@ export async function DELETE(
       
       if (msRemaining > 0) {
         const totalDurationMs = durationToMs(server.plan.durationValue || 30, server.plan.durationUnit || 'DAYS')
-        const actualPaidPrice = server.paidAmount ?? (server.plan.price + (server.node?.priceModifier ?? 0))
+        const actualPaidPrice = typeof server.paidAmount === 'number'
+          ? server.paidAmount
+          : (server.plan.price + (server.node?.priceModifier ?? 0))
+
         if (actualPaidPrice > 0 && totalDurationMs > 0) {
-          const ratio = Math.min(1, msRemaining / totalDurationMs)
-          refundAmount = Math.max(0, Math.floor(actualPaidPrice * ratio))
+          const ratio = Math.min(1, Math.max(0, msRemaining / totalDurationMs))
+          refundAmount = Math.min(actualPaidPrice, Math.max(0, Math.floor(actualPaidPrice * ratio)))
         }
       }
     }

@@ -9,7 +9,19 @@ export async function GET(request: NextRequest) {
 
   try {
     const settings = await prisma.adminSettings.findMany()
-    return NextResponse.json(settings)
+    const sanitizedSettings = settings.map((s) => {
+      const lowerKey = s.key.toLowerCase()
+      if (
+        lowerKey.includes('password') ||
+        lowerKey.includes('secret') ||
+        lowerKey === 'smtp_password' ||
+        lowerKey.includes('private')
+      ) {
+        return { ...s, value: '••••••••' }
+      }
+      return s
+    })
+    return NextResponse.json(sanitizedSettings)
   } catch (error) {
     return NextResponse.json(
       { error: 'Failed to load admin settings' },

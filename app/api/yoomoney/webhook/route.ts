@@ -19,10 +19,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 403 })
     }
 
+    // Защита от мошенничества: код протекции и непринятые переводы
+    if (data.codepro === "true") {
+      console.error("[YooMoney] Rejected payment with protection code (codepro=true)")
+      return NextResponse.json({ error: "Protected payments not supported" }, { status: 400 })
+    }
+
+    if (data.unaccepted === "true") {
+      console.error("[YooMoney] Rejected unaccepted payment (unaccepted=true)")
+      return NextResponse.json({ error: "Unaccepted payment" }, { status: 400 })
+    }
+
     const { label, amount } = data
     if (!label || !amount) {
       console.error("[YooMoney] Missing required fields")
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    }
+
+    const amountNum = parseFloat(amount)
+    if (isNaN(amountNum) || amountNum <= 0) {
+      console.error("[YooMoney] Invalid amount value:", amount)
+      return NextResponse.json({ error: "Invalid amount" }, { status: 400 })
     }
 
     const orderParts = label.split("_")
@@ -33,7 +50,6 @@ export async function POST(request: NextRequest) {
 
     const userId = orderParts[0]
     const promoId = orderParts[2] !== "none" ? orderParts[2] : null
-    const amountNum = parseFloat(amount)
 
     const user = await prisma.user.findUnique({ where: { id: userId } })
     if (!user) {

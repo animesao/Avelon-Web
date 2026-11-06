@@ -201,24 +201,30 @@ export function validateAmount(amount: unknown): { valid: boolean; value: number
 // ============================================================================
 
 export function getClientIp(request: NextRequest): string {
-  // Bunny.net CDN headers
+  // 1. Cloudflare headers (приоритетны, защищены от подделки на edge)
+  const cfIp = request.headers.get('cf-connecting-ip') || request.headers.get('true-client-ip')
+  if (cfIp) return cfIp.trim()
+
+  // 2. Bunny.net CDN headers
   const bunnyIp = request.headers.get('cdn-real-ip') || 
                   request.headers.get('x-pullzone-ip') ||
                   request.headers.get('x-bunny-ip')
-  
-  if (bunnyIp) return bunnyIp
-  
-  // Standard proxy headers
+  if (bunnyIp) return bunnyIp.trim()
+
+  // 3. Прямой заголовок reverse-proxy (Nginx)
+  const realIp = request.headers.get('x-real-ip')
+  if (realIp) return realIp.trim()
+
+  // 4. Standard proxy headers
   const forwardedFor = request.headers.get('x-forwarded-for')
   if (forwardedFor) {
-    const ips = forwardedFor.split(',').map(ip => ip.trim())
-    return ips[0]
+    const ips = forwardedFor.split(',').map(ip => ip.trim()).filter(Boolean)
+    if (ips.length > 0) {
+      return ips[0]
+    }
   }
-  
+
   return (
-    request.headers.get('x-real-ip') ||
-    request.headers.get('cf-connecting-ip') || // Cloudflare
-    request.headers.get('true-client-ip') || // Cloudflare Enterprise
     request.headers.get('x-client-ip') ||
     'unknown'
   )

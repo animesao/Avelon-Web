@@ -37,7 +37,9 @@ export function readDatabase(): LocalDatabase {
 export function writeDatabase(data: LocalDatabase): void {
   try {
     ensureDbExists()
-    fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2))
+    const tempPath = `${DB_PATH}.tmp.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`
+    fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8')
+    fs.renameSync(tempPath, DB_PATH)
   } catch (error) {
     console.error('[LocalDB] Error writing database:', error)
     throw error

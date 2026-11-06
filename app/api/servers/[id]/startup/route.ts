@@ -5,18 +5,24 @@ import { getAuthUser } from '@/lib/auth'
 const PTERODACTYL_URL = process.env.PTERODACTYL_URL
 const PTERODACTYL_API_KEY = process.env.PTERODACTYL_API_KEY
 
-// Запрещенные флаги для безопасности
+// Запрещенные токены и флаги для безопасности
 const FORBIDDEN_FLAGS = [
   '-cp', '--class-path', '--classpath',
-  '-javaagent',
+  '-javaagent', '-agentlib', '-agentpath', '-xrunjdwp',
   'Runtime.getRuntime',
   'ProcessBuilder',
   'exec(',
   'system(',
-  '&&', '||', ';', '|', '>', '<', '`', '$(',
+  '&&', '||', ';', '|', '>', '<', '`', '$(', '${',
+  'eval', 'source', '/bin/', 'curl', 'wget', 'nc '
 ]
 
 function validateStartupCommand(command: string): { valid: boolean; error?: string } {
+  // Запрет переносов строк и нуль-байтов
+  if (/[\r\n\0]/.test(command)) {
+    return { valid: false, error: 'Команда не должна содержать переносы строк или нуль-байты' }
+  }
+
   // Проверка на запрещенные флаги
   const lowerCommand = command.toLowerCase()
   for (const flag of FORBIDDEN_FLAGS) {
@@ -33,6 +39,15 @@ function validateStartupCommand(command: string): { valid: boolean; error?: stri
   // Проверка что есть -jar {{SERVER_JARFILE}}
   if (!command.includes('-jar {{SERVER_JARFILE}}')) {
     return { valid: false, error: 'Команда должна содержать "-jar {{SERVER_JARFILE}}"' }
+  }
+
+  // Проверка на шелл-метасимволы вне легитимных плейсхолдеров Pterodactyl
+  const sanitizedForCharCheck = command
+    .replace(/\{\{SERVER_JARFILE\}\}/g, '')
+    .replace(/\{\{SERVER_MEMORY\}\}/g, '')
+
+  if (/[;&|><`$\\\n\r]/.test(sanitizedForCharCheck)) {
+    return { valid: false, error: 'Обнаружены недопустимые спецсимволы в команде' }
   }
 
   return { valid: true }

@@ -50,6 +50,7 @@ export interface YooMoneyWebhookPayload {
   codepro?: string
   label?: string
   sha1_hash?: string
+  unaccepted?: string
 }
 
 export function validateYooMoneyNotification(data: YooMoneyWebhookPayload): boolean {

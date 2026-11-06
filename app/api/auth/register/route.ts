@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
           email: normalizedEmail,
           password: hashedPassword,
           name: sanitizedName,
-          emailVerified: isTrustedDomain, // Доверенные домены сразу верифицированы
+          emailVerified: false, // Без подтверждения почты верификацию автоматически не выдаём
           pterodactylPassword: encryptPassword(password), // Сохраняем зашифрованный пароль
         },
       })
@@ -136,8 +136,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ 
         success: true, 
         requiresVerification: false,
-        emailVerified: isTrustedDomain,
-        needsVerificationForPurchase: !isTrustedDomain,
+        emailVerified: false,
+        needsVerificationForPurchase: true,
         user: { id: user.id, email: user.email, name: user.name },
       })
     }
