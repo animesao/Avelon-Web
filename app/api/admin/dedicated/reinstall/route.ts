@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
         description: `Пользователь запросил переустановку операционной системы на выделенном сервере.`,
         color: 0xf59e0b, // Amber color
         fields: [
-          { name: '👤 Пользователь', value: user.name || user.email, inline: true },
+          { name: '👤 Пользователь', value: user.email, inline: true },
           { name: '📧 Email', value: user.email, inline: true },
           { name: '🆔 User ID', value: user.id, inline: true },
           { name: '🖥️ Сервер', value: serverName, inline: true },

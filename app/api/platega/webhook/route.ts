@@ -101,11 +101,15 @@ export async function POST(request: NextRequest) {
       })
 
       if (promoToApply) {
-        await tx.promoCodeUsage.create({
+        await tx.promoUsage.create({
           data: {
-            promoCodeId: promoToApply.id,
+            promoId: promoToApply.id,
             userId,
           },
+        })
+        await tx.promoCode.update({
+          where: { id: promoToApply.id },
+          data: { usedCount: { increment: 1 } },
         })
       }
     })
@@ -113,15 +117,12 @@ export async function POST(request: NextRequest) {
     // Уведомление в Discord
     try {
       await sendDiscordLog({
-        title: "💳 Успешное пополнение баланса (Platega)",
-        description: `Пользователь **${user.email}** пополнил баланс на **${totalCredit} ₽** через Platega`,
-        color: 0x10b981,
-        fields: [
-          { name: "Сумма пополнения", value: `${amount} ₽`, inline: true },
-          { name: "Бонус", value: `${bonus} ₽`, inline: true },
-          { name: "Заказ", value: orderId, inline: true },
-          { name: "Новый баланс", value: `${user.balance + totalCredit} ₽`, inline: true },
-        ],
+        type: 'DEPOSIT',
+        userId,
+        userEmail: user.email,
+        amount: totalCredit,
+        method: 'Platega',
+        description: bonus > 0 ? `Бонус: +${bonus} ₽, Заказ: ${orderId}` : `Заказ: ${orderId}`,
       })
     } catch {}
 

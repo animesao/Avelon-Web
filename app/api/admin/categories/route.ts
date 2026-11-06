@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { requireAdminAuth } from '@/lib/auth-admin'
 
-export interface PlanCategoryConfig {
+interface PlanCategoryConfig {
   key: string
   name: string
   visible: boolean
@@ -10,7 +10,7 @@ export interface PlanCategoryConfig {
   icon?: string
 }
 
-export const DEFAULT_CATEGORIES: PlanCategoryConfig[] = [
+const DEFAULT_CATEGORIES: PlanCategoryConfig[] = [
   { key: 'MINECRAFT', name: 'Minecraft', visible: true, order: 1 },
   { key: 'CODING', name: 'Coding', visible: true, order: 2 },
   { key: 'VDS', name: 'VDS', visible: true, order: 3 },
@@ -19,7 +19,7 @@ export const DEFAULT_CATEGORIES: PlanCategoryConfig[] = [
   { key: 'STORAGEBOX', name: 'StorageBox', visible: true, order: 6 },
 ]
 
-export function transliterateRussian(text: string): string {
+function transliterateRussian(text: string): string {
   const ru: Record<string, string> = {
     'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'e',
     'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',

@@ -94,6 +94,37 @@ function getEmailTemplate(content: string): string {
 </html>`
 }
 
+export async function sendEmail({
+  to,
+  subject,
+  html,
+}: {
+  to: string
+  subject: string
+  html: string
+}): Promise<boolean> {
+  try {
+    const smtp = await getSmtpSettings()
+    if (!smtp) {
+      console.warn('[SMTP] Email not configured, skipping send')
+      return false
+    }
+
+    const transporter = await createTransporter()
+    await transporter.sendMail({
+      from: `"${smtp.from || 'AyeroNode'}" <${smtp.user}>`,
+      to,
+      subject,
+      html: getEmailTemplate(html),
+    })
+
+    return true
+  } catch (error) {
+    console.error('[SMTP] Error sending email:', error)
+    return false
+  }
+}
+
 export async function sendVerificationCode(email: string, code: string): Promise<boolean> {
   try {
     const smtp = await getSmtpSettings()

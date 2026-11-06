@@ -119,11 +119,13 @@ export async function POST(req: NextRequest) {
       }),
     ])
 
+    const updatedUser = await prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } })
+
     return NextResponse.json({
       success: true,
       newExpiry,
       cost: renewalCost,
-      newBalance: currentUser.balance - renewalCost,
+      newBalance: updatedUser?.balance ?? 0,
     })
   } catch (error) {
     console.error('[Service Renew]', error)

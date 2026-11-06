@@ -1437,8 +1437,8 @@ export function AdminLocationsTab() {
                       </label>
                       {availableClusters.length > 0 ? (
                         <CustomSelect
-                          value={formVmClusterId}
-                          onChange={setFormVmClusterId}
+                          value={String(formVmClusterId || "")}
+                          onChange={(val) => setFormVmClusterId(val ? Number(val) : "")}
                           placeholder="Не привязан (по умолчанию из плана)"
                           options={[
                             { value: "", label: "Не привязан (по умолчанию из плана)" },

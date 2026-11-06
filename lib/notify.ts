@@ -47,8 +47,6 @@ export const notify = {
     messages: { loading: string; success: string; error: string },
     options?: any
   ) => {
-    return toast.promise(promise, messages, {
-      ...options
-    })
+    return toast.promise(promise, messages)
   }
 }

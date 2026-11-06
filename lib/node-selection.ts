@@ -610,13 +610,21 @@ export class NodeSelectionService {
       const nodes = await this.vmAPI.getNodes()
       console.log(`[NodeSelection] ✅ Received ${nodes.length} nodes from API`)
       
-      const nodeInfos = nodes.map(node => ({
-        id: node.id,
-        name: node.name,
-        state: node.state || 'unknown',
-        is_active: node.is_active || false,
-        cluster: node.cluster
-      }))
+      const nodeInfos: NodeInfo[] = nodes.map(node => {
+        const clusterId = typeof node.cluster === 'object' && node.cluster !== null
+          ? (node.cluster as any).id
+          : typeof node.cluster === 'number'
+            ? node.cluster
+            : undefined
+
+        return {
+          id: node.id,
+          name: node.name,
+          state: node.state || 'unknown',
+          is_active: node.is_active || false,
+          cluster: clusterId
+        }
+      })
       
       console.log('[NodeSelection] Processed node infos:', nodeInfos)
       return nodeInfos
@@ -651,7 +659,7 @@ export class NodeSelectionService {
             nodes: cluster.nodes || [], // Now this should be populated correctly
             ip_pools: ipPools,
             is_active: true, // Assume active if returned by API
-            country_code: cluster.country_code
+            country_code: (cluster as any).country_code
           }
         })
       )

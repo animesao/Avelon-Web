@@ -47,11 +47,17 @@ export async function GET(request: NextRequest) {
     })
     
     nodes.forEach(node => {
-      if (node.cluster !== null && node.cluster !== undefined) {
-        if (!analysis.nodes_by_cluster[node.cluster]) {
-          analysis.nodes_by_cluster[node.cluster] = []
+      const clusterId = typeof node.cluster === 'object' && node.cluster !== null 
+        ? (node.cluster as any).id 
+        : typeof node.cluster === 'number' 
+          ? node.cluster 
+          : null
+
+      if (clusterId !== null && clusterId !== undefined) {
+        if (!analysis.nodes_by_cluster[clusterId]) {
+          analysis.nodes_by_cluster[clusterId] = []
         }
-        analysis.nodes_by_cluster[node.cluster].push({
+        analysis.nodes_by_cluster[clusterId].push({
           id: node.id,
           name: node.name,
           is_active: node.is_active,

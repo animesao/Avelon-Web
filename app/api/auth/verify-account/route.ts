@@ -17,10 +17,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const user = await getAuthUser(request)
+    const authUser = await getAuthUser(request)
     
-    if (!user) {
+    if (!authUser) {
       return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: authUser.id },
+      select: { id: true, email: true, emailVerified: true }
+    })
+
+    if (!user) {
+      return NextResponse.json({ error: 'Пользователь не найден' }, { status: 404 })
     }
 
     if (user.emailVerified) {

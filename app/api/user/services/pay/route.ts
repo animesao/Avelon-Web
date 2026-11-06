@@ -121,8 +121,8 @@ export async function POST(req: NextRequest) {
     // Отправляем email с подтверждением оплаты
     try {
       const { sendServicePaymentConfirmationEmail } = await import('@/lib/email')
-      await sendServicePaymentConfirmationEmail(currentUser.email, {
-        userName: currentUser.name || currentUser.email,
+      await sendServicePaymentConfirmationEmail(user.email, {
+        userName: user.email,
         serviceName: service.name,
         amount: paymentCost,
         period: months,
@@ -133,11 +133,13 @@ export async function POST(req: NextRequest) {
       console.error('[Service Payment Email]', emailError)
     }
 
+    const updatedUser = await prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } })
+
     return NextResponse.json({
       success: true,
       expiresAt,
       cost: paymentCost,
-      newBalance: currentUser.balance - paymentCost,
+      newBalance: updatedUser?.balance ?? 0,
       status: 'INSTALLING',
     })
   } catch (error) {

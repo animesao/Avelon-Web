@@ -105,7 +105,7 @@ export function NodeSelect({
         sublabel: sublabelParts.join(' • '),
         icon: (
           <div className="flex items-center gap-1">
-            {getCountryFlag(node.countryCode)}
+            {getCountryFlag(node.countryCode ?? null)}
             {getNodeTypeIcon(node.nodeType)}
           </div>
         ),

@@ -264,9 +264,10 @@ export function ServersTab({
 
   const filteredVds = vdsServers.filter(v => {
     const q = searchQuery.trim().toLowerCase()
+    const ipStr = v.ip_address || (v.ip_addresses && v.ip_addresses[0]) || ""
     const matchesSearch = !q || 
       v.name.toLowerCase().includes(q) || 
-      (v.ip && v.ip.includes(q)) ||
+      ipStr.includes(q) ||
       (v.planName && v.planName.toLowerCase().includes(q))
     const matchesCat = categoryFilter === "ALL" || categoryFilter === "VDS"
     return matchesSearch && matchesCat

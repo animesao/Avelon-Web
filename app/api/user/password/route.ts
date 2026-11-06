@@ -21,7 +21,7 @@ export async function PATCH(request: NextRequest) {
 
     const passwordValidation = validatePassword(newPassword)
     if (!passwordValidation.valid) {
-      return NextResponse.json({ error: passwordValidation.error }, { status: 400 })
+      return NextResponse.json({ error: passwordValidation.errors.join(', ') }, { status: 400 })
     }
 
     const user = await prisma.user.findUnique({ 
