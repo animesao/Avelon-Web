@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { requireAuth } from '@/lib/auth'
 import { 
   createServer, 
   findFreeAllocation, 
@@ -18,6 +19,12 @@ export async function POST(request: NextRequest) {
   let balanceDeducted: boolean = false
 
   try {
+    const authUser = await requireAuth(request).catch(() => null)
+    if (!authUser) {
+      return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
+    }
+    userId = authUser.id
+
     // Проверяем не отключено ли создание серверов
     const serverCreationSetting = await prisma.adminSettings.findUnique({
       where: { key: 'serverCreationDisabled' }
@@ -29,8 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { userId: reqUserId, planId, nodeId: requestedNodeId, locationId, eggId, promoCode, language } = body
-    userId = reqUserId
+    const { planId, nodeId: requestedNodeId, locationId, eggId, promoCode, language } = body
     const rawPeriodDays = body.periodDays !== undefined ? parseInt(String(body.periodDays)) : 30
     const periodDays = Math.max(1, isNaN(rawPeriodDays) ? 30 : rawPeriodDays)
     
@@ -566,7 +572,6 @@ export async function POST(request: NextRequest) {
         status: server.status,
       },
       pterodactyl: {
-        password: pterodactylPassword,
         panelUrl: process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw',
         username: user.email
       }

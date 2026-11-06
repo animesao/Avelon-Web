@@ -42,27 +42,31 @@ export async function POST(request: NextRequest) {
       let bonus = 0
       let promoToApply: { id: string } | null = null
 
+      const rubAmount = Math.round(paymentAmount * 90)
+
       if (promoId && promoId !== "none") {
         const promo = await prisma.promoCode.findUnique({
           where: { id: promoId },
           include: { usages: { where: { userId } } },
         })
 
-        if (promo && promo.isActive && promo.usages.length === 0) {
-          if (!promo.maxUses || promo.usedCount >= promo.maxUses) {
-            console.log("[Heleket Webhook] Promo max uses reached:", promo.code)
-          } else {
-            if (promo.type === "BALANCE") {
-              bonus = promo.value
-            } else if (promo.type === "DISCOUNT") {
-              bonus = Math.round(paymentAmount * 90 * (promo.value / 100))
-            }
-            promoToApply = { id: promo.id }
+        if (
+          promo &&
+          promo.isActive &&
+          (!promo.expiresAt || new Date(promo.expiresAt) > new Date()) &&
+          (!promo.maxUses || promo.usedCount < promo.maxUses) &&
+          (!promo.minAmount || rubAmount >= promo.minAmount) &&
+          promo.usages.length === 0
+        ) {
+          if (promo.type === "BALANCE") {
+            bonus = promo.value
+          } else if (promo.type === "DISCOUNT") {
+            bonus = Math.round(rubAmount * (promo.value / 100))
           }
+          promoToApply = { id: promo.id }
         }
       }
 
-      const rubAmount = Math.round(paymentAmount * 90)
       const totalAmount = rubAmount + bonus
       const txDescription = bonus > 0
         ? `Heleket: ${paymentAmount} ${currency} (${rubAmount} ₽) + бонус ${bonus} ₽`

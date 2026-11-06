@@ -50,15 +50,20 @@ export async function POST(request: NextRequest) {
           include: { usages: { where: { userId } } },
         })
 
-        if (promo && promo.isActive && promo.usages.length === 0) {
-          if (!promo.maxUses || promo.usedCount < promo.maxUses) {
-            if (promo.type === "BALANCE") {
-              bonus = promo.value
-            } else if (promo.type === "DISCOUNT") {
-              bonus = Math.round(paymentAmount * (promo.value / 100))
-            }
-            promoToApply = { id: promo.id }
+        if (
+          promo &&
+          promo.isActive &&
+          (!promo.expiresAt || new Date(promo.expiresAt) > new Date()) &&
+          (!promo.maxUses || promo.usedCount < promo.maxUses) &&
+          (!promo.minAmount || paymentAmount >= promo.minAmount) &&
+          promo.usages.length === 0
+        ) {
+          if (promo.type === "BALANCE") {
+            bonus = promo.value
+          } else if (promo.type === "DISCOUNT") {
+            bonus = Math.round(paymentAmount * (promo.value / 100))
           }
+          promoToApply = { id: promo.id }
         }
       }
 

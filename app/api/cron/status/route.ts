@@ -69,10 +69,14 @@ async function checkNodeStatus(fqdn: string | null): Promise<{ isOnline: boolean
 }
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization')
   const cronSecret = process.env.CRON_SECRET
-  
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || cronSecret.length < 8) {
+    console.error('[Cron Status] CRON_SECRET is not properly configured')
+    return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+  }
+
+  const authHeader = request.headers.get('authorization')
+  if (authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

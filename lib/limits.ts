@@ -61,12 +61,14 @@ export async function canUserOrderPlan(
 
     const plan = await prisma.plan.findUnique({
       where: { id: planId },
-      select: { id: true, name: true, isFree: true },
+      select: { id: true, name: true, isFree: true, category: true, vmPresetId: true },
     })
 
     if (!plan) {
       return { allowed: false, reason: 'Тариф не найден' }
     }
+
+    const isVdsPlan = plan.category === 'VDS' || plan.vmPresetId !== null
 
     // 1. Проверяем персональный лимит на конкретный тариф
     const userPlanLimit = await prisma.userPlanLimit.findUnique({
@@ -78,13 +80,21 @@ export async function canUserOrderPlan(
       },
     })
 
-    const currentPlanCount = await prisma.server.count({
-      where: {
-        userId,
-        planId,
-        status: { not: 'DELETED' },
-      },
-    })
+    const currentPlanCount = isVdsPlan
+      ? await prisma.vdsServer.count({
+          where: {
+            userId,
+            planId,
+            status: { not: 'DELETED' },
+          },
+        })
+      : await prisma.server.count({
+          where: {
+            userId,
+            planId,
+            status: { not: 'DELETED' },
+          },
+        })
 
     if (userPlanLimit) {
       if (currentPlanCount >= userPlanLimit.maxCount) {
@@ -102,6 +112,26 @@ export async function canUserOrderPlan(
     const userLimit = await prisma.userLimit.findUnique({
       where: { userId },
     })
+
+    // 2.1 Проверяем персональный лимит на количество VDS
+    if (isVdsPlan && userLimit?.maxVds !== null && userLimit?.maxVds !== undefined && userLimit.maxVds >= 0) {
+      const currentVdsCount = await prisma.vdsServer.count({
+        where: {
+          userId,
+          status: { not: 'DELETED' },
+        },
+      })
+
+      if (currentVdsCount >= userLimit.maxVds) {
+        return {
+          allowed: false,
+          reason: `Превышен персональный лимит на количество VDS (${currentVdsCount} из ${userLimit.maxVds}).`,
+          current: currentVdsCount,
+          max: userLimit.maxVds,
+          planName: plan.name,
+        }
+      }
+    }
 
     // 3. Проверяем лимит бесплатных серверов
     if (plan.isFree) {
@@ -133,27 +163,29 @@ export async function canUserOrderPlan(
       }
     }
 
-    // 4. Проверяем общий лимит активных серверов на аккаунт
-    const maxTotal =
-      userLimit?.maxServers !== null && userLimit?.maxServers !== undefined && userLimit.maxServers > 0
-        ? userLimit.maxServers
-        : settings.defaultTotalLimit
+    // 4. Проверяем общий лимит активных игровых серверов на аккаунт
+    if (!isVdsPlan) {
+      const maxTotal =
+        userLimit?.maxServers !== null && userLimit?.maxServers !== undefined && userLimit.maxServers > 0
+          ? userLimit.maxServers
+          : settings.defaultTotalLimit
 
-    if (maxTotal > 0) {
-      const currentTotalCount = await prisma.server.count({
-        where: {
-          userId,
-          status: { not: 'DELETED' },
-        },
-      })
+      if (maxTotal > 0) {
+        const currentTotalCount = await prisma.server.count({
+          where: {
+            userId,
+            status: { not: 'DELETED' },
+          },
+        })
 
-      if (currentTotalCount >= maxTotal) {
-        return {
-          allowed: false,
-          reason: `Превышен общий лимит серверов на аккаунт (${currentTotalCount} из ${maxTotal}).`,
-          current: currentTotalCount,
-          max: maxTotal,
-          planName: plan.name,
+        if (currentTotalCount >= maxTotal) {
+          return {
+            allowed: false,
+            reason: `Превышен общий лимит игровых серверов на аккаунт (${currentTotalCount} из ${maxTotal}).`,
+            current: currentTotalCount,
+            max: maxTotal,
+            planName: plan.name,
+          }
         }
       }
     }
@@ -170,7 +202,7 @@ export async function canUserOrderPlan(
  * Получить полную сводку лимитов пользователя (для админки и клиента)
  */
 export async function getUserLimitsSummary(userId: string) {
-  const [settings, userLimit, planLimits, totalServers, freeServers, serversByPlan] =
+  const [settings, userLimit, planLimits, totalServers, totalVds, freeServers, serversByPlan, vdsByPlan] =
     await Promise.all([
       getLimitsModuleSettings(),
       prisma.userLimit.findUnique({ where: { userId } }),
@@ -185,6 +217,9 @@ export async function getUserLimitsSummary(userId: string) {
       prisma.server.count({
         where: { userId, status: { not: 'DELETED' } },
       }),
+      prisma.vdsServer.count({
+        where: { userId, status: { not: 'DELETED' } },
+      }),
       prisma.server.count({
         where: { userId, plan: { isFree: true }, status: { not: 'DELETED' } },
       }),
@@ -193,9 +228,17 @@ export async function getUserLimitsSummary(userId: string) {
         where: { userId, status: { not: 'DELETED' } },
         _count: { _all: true },
       }),
+      prisma.vdsServer.groupBy({
+        by: ['planId'],
+        where: { userId, status: { not: 'DELETED' } },
+        _count: { _all: true },
+      }),
     ])
 
   const planCountsMap = new Map(serversByPlan.map((p) => [p.planId, p._count._all]))
+  vdsByPlan.forEach((p) => {
+    planCountsMap.set(p.planId, (planCountsMap.get(p.planId) || 0) + p._count._all)
+  })
 
   const enrichedPlanLimits = planLimits.map((pl) => ({
     id: pl.id,
@@ -229,6 +272,7 @@ export async function getUserLimitsSummary(userId: string) {
       effectiveMaxFreeServers: effectiveFreeLimit,
       currentFreeServers: freeServers,
       maxVds: userLimit?.maxVds ?? null,
+      currentVds: totalVds,
     },
     planLimits: enrichedPlanLimits,
   }

@@ -69,23 +69,41 @@ export async function POST(request: NextRequest) {
     const { 
       name, 
       osId, 
+      planId,
       planName, 
-      price, 
-      days,
-      preset,
-      ram,
-      cpu,
-      disk,
+      days = 30,
       autoRenew = false
     } = body
 
     // Валидация
-    if (!name || !osId || !planName || !price || !days) {
+    if (!name || !osId || (!planId && !planName)) {
       return NextResponse.json(
-        { error: 'Missing required fields: name, osId, planName, price, days' },
+        { error: 'Missing required fields: name, osId, planId or planName' },
         { status: 400 }
       )
     }
+
+    // Ищем план в базе данных для предотвращения подлога цен и параметров
+    const plan = await prisma.plan.findFirst({
+      where: {
+        OR: [
+          ...(planId ? [{ id: planId }] : []),
+          ...(planName ? [{ name: planName }] : []),
+        ],
+        category: 'VDS',
+        isActive: true,
+      },
+    })
+
+    if (!plan) {
+      return NextResponse.json({ error: 'Тариф VDS не найден или неактивен' }, { status: 404 })
+    }
+
+    const price = plan.price
+    const preset = plan.vmPresetId || undefined
+    const ram = plan.ram
+    const cpu = plan.cpu
+    const disk = plan.disk
 
     // Проверяем лимит ядер
     const requestedCores = cpu || 1

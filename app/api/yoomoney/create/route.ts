@@ -55,7 +55,14 @@ export async function POST(request: NextRequest) {
         },
       })
 
-      if (promo && promo.isActive && promo.usages.length === 0) {
+      if (
+        promo &&
+        promo.isActive &&
+        (!promo.expiresAt || new Date(promo.expiresAt) > new Date()) &&
+        (!promo.maxUses || promo.usedCount < promo.maxUses) &&
+        (!promo.minAmount || amount >= promo.minAmount) &&
+        promo.usages.length === 0
+      ) {
         if (promo.type === "BALANCE") {
           bonus = promo.value
         } else if (promo.type === "DISCOUNT") {

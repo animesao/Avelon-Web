@@ -78,7 +78,8 @@ export async function middleware(request: NextRequest) {
       try {
         const decoded = jwt.verify(token, JWT_SECRET) as { userId: string; role?: string }
         
-        if (decoded.role !== 'ADMIN') {
+        // Allow dedicated reinstall for authenticated users (endpoint validates ownership internally)
+        if (pathname !== '/api/admin/dedicated/reinstall' && decoded.role !== 'ADMIN') {
           console.warn(`[Middleware] Non-admin user attempted to access admin API: ${pathname}`)
           return NextResponse.json(
             { error: 'Forbidden: Admin access required' },
@@ -102,44 +103,66 @@ export async function middleware(request: NextRequest) {
       
       if (!origin && forwardedHost) {
         origin = `${forwardedProto}://${forwardedHost}`
-        console.log(`[Middleware] Reconstructed origin from CDN headers: ${origin}`)
       }
       
-      const webhookPaths = ['/api/heleket/', '/api/yoomoney/', '/api/crystalpay/', '/api/freekassa/', '/api/cron/']
+      const webhookPaths = [
+        '/api/heleket/',
+        '/api/yoomoney/',
+        '/api/crystalpay/',
+        '/api/freekassa/',
+        '/api/platega/',
+        '/api/cron/',
+        '/api/support/incoming'
+      ]
       const isWebhook = webhookPaths.some(path => pathname.startsWith(path))
       
       if (isWebhook) {
         return addSecurityHeaders(NextResponse.next())
       }
       
-      if (origin) {
-        const allowedOrigins = [
-          baseUrl,
-          'https://dash.ayeronode.pw',
-          'https://ayeronode.pw',
-          'http://localhost:3000',
-          'http://127.0.0.1:3000'
-        ]
-        
-        const isAllowed = allowedOrigins.some(allowed => 
-          origin === allowed || origin.startsWith(allowed)
-        )
-        
-        if (!isAllowed) {
-          console.warn(`[Middleware] Blocked request from origin: ${origin} for path: ${pathname}`)
-          console.warn(`[Middleware] Headers:`, {
-            origin,
-            referer,
-            host: request.headers.get('host'),
-            'x-forwarded-host': forwardedHost,
-            'x-forwarded-proto': forwardedProto
-          })
-          return new NextResponse('Forbidden', { status: 403 })
+      const allowedOrigins = [
+        baseUrl,
+        'https://dash.ayeronode.pw',
+        'https://ayeronode.pw',
+        'http://localhost:3000',
+        'http://127.0.0.1:3000'
+      ]
+
+      const normalizeOrigin = (urlStr: string): string => {
+        try {
+          return new URL(urlStr).origin.toLowerCase()
+        } catch {
+          return urlStr.toLowerCase()
         }
-      } else if (!referer) {
-        const allowedWithoutOrigin = ['/api/auth/login', '/api/auth/register', '/api/auth/me']
+      }
+
+      const allowedOriginsSet = new Set(allowedOrigins.map(normalizeOrigin))
+      
+      if (origin) {
+        const reqOrigin = normalizeOrigin(origin)
+        if (!allowedOriginsSet.has(reqOrigin)) {
+          console.warn(`[Middleware] Blocked request from origin: ${origin} for path: ${pathname}`)
+          return new NextResponse('Forbidden: Invalid Origin', { status: 403 })
+        }
+      } else if (referer) {
+        const refOrigin = normalizeOrigin(referer)
+        if (!allowedOriginsSet.has(refOrigin)) {
+          console.warn(`[Middleware] Blocked request with untrusted referer: ${referer} for path: ${pathname}`)
+          return new NextResponse('Forbidden: Invalid Referer', { status: 403 })
+        }
+      } else {
+        const allowedWithoutOrigin = [
+          '/api/auth/login',
+          '/api/auth/register',
+          '/api/auth/forgot-password',
+          '/api/auth/reset-password',
+          '/api/auth/verify-account',
+          '/api/auth/verify-email',
+          '/api/auth/resend-verification',
+        ]
         if (!allowedWithoutOrigin.includes(pathname)) {
-          console.warn(`[Middleware] Request without origin/referer to: ${pathname}`)
+          console.warn(`[Middleware] Blocked state-changing request without origin/referer to: ${pathname}`)
+          return new NextResponse('Forbidden: Missing Origin/Referer', { status: 403 })
         }
       }
     }

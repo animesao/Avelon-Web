@@ -746,6 +746,16 @@ export async function sendCustomNotificationEmail(
   }
 }
 
+function escapeHtml(text: string): string {
+  if (!text) return ''
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
+
 /**
  * Ответ службы поддержки клиенту на email
  */
@@ -768,17 +778,21 @@ export async function sendSupportReplyEmail(
 
     const transporter = await createTransporter()
 
+    const safeSubject = escapeHtml(data.subject)
+    const safeSenderName = data.senderName ? escapeHtml(data.senderName) : null
+    const safeOriginal = data.originalMessage ? escapeHtml(data.originalMessage) : null
+
     const formattedReply = data.replyText
       .split('\n')
-      .map(p => p.trim())
+      .map(p => escapeHtml(p.trim()))
       .filter(Boolean)
       .map(p => `<p style="margin:0 0 14px;font-size:14px;color:#f3f4f6;line-height:1.6;">${p}</p>`)
       .join('')
 
-    const quoteOriginal = data.originalMessage ? `
+    const quoteOriginal = safeOriginal ? `
       <div style="margin-top:24px;padding:16px;background:#18181b;border-left:3px solid #6366f1;border-radius:6px;">
         <p style="margin:0 0 8px;font-size:12px;font-weight:600;color:#9ca3af;">Ваше исходное обращение:</p>
-        <p style="margin:0;font-size:13px;color:#9ca3af;line-height:1.5;white-space:pre-wrap;">${data.originalMessage}</p>
+        <p style="margin:0;font-size:13px;color:#9ca3af;line-height:1.5;white-space:pre-wrap;">${safeOriginal}</p>
       </div>
     ` : ''
 
@@ -790,11 +804,11 @@ export async function sendSupportReplyEmail(
       </div>
 
       <h2 style="margin:0 0 16px;font-size:18px;font-weight:700;color:#ffffff;line-height:1.4;">
-        Ответ на обращение: ${data.subject}
+        Ответ на обращение: ${safeSubject}
       </h2>
 
       <p style="margin:0 0 16px;font-size:14px;color:#9ca3af;">
-        Здравствуйте${data.senderName ? `, ${data.senderName}` : ''}! Специалист поддержки ответил на ваш запрос:
+        Здравствуйте${safeSenderName ? `, ${safeSenderName}` : ''}! Специалист поддержки ответил на ваш запрос:
       </p>
 
       <div style="margin:0 0 20px;padding:16px 20px;background:#1f1f23;border-radius:12px;border:1px solid #27272a;">

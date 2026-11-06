@@ -72,7 +72,14 @@ export async function POST(request: NextRequest) {
         include: { usages: { where: { userId } } },
       })
 
-      if (promo && promo.isActive && promo.usages.length === 0) {
+      if (
+        promo &&
+        promo.isActive &&
+        (!promo.expiresAt || new Date(promo.expiresAt) > new Date()) &&
+        (!promo.maxUses || promo.usedCount < promo.maxUses) &&
+        (!promo.minAmount || amount >= promo.minAmount) &&
+        promo.usages.length === 0
+      ) {
         if (promo.type === "BALANCE") {
           bonus = promo.value
         } else if (promo.type === "DISCOUNT") {
@@ -83,21 +90,31 @@ export async function POST(request: NextRequest) {
     }
 
     const totalCredit = amount + bonus
+    const txDescription = `Пополнение через Platega: +${totalCredit} ₽${bonus > 0 ? ` (включая бонус +${bonus} ₽)` : ""}`
 
-    // Транзакция в БД: зачисление на баланс
+    // Атомарный захват существующей транзакции (защита от race condition)
+    const claim = await prisma.transaction.updateMany({
+      where: {
+        externalId: orderId,
+        status: { not: "COMPLETED" },
+      },
+      data: {
+        amount: totalCredit,
+        status: "COMPLETED",
+        description: txDescription,
+      },
+    })
+
+    if (claim.count === 0) {
+      console.log("[Platega Webhook] Transaction already processed:", orderId)
+      return NextResponse.json({ message: "Already processed" })
+    }
+
+    // Только выигравший запрос начисляет баланс и фиксирует промокод
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
         data: { balance: { increment: totalCredit } },
-      })
-
-      await tx.transaction.update({
-        where: { id: existingTx.id },
-        data: {
-          amount: totalCredit,
-          status: "COMPLETED",
-          description: `Пополнение через Platega: +${totalCredit} ₽${bonus > 0 ? ` (включая бонус +${bonus} ₽)` : ""}`,
-        },
       })
 
       if (promoToApply) {

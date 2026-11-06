@@ -60,11 +60,19 @@ export async function POST(request: NextRequest) {
         },
       })
 
-      if (promo && promo.isActive && promo.usages.length === 0) {
+      const amountInRubles = Math.round(amount * 90)
+      if (
+        promo &&
+        promo.isActive &&
+        (!promo.expiresAt || new Date(promo.expiresAt) > new Date()) &&
+        (!promo.maxUses || promo.usedCount < promo.maxUses) &&
+        (!promo.minAmount || amountInRubles >= promo.minAmount) &&
+        promo.usages.length === 0
+      ) {
         if (promo.type === "BALANCE") {
           bonus = promo.value
         } else if (promo.type === "DISCOUNT") {
-          bonus = Math.round(amount * 90 * (promo.value / 100))
+          bonus = Math.round(amountInRubles * (promo.value / 100))
         }
         promoId = promo.id
       }

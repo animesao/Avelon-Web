@@ -92,12 +92,12 @@ export async function DELETE(
     if (refundAmount > 0) {
       await prisma.$transaction([
         prisma.user.update({
-          where: { id: user.id },
+          where: { id: server.userId },
           data: { balance: { increment: refundAmount } },
         }),
         prisma.transaction.create({
           data: {
-            userId: user.id,
+            userId: server.userId,
             type: 'REFUND',
             amount: refundAmount,
             description: `Возврат за сервер "${server.name}"`,
@@ -109,8 +109,7 @@ export async function DELETE(
     // Отправляем лог в Discord
     await sendDiscordLog({
       type: 'SERVER_DELETE',
-      userId: user.id,
-      userEmail: user.email,
+      userId: server.userId,
       serverName: server.name,
       planName: server.plan.name,
       amount: refundAmount > 0 ? refundAmount : undefined,

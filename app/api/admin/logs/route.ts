@@ -21,10 +21,10 @@ export async function GET(request: NextRequest) {
     if (adminId) where.adminId = adminId
     if (search) {
       where.OR = [
-        { description: { contains: search, mode: 'insensitive' } },
-        { ipAddress: { contains: search, mode: 'insensitive' } },
-        { user: { email: { contains: search, mode: 'insensitive' } } },
-        { admin: { email: { contains: search, mode: 'insensitive' } } },
+        { description: { contains: search } },
+        { ipAddress: { contains: search } },
+        { user: { email: { contains: search } } },
+        { admin: { email: { contains: search } } },
       ]
     }
 

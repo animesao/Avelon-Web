@@ -12,15 +12,18 @@ import {
   deleteVMManager6ServerFromDatabase
 } from '@/vm6/vmmanager6-rentals'
 
-// Секретный ключ для защиты cron endpoint
-const CRON_SECRET = process.env.CRON_SECRET
-
 export async function GET(request: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET
+  if (!cronSecret || cronSecret.length < 8) {
+    console.error('[VMManager Cron] CRON_SECRET is not properly configured')
+    return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+  }
+
   // Проверяем авторизацию
   const authHeader = request.headers.get('authorization')
-  const cronSecret = request.nextUrl.searchParams.get('secret')
+  const secretParam = request.nextUrl.searchParams.get('secret')
   
-  if (authHeader !== `Bearer ${CRON_SECRET}` && cronSecret !== CRON_SECRET) {
+  if (authHeader !== `Bearer ${cronSecret}` && secretParam !== cronSecret) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

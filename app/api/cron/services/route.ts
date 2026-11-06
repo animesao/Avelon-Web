@@ -5,8 +5,14 @@ import { prisma } from '@/lib/db'
 export async function GET(req: NextRequest) {
   try {
     // Проверяем секретный ключ для cron
+    const cronSecret = process.env.CRON_SECRET
+    if (!cronSecret || cronSecret.length < 8) {
+      console.error('[Cron Services] CRON_SECRET is not properly configured')
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
     const authHeader = req.headers.get('authorization')
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 

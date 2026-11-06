@@ -93,30 +93,37 @@ export async function POST(req: NextRequest) {
     const expiresAt = new Date()
     expiresAt.setMonth(expiresAt.getMonth() + months)
 
-    // Обновляем сервис и создаем транзакцию в транзакции
-    await prisma.$transaction([
-      // Обновляем статус и дату истечения
-      updateModel.update({
-        where: { id: serviceId },
-        data: {
-          status: 'INSTALLING',
-          expiresAt,
-          paidAmount: paymentCost,
-        },
-      }),
-      // Создаём транзакцию
-      prisma.transaction.create({
-        data: {
-          userId: user.id,
-          type: transactionType,
-          amount: -paymentCost,
-          description: `Оплата ${serviceType} "${service.name}" на ${months} мес.`,
-          serverId: serviceId,
-          status: 'COMPLETED',
-          method: 'MANUAL',
-        },
-      }),
-    ])
+    // Атомарно переводим сервис из UNPAID в INSTALLING (защита от race condition и двойной оплаты)
+    const updateResult = await updateModel.updateMany({
+      where: { id: serviceId, status: 'UNPAID', userId: user.id },
+      data: {
+        status: 'INSTALLING',
+        expiresAt,
+        paidAmount: paymentCost,
+      },
+    })
+
+    if (updateResult.count === 0) {
+      // Возвращаем списанный баланс если сервис уже был оплачен параллельным запросом
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { balance: { increment: paymentCost } },
+      })
+      return NextResponse.json({ error: 'Сервис уже оплачен или обрабатывается' }, { status: 400 })
+    }
+
+    // Создаём транзакцию
+    await prisma.transaction.create({
+      data: {
+        userId: user.id,
+        type: transactionType,
+        amount: -paymentCost,
+        description: `Оплата ${serviceType} "${service.name}" на ${months} мес.`,
+        serverId: serviceId,
+        status: 'COMPLETED',
+        method: 'MANUAL',
+      },
+    })
 
     // Отправляем email с подтверждением оплаты
     try {

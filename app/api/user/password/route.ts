@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth'
 import { validatePassword } from '@/lib/security'
 import { encryptPassword } from '@/lib/pterodactyl-password'
+import { updatePterodactylUserPassword } from '@/lib/pterodactyl'
 import bcrypt from 'bcryptjs'
 
 export async function PATCH(request: NextRequest) {
@@ -47,6 +48,15 @@ export async function PATCH(request: NextRequest) {
         pterodactylPassword: encryptPassword(newPassword),
       },
     })
+
+    // Синхронизируем пароль с Pterodactyl
+    if (user.pterodactylId) {
+      try {
+        await updatePterodactylUserPassword(user.pterodactylId, newPassword)
+      } catch (pteroErr) {
+        console.error('[User Password] Failed to sync password to Pterodactyl:', pteroErr)
+      }
+    }
 
     return NextResponse.json({ success: true, message: 'Пароль успешно изменён' })
   } catch (error) {

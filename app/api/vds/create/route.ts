@@ -442,8 +442,8 @@ export async function POST(request: NextRequest) {
 
     // Атомарно списываем баланс перед созданием VM
     const deductStandard = await prisma.user.updateMany({
-      where: { id: dbUser.id, balance: { gte: plan.price } },
-      data: { balance: { decrement: plan.price } }
+      where: { id: dbUser.id, balance: { gte: effectivePrice } },
+      data: { balance: { decrement: effectivePrice } }
     })
 
     if (deductStandard.count === 0) {
@@ -464,7 +464,7 @@ export async function POST(request: NextRequest) {
       },
       {
         planName: plan.name,
-        price: plan.price,
+        price: effectivePrice,
         days: 30,
         autoRenew: true
       },
@@ -474,7 +474,7 @@ export async function POST(request: NextRequest) {
       // Возвращаем средства при ошибке
       await prisma.user.update({
         where: { id: dbUser.id },
-        data: { balance: { increment: plan.price } }
+        data: { balance: { increment: effectivePrice } }
       })
       
       // Проверяем специфичные ошибки VMManager6

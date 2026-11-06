@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
+import { checkRateLimit, rateLimitResponse, getClientIp } from "@/lib/security"
 
 // POST - входящее обращение на support@ayeronode.pw
 export async function POST(request: NextRequest) {
+  const clientIp = getClientIp(request)
+  const rateLimit = checkRateLimit(`support-incoming:${clientIp}`, {
+    maxRequests: 5,
+    windowMs: 10 * 60 * 1000 // 5 запросов в 10 минут
+  })
+
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt)
+  }
+
   try {
     const body = await request.json()
 
@@ -13,21 +24,21 @@ export async function POST(request: NextRequest) {
       body.sender ||
       body.email ||
       body["from-email"]
-    )?.toString().trim().toLowerCase()
+    )?.toString().trim().toLowerCase().slice(0, 128)
 
     const senderName = (
       body.name ||
       body.senderName ||
       body["from-name"]
-    )?.toString().trim() || null
+    )?.toString().trim().slice(0, 100) || null
 
     const subject = (
       body.subject ||
       body.title ||
       "Обращение в поддержку"
-    )?.toString().trim()
+    )?.toString().trim().slice(0, 200)
 
-    const message = (
+    const rawMessage = (
       body.message ||
       body.text ||
       body.body ||
@@ -36,13 +47,15 @@ export async function POST(request: NextRequest) {
       body.html
     )?.toString().trim()
 
-    const source = body.source || (body.isEmail ? "EMAIL" : "SITE_FORM")
+    const message = rawMessage ? rawMessage.slice(0, 10000) : ""
 
-    if (!senderEmail || !senderEmail.includes("@")) {
+    const source = (body.source || (body.isEmail ? "EMAIL" : "SITE_FORM")).toString().slice(0, 20)
+
+    if (!senderEmail || !senderEmail.includes("@") || senderEmail.length < 5) {
       return NextResponse.json({ error: "Укажите корректный Email отправителя" }, { status: 400 })
     }
 
-    if (!message) {
+    if (!message || message.length < 2) {
       return NextResponse.json({ error: "Текст обращения не может быть пустым" }, { status: 400 })
     }
 
