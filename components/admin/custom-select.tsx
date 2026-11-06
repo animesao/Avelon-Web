@@ -151,7 +151,7 @@ export function CustomSelect({
       </button>
 
       {isOpen && (
-        <div className="absolute z-[110] left-0 mt-1.5 min-w-full w-max max-w-sm rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl p-1 animate-in fade-in-0 zoom-in-95 duration-150">
+        <div className="absolute z-[110] left-0 mt-1.5 min-w-full w-max max-w-sm rounded-2xl border border-border/80 bg-background/98 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] p-1 animate-in fade-in-0 zoom-in-95 duration-150">
           {searchable && (
             <div className="p-2 border-b border-border/50">
               <div className="relative">
@@ -162,7 +162,7 @@ export function CustomSelect({
                   placeholder="Поиск..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-accent/40 border border-border/50 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-accent/60 border border-border/60 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
                 />
               </div>
             </div>
