@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { 
   Search, Filter, Calendar, User, Shield, Activity, ChevronLeft, ChevronRight,
   Eye, RefreshCw, Download, Trash2, X, Globe, Laptop, Code2, Server, Wallet, Settings
@@ -458,13 +459,13 @@ export function AdminLogsTable() {
       </div>
 
       {/* Модальное окно просмотра деталей лога */}
-      {selectedLog && (
+      {selectedLog && typeof document !== "undefined" && createPortal(
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
           onClick={() => setSelectedLog(null)}
         >
           <div 
-            className="w-full max-w-2xl bg-card border border-border/80 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+            className="w-full max-w-2xl my-auto rounded-3xl border border-border/70 bg-[#0c0d12] shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Заголовок модалки */}
@@ -595,17 +596,18 @@ export function AdminLogsTable() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Модальное окно очистки устаревших логов */}
-      {showPurgeModal && (
+      {showPurgeModal && typeof document !== "undefined" && createPortal(
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
           onClick={() => setShowPurgeModal(false)}
         >
           <div 
-            className="w-full max-w-md bg-card border border-border/80 rounded-2xl shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-200"
+            className="w-full max-w-md my-auto rounded-3xl border border-border/70 bg-[#0c0d12] shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
@@ -658,7 +660,8 @@ export function AdminLogsTable() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
