@@ -35,58 +35,48 @@ export async function GET(request: NextRequest) {
         
         if (server.pterodactylId && server.pterodactylUuid) {
           try {
-            const statusData = await getPterodactylServerStatus(server.pterodactylUuid)
             let newStatus: typeof server.status = server.status
 
-            // Если статус unknown (таймаут/недоступен) - оставляем текущий статус
-            if (statusData.state === 'unknown') {
-              return server
+            const statusData = await getPterodactylServerStatus(server.pterodactylUuid).catch(() => null)
+
+            if (statusData && statusData.state !== 'unknown') {
+              if (statusData.is_suspended) {
+                newStatus = 'SUSPENDED'
+              } else if (statusData.state === 'installing' || statusData.state === 'reinstalling') {
+                newStatus = 'INSTALLING'
+              } else if (statusData.state === 'running') {
+                newStatus = 'ACTIVE'
+              } else if (statusData.state === 'starting' || statusData.state === 'stopping' || statusData.state === 'restarting') {
+                newStatus = 'RESTARTING'
+              } else if (statusData.state === 'offline' || statusData.state === 'stopped') {
+                newStatus = 'OFF'
+              } else if (server.status === 'INSTALLING') {
+                newStatus = 'OFF'
+              }
+            } else if (server.status === 'INSTALLING' && server.pterodactylId) {
+              // Если Client API недоступен или вернул unknown, но сервер числится в INSTALLING:
+              // Проверяем через Application API
+              try {
+                const appServer = await getPterodactylServer(server.pterodactylId)
+                if (appServer && appServer.container?.installed === 1 && appServer.status !== 'installing') {
+                  newStatus = appServer.suspended ? 'SUSPENDED' : 'OFF'
+                }
+              } catch (appErr) {
+                console.error(`[Admin Servers] App API fallback error for server ${server.id}:`, appErr)
+              }
             }
 
-            if ((server.status as string) === 'DELETED') {
-              return server
-            } else if (server.status === 'SUSPENDED') {
-              newStatus = 'SUSPENDED'
-            } else if (server.status === 'INSTALLING' && statusData.state === 'running') {
-              newStatus = 'ACTIVE'
-            } else if (server.status === 'INSTALLING' && (statusData.state === 'starting' || statusData.state === 'stopping' || statusData.state === 'restarting')) {
-              newStatus = 'RESTARTING'
-            } else if (server.status === 'INSTALLING' && statusData.state === 'offline') {
-              const createdAt = new Date(server.createdAt)
-              const now = new Date()
-              const minutesAgo = (now.getTime() - createdAt.getTime()) / (1000 * 60)
-              
-              if (minutesAgo > 5) {
-                newStatus = 'OFF'
-              } else {
-                newStatus = 'INSTALLING'
-              }
-            } else if (server.status === 'INSTALLING') {
-              newStatus = 'INSTALLING'
-            } else if (statusData.is_suspended) {
-              newStatus = 'SUSPENDED'
-            } else if (statusData.state === 'installing' || statusData.state === 'reinstalling') {
-              newStatus = 'INSTALLING'
-            } else if (statusData.state === 'starting') {
-              newStatus = 'RESTARTING'
-            } else if (statusData.state === 'stopping') {
-              newStatus = 'RESTARTING'
-            } else if (statusData.state === 'restarting') {
-              newStatus = 'RESTARTING'
-            } else if (statusData.state === 'stopped') {
-              newStatus = 'OFF'
-            } else if (statusData.state === 'offline') {
-              newStatus = 'OFF'
-            } else if (statusData.state === 'running') {
-              newStatus = 'ACTIVE'
-            } else {
-              newStatus = 'ACTIVE'
+            // Обязательно сохраняем актуальный статус в базу данных, если он изменился
+            if (newStatus !== server.status) {
+              await prisma.server.update({
+                where: { id: server.id },
+                data: { status: newStatus }
+              }).catch((e) => console.error(`Failed to persist status for server ${server.id}:`, e))
             }
 
             return { ...server, status: newStatus }
           } catch (error) {
             console.error(`Failed to sync status for server ${server.id}:`, error)
-            // При ошибке возвращаем сервер с текущим статусом
             return server
           }
         }
@@ -218,6 +208,31 @@ export async function POST(request: NextRequest) {
       }
 
       const successCount = results.filter(r => r.success).length
+
+      // Фоновый опрос завершения миграции для каждого переносимого сервера
+      for (const res of results) {
+        if (res.success) {
+          const sObj = serversToMigrate.find(x => x.id === res.id)
+          if (sObj?.pterodactylId) {
+            ;(async () => {
+              for (let i = 0; i < 36; i++) {
+                await new Promise(r => setTimeout(r, 5000))
+                try {
+                  const appS = await getPterodactylServer(sObj.pterodactylId!)
+                  if (appS && appS.container?.installed === 1 && appS.status !== 'installing') {
+                    const clientStatus = sObj.pterodactylUuid ? await getPterodactylServerStatus(sObj.pterodactylUuid).catch(() => null) : null
+                    const finalStatus = appS.suspended ? 'SUSPENDED' : (clientStatus?.state === 'running' ? 'ACTIVE' : 'OFF')
+                    await prisma.server.update({ where: { id: sObj.id }, data: { status: finalStatus } })
+                    console.log(`[Bulk Transfer Poller] Server ${sObj.id} (${sObj.name}) finished transfer -> ${finalStatus}`)
+                    break
+                  }
+                } catch {}
+              }
+            })().catch(() => {})
+          }
+        }
+      }
+
       return NextResponse.json({
         success: true,
         migrated: successCount,
@@ -377,6 +392,25 @@ export async function POST(request: NextRequest) {
           )
         }
 
+        // Фоновый опрос завершения миграции в Pterodactyl (каждые 5 сек до 3 мин)
+        if (server.pterodactylId) {
+          ;(async () => {
+            for (let i = 0; i < 36; i++) {
+              await new Promise(r => setTimeout(r, 5000))
+              try {
+                const appS = await getPterodactylServer(server.pterodactylId!)
+                if (appS && appS.container?.installed === 1 && appS.status !== 'installing') {
+                  const clientStatus = server.pterodactylUuid ? await getPterodactylServerStatus(server.pterodactylUuid).catch(() => null) : null
+                  const finalStatus = appS.suspended ? 'SUSPENDED' : (clientStatus?.state === 'running' ? 'ACTIVE' : 'OFF')
+                  await prisma.server.update({ where: { id: serverId }, data: { status: finalStatus } })
+                  console.log(`[Transfer Poller] Server ${serverId} (${server.name}) finished transfer -> ${finalStatus}`)
+                  break
+                }
+              } catch {}
+            }
+          })().catch(() => {})
+        }
+
         return NextResponse.json({
           success: true,
           message: `Перенос сервера "${server.name}" на ноду "${targetNode.name}" успешно запущен`
@@ -395,17 +429,33 @@ export async function POST(request: NextRequest) {
           ? await prisma.serverLocation.findFirst({ where: { countryCode: matchingNode.countryCode } })
           : null
 
+        let pteroStatus: 'ACTIVE' | 'OFF' | 'SUSPENDED' | 'INSTALLING' = pteroServer.suspended ? 'SUSPENDED' : 'OFF'
+        if (!pteroServer.suspended && pteroServer.container?.installed === 1 && pteroServer.status !== 'installing') {
+          if (server.pterodactylUuid) {
+            try {
+              const statusData = await getPterodactylServerStatus(server.pterodactylUuid)
+              if (statusData.state === 'running') {
+                pteroStatus = 'ACTIVE'
+              } else if (statusData.state === 'installing' || statusData.state === 'reinstalling') {
+                pteroStatus = 'INSTALLING'
+              }
+            } catch {}
+          }
+        } else if (pteroServer.container?.installed === 0 || pteroServer.status === 'installing') {
+          pteroStatus = 'INSTALLING'
+        }
+
         await prisma.server.update({
           where: { id: serverId },
           data: {
             ...(matchingNode ? { node: { connect: { id: matchingNode.id } } } : {}),
             ...(matchingLocation ? { location: { connect: { id: matchingLocation.id } } } : {}),
-            status: pteroServer.suspended ? 'SUSPENDED' : 'ACTIVE',
+            status: pteroStatus,
           }
         })
         return NextResponse.json({
           success: true,
-          message: `Сервер успешно синхронизирован с Pterodactyl. Нода: ${matchingNode?.name || pteroServer.node}`
+          message: `Сервер успешно синхронизирован с Pterodactyl. Нода: ${matchingNode?.name || pteroServer.node}, статус: ${pteroStatus}`
         })
       }
 

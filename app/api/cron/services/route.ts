@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { getPterodactylServer, getPterodactylServerStatus } from '@/lib/pterodactyl'
 
 // Проверка истекших сервисов и установка grace period
 export async function GET(req: NextRequest) {
@@ -143,6 +144,35 @@ export async function GET(req: NextRequest) {
         })
         suspended++
         console.log(`[Cron] VDS ${vds.name} suspended after grace period`)
+      }
+    }
+
+    // Обрабатываем игровые серверы в статусе INSTALLING
+    const stuckServers = await prisma.server.findMany({
+      where: {
+        status: 'INSTALLING',
+        pterodactylId: { not: null },
+      },
+    })
+
+    for (const s of stuckServers) {
+      try {
+        const appServer = await getPterodactylServer(s.pterodactylId!)
+        if (appServer && appServer.container?.installed === 1 && appServer.status !== 'installing') {
+          const clientStatus = s.pterodactylUuid
+            ? await getPterodactylServerStatus(s.pterodactylUuid).catch(() => null)
+            : null
+          const resolvedStatus = appServer.suspended
+            ? 'SUSPENDED'
+            : (clientStatus?.state === 'running' ? 'ACTIVE' : 'OFF')
+          await prisma.server.update({
+            where: { id: s.id },
+            data: { status: resolvedStatus },
+          })
+          console.log(`[Cron] Fixed stuck server ${s.id} (${s.name}) -> ${resolvedStatus}`)
+        }
+      } catch (err) {
+        // ignore
       }
     }
 

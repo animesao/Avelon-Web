@@ -8,7 +8,7 @@ export const revalidate = 0
 export const fetchCache = 'force-no-store'
 
 // Таймаут для запросов к Pterodactyl (3 секунды)
-const PTERODACTYL_TIMEOUT = 3000
+const PTERODACTYL_TIMEOUT = 5000
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   const timeout = new Promise<never>((_, reject) => 
@@ -110,6 +110,24 @@ export async function GET(request: NextRequest) {
             if (error.message !== 'Timeout') {
               console.error(`[Server ${server.id}] Pterodactyl error:`, error.message)
             }
+
+            // Fallback: если сервер висит в INSTALLING, проверяем Application API
+            if (server.status === 'INSTALLING' && server.pterodactylId) {
+              try {
+                const appServer = await getPterodactylServer(server.pterodactylId)
+                if (appServer && appServer.container?.installed === 1 && appServer.status !== 'installing') {
+                  const fallbackStatus = appServer.suspended ? 'SUSPENDED' : 'OFF'
+                  await prisma.server.update({
+                    where: { id: server.id },
+                    data: { status: fallbackStatus }
+                  }).catch(() => {})
+                  return { ...server, status: fallbackStatus, currentResources: null }
+                }
+              } catch (fallbackErr) {
+                console.error(`[Server ${server.id}] Fallback sync error:`, fallbackErr)
+              }
+            }
+
             return { ...server, currentResources: null }
           }
         }

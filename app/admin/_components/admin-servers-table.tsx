@@ -125,6 +125,16 @@ export function AdminServersTable({
                 </td>
                 <td className="px-5 py-3">
                   <div className="flex items-center justify-end gap-1">
+                    {server.status !== 'DELETED' && (
+                      <button 
+                        onClick={() => onServerAction(server.id, 'sync_pterodactyl')} 
+                        className="text-xs px-2.5 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 transition-colors flex items-center gap-1 font-medium cursor-pointer"
+                        title="Синхронизировать ноду и статус с Pterodactyl"
+                      >
+                        <RefreshCw className="size-3" />
+                        <span>Синхр.</span>
+                      </button>
+                    )}
                     {server.status !== 'DELETED' && onTransfer && (
                       <button 
                         onClick={() => onTransfer(server)} 

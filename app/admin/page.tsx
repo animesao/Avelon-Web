@@ -930,6 +930,8 @@ export default function AdminPage() {
             ? 'Сервер приостановлен' 
             : action === 'unsuspend' 
             ? 'Сервер возобновлён' 
+            : action === 'sync_pterodactyl'
+            ? (d.message || 'Синхронизировано с Pterodactyl')
             : action === 'purge_deleted'
             ? (d.message || 'Удалённые серверы очищены из БД')
             : action === 'force_delete'

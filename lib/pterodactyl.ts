@@ -76,8 +76,8 @@ export interface PterodactylServer {
   identifier: string
   name: string
   description: string
-  status: 'online' | 'offline' | 'suspended' | null
-  current_state: 'running' | 'stopped' | 'starting' | 'stopping' | 'restarting' | 'installing' | 'reinstalling' | null
+  status: 'online' | 'offline' | 'suspended' | 'installing' | 'restoring_backup' | string | null
+  current_state?: 'running' | 'stopped' | 'starting' | 'stopping' | 'restarting' | 'installing' | 'reinstalling' | null
   suspended: boolean
   limits: {
     memory: number
@@ -89,6 +89,12 @@ export interface PterodactylServer {
   user: number
   node: number
   allocation: number
+  container?: {
+    startup_command?: string
+    image?: string
+    installed: number
+    environment?: Record<string, any>
+  }
 }
 
 export interface PterodactylAllocation {
