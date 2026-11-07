@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { createFreeKassaPayment } from "@/lib/freekassa"
 import { getJwtSecret } from "@/lib/auth"
+import { isSmtpConfigured } from "@/lib/email"
 import jwt from "jsonwebtoken"
 
 export async function POST(request: NextRequest) {
@@ -36,8 +37,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Пользователь не найден" }, { status: 404 })
     }
 
-    // Проверка верификации email
-    if (!user.emailVerified) {
+    // Если SMTP настроен и email не верифицирован — просим подтвердить
+    const smtpConfigured = await isSmtpConfigured()
+    if (smtpConfigured && !user.emailVerified) {
       return NextResponse.json({ 
         error: "Для пополнения баланса необходимо подтвердить email. Проверьте почту или обратитесь в поддержку.",
         needsVerification: true
@@ -96,8 +98,8 @@ export async function POST(request: NextRequest) {
       orderId: payment.orderId,
       bonus,
     })
-  } catch (error) {
+  } catch (error: any) {
     console.error("FreeKassa create error:", error)
-    return NextResponse.json({ error: "Ошибка при создании платежа" }, { status: 500 })
+    return NextResponse.json({ error: error?.message || "Ошибка при создании платежа" }, { status: 500 })
   }
 }

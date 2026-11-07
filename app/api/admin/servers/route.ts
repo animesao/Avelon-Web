@@ -4,7 +4,8 @@ import {
   suspendServer, 
   unsuspendServer, 
   deleteServer as deletePterodactylServer,
-  getPterodactylServerStatus
+  getPterodactylServerStatus,
+  transferServer
 } from '@/lib/pterodactyl'
 import { requireAdminAuth, verifyAdminAuth } from '@/lib/auth-admin'
 import { adminLogger } from '@/lib/admin-logger'
@@ -133,6 +134,97 @@ export async function POST(request: NextRequest) {
         message: `Удалено ${res.count} архивных серверов из БД биллинга` 
       })
     }
+
+    // Массовый перенос серверов между нодами
+    if (action === 'bulk_transfer') {
+      const { targetNodeId, serverIds, fromNodeId } = body
+      if (!targetNodeId) {
+        return NextResponse.json({ error: 'Не указана целевая нода для переноса' }, { status: 400 })
+      }
+
+      const targetNode = await prisma.pterodactylNode.findFirst({
+        where: {
+          OR: [
+            { id: targetNodeId },
+            { pterodactylId: typeof targetNodeId === 'number' ? targetNodeId : parseInt(targetNodeId) || -1 }
+          ]
+        }
+      })
+
+      if (!targetNode) {
+        return NextResponse.json({ error: 'Целевая нода не найдена' }, { status: 404 })
+      }
+
+      let serversToMigrate: any[] = []
+      if (Array.isArray(serverIds) && serverIds.length > 0) {
+        serversToMigrate = await prisma.server.findMany({
+          where: {
+            id: { in: serverIds },
+            status: { not: 'DELETED' },
+            pterodactylId: { not: null },
+          },
+          include: { node: true }
+        })
+      } else if (fromNodeId) {
+        serversToMigrate = await prisma.server.findMany({
+          where: {
+            nodeId: fromNodeId,
+            status: { not: 'DELETED' },
+            pterodactylId: { not: null },
+          },
+          include: { node: true }
+        })
+      }
+
+      if (serversToMigrate.length === 0) {
+        return NextResponse.json({ error: 'Не выбрано ни одного активного сервера для переноса' }, { status: 400 })
+      }
+
+      const results = []
+      const admin = verifyAdminAuth(request)
+
+      const matchingLocation = targetNode.countryCode 
+        ? await prisma.serverLocation.findFirst({ where: { countryCode: targetNode.countryCode } })
+        : null
+
+      for (const s of serversToMigrate) {
+        if (s.nodeId === targetNode.id) continue
+        try {
+          await transferServer(s.pterodactylId!, targetNode.pterodactylId)
+          await prisma.server.update({
+            where: { id: s.id },
+            data: {
+              nodeId: targetNode.id,
+              locationId: matchingLocation?.id || s.locationId,
+              status: 'INSTALLING'
+            }
+          })
+          if (admin) {
+            await adminLogger.serverTransfer(
+              admin.userId,
+              s.id,
+              s.name,
+              s.node?.name || 'Не указана',
+              targetNode.name,
+              s.userId
+            )
+          }
+          results.push({ id: s.id, name: s.name, success: true })
+        } catch (e: any) {
+          console.error(`Error migrating server ${s.id} (${s.name}):`, e)
+          results.push({ id: s.id, name: s.name, success: false, error: e?.message || String(e) })
+        }
+      }
+
+      const successCount = results.filter(r => r.success).length
+      return NextResponse.json({
+        success: true,
+        migrated: successCount,
+        total: results.length,
+        results,
+        message: `Успешно запущено перемещение ${successCount} из ${results.length} серверов на ноду "${targetNode.name}"`
+      })
+    }
     
     const server = await prisma.server.findUnique({ where: { id: serverId } })
     if (!server) {
@@ -224,6 +316,72 @@ export async function POST(request: NextRequest) {
         }
         break
         
+      case 'transfer': {
+        const { targetNodeId } = body
+        if (!targetNodeId) {
+          return NextResponse.json({ error: 'Не указана целевая нода для переноса' }, { status: 400 })
+        }
+
+        if (!server.pterodactylId) {
+          return NextResponse.json({ error: 'Сервер не привязан к Pterodactyl' }, { status: 400 })
+        }
+
+        const targetNode = await prisma.pterodactylNode.findFirst({
+          where: {
+            OR: [
+              { id: targetNodeId },
+              { pterodactylId: typeof targetNodeId === 'number' ? targetNodeId : parseInt(targetNodeId) || -1 }
+            ]
+          }
+        })
+
+        if (!targetNode) {
+          return NextResponse.json({ error: 'Целевая нода не найдена' }, { status: 404 })
+        }
+
+        if (server.nodeId === targetNode.id) {
+          return NextResponse.json({ error: 'Сервер уже находится на этой ноде' }, { status: 400 })
+        }
+
+        const previousNode = server.nodeId 
+          ? await prisma.pterodactylNode.findUnique({ where: { id: server.nodeId } })
+          : null
+
+        const matchingLocation = targetNode.countryCode 
+          ? await prisma.serverLocation.findFirst({ where: { countryCode: targetNode.countryCode } })
+          : null
+
+        // Запуск переноса через Pterodactyl Application API
+        await transferServer(server.pterodactylId, targetNode.pterodactylId)
+
+        // Обновляем ноду и статус в базе данных
+        await prisma.server.update({
+          where: { id: serverId },
+          data: {
+            nodeId: targetNode.id,
+            locationId: matchingLocation?.id || server.locationId,
+            status: 'INSTALLING',
+          }
+        })
+
+        const admin = verifyAdminAuth(request)
+        if (admin) {
+          await adminLogger.serverTransfer(
+            admin.userId,
+            server.id,
+            server.name,
+            previousNode?.name || 'Не указана',
+            targetNode.name,
+            server.userId
+          )
+        }
+
+        return NextResponse.json({
+          success: true,
+          message: `Перенос сервера "${server.name}" на ноду "${targetNode.name}" успешно запущен`
+        })
+      }
+
       default:
         return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
     }

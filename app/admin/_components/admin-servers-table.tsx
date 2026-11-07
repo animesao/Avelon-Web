@@ -1,6 +1,6 @@
 "use client"
 
-import { Server, RefreshCw, Trash2 } from "lucide-react"
+import { Server, RefreshCw, Trash2, ArrowRightLeft } from "lucide-react"
 
 interface ServerData {
   id: string
@@ -21,6 +21,7 @@ interface AdminServersTableProps {
   searchQuery: string
   onRefresh: () => void
   onServerAction: (serverId: string, action: string, force?: boolean) => void
+  onTransfer?: (server: ServerData) => void
 }
 
 const statusColors: Record<string, string> = { 
@@ -47,7 +48,8 @@ export function AdminServersTable({
   servers, 
   searchQuery, 
   onRefresh, 
-  onServerAction 
+  onServerAction,
+  onTransfer
 }: AdminServersTableProps) {
   const activeServers = servers.filter(s => s.status !== 'DELETED').length
   
@@ -123,6 +125,16 @@ export function AdminServersTable({
                 </td>
                 <td className="px-5 py-3">
                   <div className="flex items-center justify-end gap-1">
+                    {server.status !== 'DELETED' && onTransfer && (
+                      <button 
+                        onClick={() => onTransfer(server)} 
+                        className="text-xs px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors flex items-center gap-1 font-medium cursor-pointer"
+                        title="Перенести сервер на другую ноду"
+                      >
+                        <ArrowRightLeft className="size-3" />
+                        <span>Перенести</span>
+                      </button>
+                    )}
                     {(server.status === 'ACTIVE' || server.status === 'OFF') && (
                       <button 
                         onClick={() => onServerAction(server.id, 'suspend')} 

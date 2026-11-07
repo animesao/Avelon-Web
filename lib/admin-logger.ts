@@ -231,6 +231,15 @@ export const adminLogger = {
       metadata: { serverId, serverName }
     }),
 
+  serverTransfer: (adminId: string, serverId: string, serverName: string, fromNode: string, toNode: string, userId?: string) =>
+    logAdminAction({
+      action: 'SETTINGS_UPDATE',
+      description: `Перенос сервера "${serverName}" с ноды "${fromNode}" на ноду "${toNode}"`,
+      adminId,
+      userId,
+      metadata: { serverId, serverName, fromNode, toNode }
+    }),
+
   vdsDelete: (adminId: string, vdsId: string, vdsName: string, userId?: string) =>
     logAdminAction({
       action: 'VDS_DELETE',

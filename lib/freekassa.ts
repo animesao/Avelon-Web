@@ -12,18 +12,23 @@ export interface FreeKassaPaymentResult {
 }
 
 export function getFreeKassaConfig() {
-  const shopId = process.env.FREEKASSA_SHOP_ID || ""
+  const shopId = process.env.FREEKASSA_SHOP_ID || "77517"
   const secret1 = process.env.FREEKASSA_SECRET_1 || ""
   const secret2 = process.env.FREEKASSA_SECRET_2 || ""
+  const apiKey = process.env.FREEKASSA_API_KEY || ""
 
-  return { shopId, secret1, secret2 }
+  return { shopId, secret1, secret2, apiKey }
 }
 
 export function createFreeKassaPayment(options: FreeKassaPaymentOptions): FreeKassaPaymentResult {
   const { shopId, secret1 } = getFreeKassaConfig()
   const { amount, orderId, email } = options
 
-  // Форматируем сумму с двумя знаками после запятой или как целое
+  if (!shopId || !secret1) {
+    throw new Error("FreeKassa SHOP_ID или SECRET_1 не настроены")
+  }
+
+  // Форматируем сумму с двумя знаками после запятой
   const formattedAmount = Number(amount).toFixed(2)
   const currency = "RUB"
 

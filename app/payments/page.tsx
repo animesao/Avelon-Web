@@ -19,6 +19,7 @@ import {
   Headphones,
   QrCode,
   Bitcoin,
+  CreditCard,
 } from "lucide-react"
 import { notify } from "@/lib/notify"
 
@@ -39,7 +40,7 @@ function PaymentsContent() {
 
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [selectedMethod, setSelectedMethod] = useState<"platega_sbp" | "platega_crypto">("platega_sbp")
+  const [selectedMethod, setSelectedMethod] = useState<"freekassa" | "platega_sbp" | "platega_crypto">("freekassa")
   const [promoCode, setPromoCode] = useState("")
   const [promoLoading, setPromoLoading] = useState(false)
   const [promoResult, setPromoResult] = useState<{ valid: boolean; bonus?: number; message?: string } | null>(null)
@@ -99,29 +100,53 @@ function PaymentsContent() {
       return
     }
 
-    if (amountNumber > 10000) {
-      notify.error("Максимальная сумма разового пополнения — 10 000 ₽ (лимит провайдера)")
+    if (selectedMethod === "freekassa" && amountNumber > 100000) {
+      notify.error("Максимальная сумма разового пополнения FreeKassa — 100 000 ₽")
+      return
+    }
+
+    if (selectedMethod !== "freekassa" && amountNumber > 10000) {
+      notify.error("Максимальная сумма разового пополнения Platega — 10 000 ₽ (лимит провайдера)")
       return
     }
 
     setProcessing(true)
     try {
-      const res = await fetch("/api/platega/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: amountNumber,
-          promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
-          paymentMethod: selectedMethod === "platega_crypto" ? "crypto" : "sbp",
-        }),
-      })
+      if (selectedMethod === "freekassa") {
+        const res = await fetch("/api/freekassa/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: amountNumber,
+            promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
+          }),
+        })
 
-      const data = await res.json()
+        const data = await res.json()
 
-      if (res.ok && data.paymentUrl) {
-        window.location.href = data.paymentUrl
+        if (res.ok && data.paymentUrl) {
+          window.location.href = data.paymentUrl
+        } else {
+          notify.error(data.error || "Ошибка создания платежа FreeKassa")
+        }
       } else {
-        notify.error(data.error || "Ошибка создания платежа Platega")
+        const res = await fetch("/api/platega/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: amountNumber,
+            promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
+            paymentMethod: selectedMethod === "platega_crypto" ? "crypto" : "sbp",
+          }),
+        })
+
+        const data = await res.json()
+
+        if (res.ok && data.paymentUrl) {
+          window.location.href = data.paymentUrl
+        } else {
+          notify.error(data.error || "Ошибка создания платежа Platega")
+        }
       }
     } catch {
       notify.error("Ошибка сети при создании платежа")
@@ -148,7 +173,7 @@ function PaymentsContent() {
             <Check className="size-8 text-emerald-400" />
           </div>
           <h1 className="font-heading text-2xl font-bold mb-2">Оплата принята</h1>
-          <p className="text-sm text-muted-foreground mb-2">Платёж Platega успешно зарегистрирован</p>
+          <p className="text-sm text-muted-foreground mb-2">Платёж успешно зарегистрирован и обрабатывается</p>
           <p className="text-xs font-mono text-muted-foreground/60 mb-6 truncate">Заказ: {orderId}</p>
           <Link
             href="/client/billing"
@@ -185,11 +210,20 @@ function PaymentsContent() {
 
   const methods = [
     {
+      id: "freekassa" as const,
+      name: "FreeKassa (Карты, СБП, Крипта, Кошельки)",
+      subtitle: "Моментальное пополнение: МИР, Visa, Mastercard, СБП QR, ЮMoney, USDT, BTC",
+      badges: ["По умолчанию", "Карты РФ", "СБП", "Крипта", "Кошельки"],
+      popular: true,
+      Icon: CreditCard,
+      color: "text-amber-400",
+    },
+    {
       id: "platega_sbp" as const,
       name: "СБП НСПК (Platega)",
       subtitle: "Оплата по QR-коду и по ссылке из любого банковского приложения РФ (НСПК)",
       badges: ["СБП НСПК", "8.5%", "Без задержек"],
-      popular: true,
+      popular: false,
       Icon: QrCode,
       color: "text-emerald-400",
     },
@@ -200,7 +234,7 @@ function PaymentsContent() {
       badges: ["Криптоплатежи", "5%", "USDT / TON"],
       popular: false,
       Icon: Bitcoin,
-      color: "text-amber-400",
+      color: "text-blue-400",
     },
   ]
 
@@ -216,16 +250,18 @@ function PaymentsContent() {
           Вернуться к балансу
         </Link>
 
-        {/* Кодовое слово и инфо проверки для банка */}
+        {/* Инфо-блок шлюза */}
         <div className="mb-4 rounded-2xl border border-primary/30 bg-primary/10 p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-muted-foreground">Проверка эквайринга:</span>
+            <span className="text-muted-foreground">Платёжный процессинг:</span>
             <span className="font-mono font-bold text-foreground bg-background/60 px-2 py-0.5 rounded-md border border-white/10">
-              плаtega
+              {selectedMethod === "freekassa" ? "FreeKassa" : "Platega"}
             </span>
           </div>
-          <span className="text-[11px] text-muted-foreground font-medium">Лимит: 10 000 ₽</span>
+          <span className="text-[11px] text-muted-foreground font-medium">
+            Лимит: {selectedMethod === "freekassa" ? "100 000 ₽" : "10 000 ₽"}
+          </span>
         </div>
 
         {/* Главная карточка */}
@@ -246,21 +282,21 @@ function PaymentsContent() {
                   {amountNumber.toLocaleString("ru-RU")}{" "}
                   <span className="text-xl font-normal text-muted-foreground">₽</span>
                 </h1>
-                <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-                  Провайдер: Platega
+                <span className="text-xs font-medium text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
+                  {selectedMethod === "freekassa" ? "Шлюз: FreeKassa" : "Шлюз: Platega"}
                 </span>
               </div>
-              {amountNumber > 10000 && (
+              {selectedMethod !== "freekassa" && amountNumber > 10000 && (
                 <p className="text-xs text-rose-400 mt-2 font-medium">
-                  ⚠️ Сумма превышает установленный лимит банка (макс. 10 000 ₽ за одну транзакцию).
+                  ⚠️ Сумма превышает лимит шлюза Platega (макс. 10 000 ₽). Выберите FreeKassa для сумм до 100 000 ₽.
                 </p>
               )}
             </div>
 
-            {/* Выбор метода оплаты Platega */}
+            {/* Выбор метода оплаты */}
             <div className="space-y-2.5">
               <label className="text-xs font-semibold text-foreground/90 block">
-                Выберите метод оплаты (Platega):
+                Выберите платёжную систему:
               </label>
 
               <div className="space-y-2.5">
@@ -282,7 +318,13 @@ function PaymentsContent() {
                         <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border border-white/10 ${
                           isSelected ? "bg-primary/20" : "bg-muted/40"
                         }`}>
-                          <Icon className={`size-5.5 ${method.color}`} />
+                          {method.id === "freekassa" ? (
+                            <div className="relative size-6 flex items-center justify-center">
+                              <Image src="/freekassa.svg" alt="FreeKassa" width={24} height={24} className="size-6 object-contain" />
+                            </div>
+                          ) : (
+                            <Icon className={`size-5.5 ${method.color}`} />
+                          )}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
@@ -290,8 +332,8 @@ function PaymentsContent() {
                               {method.name}
                             </span>
                             {method.popular && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                Рекомендуем
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                По умолчанию
                               </span>
                             )}
                           </div>
@@ -395,23 +437,23 @@ function PaymentsContent() {
             {/* Кнопка оплаты */}
             <button
               onClick={handlePayment}
-              disabled={processing || amountNumber < 10 || amountNumber > 10000}
+              disabled={processing || amountNumber < 10 || (selectedMethod !== "freekassa" && amountNumber > 10000) || amountNumber > 100000}
               className="w-full flex items-center justify-center gap-2 py-4 bg-foreground text-background rounded-2xl text-sm font-bold hover:bg-foreground/90 disabled:opacity-50 transition-all hover:scale-[1.01] active:scale-[0.99] shadow-xl cursor-pointer font-heading"
             >
               {processing ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Переход к шлюзу Platega...
+                  Переход к шлюзу {selectedMethod === "freekassa" ? "FreeKassa" : "Platega"}...
                 </>
               ) : (
                 <>
                   <Zap className="size-4 fill-current" />
-                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через Platega
+                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через {selectedMethod === "freekassa" ? "FreeKassa" : "Platega"}
                 </>
               )}
             </button>
 
-            {/* Документация и ссылки для банка */}
+            {/* Документация и ссылки */}
             <div className="pt-3 border-t border-white/10 space-y-2 text-[11px] text-muted-foreground">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link href="/terms" className="hover:text-foreground underline underline-offset-2 flex items-center gap-1">
@@ -429,7 +471,7 @@ function PaymentsContent() {
               </div>
 
               <div className="text-center text-[10px] text-muted-foreground/60 pt-1">
-                Передача данных защищена 256-bit SSL. Провайдер платежей Platega. Кодовое слово: плаtega
+                Передача данных защищена 256-bit SSL шифрованием. Моментальное зачисление средств на баланс.
               </div>
             </div>
           </div>

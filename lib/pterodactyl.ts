@@ -555,3 +555,29 @@ export async function getNodeStats(nodeId: number): Promise<{
     },
   }
 }
+
+
+export async function transferServer(
+  serverId: number,
+  targetNodeId: number,
+  allocationId?: number,
+  additionalAllocations: number[] = []
+): Promise<void> {
+  let primaryAllocationId = allocationId
+  if (!primaryAllocationId) {
+    const freeAlloc = await findFreeAllocation(targetNodeId)
+    if (!freeAlloc) {
+      throw new Error(`На целевой ноде (ID: ${targetNodeId}) нет свободных портов (аллокаций). Добавьте свободную аллокацию в панели Pterodactyl.`)
+    }
+    primaryAllocationId = freeAlloc.id
+  }
+
+  await pterodactylFetch(`/servers/${serverId}/transfer`, {
+    method: 'POST',
+    body: JSON.stringify({
+      node_id: targetNodeId,
+      allocation_id: primaryAllocationId,
+      additional_allocations: additionalAllocations,
+    }),
+  })
+}

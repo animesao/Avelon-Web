@@ -203,40 +203,40 @@ export function BillingTab({ user, servers }: BillingTabProps) {
               <span>Перейти к оплате {currentPayAmount >= 10 && currentPayAmount <= 10000 ? `${currentPayAmount} ₽` : ''}</span>
             </button>
 
-            {/* Поддерживаемые платежные методы Platega */}
+            {/* Поддерживаемые платежные методы */}
             <div className="pt-4 border-t border-border/40 space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-foreground/80">Платёжный шлюз Platega:</span>
-                <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Активен
+                <span className="font-medium text-foreground/80">Платёжные системы:</span>
+                <span className="text-[11px] text-amber-400 font-medium flex items-center gap-1">
+                  <span className="size-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  FreeKassa (По умолчанию)
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-accent/30 border border-border/60">
+                  <div className="size-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                    <CreditCard className="size-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-bold text-foreground">FreeKassa</p>
+                      <span className="text-[10px] font-semibold text-emerald-400">Основной</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground truncate">Карты РФ, СБП, ЮMoney, Крипта</p>
+                  </div>
+                </div>
+
                 <div className="flex items-center gap-3 p-3 rounded-2xl bg-accent/30 border border-border/60">
                   <div className="size-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
                     <QrCode className="size-4.5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-foreground">СБП НСПК</p>
-                      <span className="text-[10px] font-semibold text-emerald-400">8.5%</span>
+                      <p className="text-xs font-bold text-foreground">Platega (СБП & Крипта)</p>
+                      <span className="text-[10px] font-semibold text-emerald-400">Резервный</span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground truncate">QR + оплата по ссылке из банка</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-accent/30 border border-border/60">
-                  <div className="size-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-                    <Bitcoin className="size-4.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-foreground">Криптоплатежи</p>
-                      <span className="text-[10px] font-semibold text-amber-400">5%</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground truncate">USDT (TRC20, TON), TON, BTC</p>
+                    <p className="text-[10px] text-muted-foreground truncate">QR-код банка и криптовалюты</p>
                   </div>
                 </div>
               </div>
