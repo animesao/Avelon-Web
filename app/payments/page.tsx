@@ -40,7 +40,7 @@ function PaymentsContent() {
 
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [selectedMethod, setSelectedMethod] = useState<"freekassa" | "platega_sbp" | "platega_crypto">("freekassa")
+  const [selectedMethod, setSelectedMethod] = useState<"freekassa" | "freekassa_sbp" | "freekassa_card" | "platega_sbp" | "platega_crypto">("freekassa_sbp")
   const [promoCode, setPromoCode] = useState("")
   const [promoLoading, setPromoLoading] = useState(false)
   const [promoResult, setPromoResult] = useState<{ valid: boolean; bonus?: number; message?: string } | null>(null)
@@ -100,25 +100,27 @@ function PaymentsContent() {
       return
     }
 
-    if (selectedMethod === "freekassa" && amountNumber > 100000) {
+    if (selectedMethod.startsWith("freekassa") && amountNumber > 100000) {
       notify.error("Максимальная сумма разового пополнения FreeKassa — 100 000 ₽")
       return
     }
 
-    if (selectedMethod !== "freekassa" && amountNumber > 10000) {
+    if (!selectedMethod.startsWith("freekassa") && amountNumber > 10000) {
       notify.error("Максимальная сумма разового пополнения Platega — 10 000 ₽ (лимит провайдера)")
       return
     }
 
     setProcessing(true)
     try {
-      if (selectedMethod === "freekassa") {
+      if (selectedMethod.startsWith("freekassa")) {
+        const methodId = selectedMethod === "freekassa_card" ? 36 : 44
         const res = await fetch("/api/freekassa/create", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             amount: amountNumber,
             promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
+            methodId,
           }),
         })
 
@@ -210,11 +212,20 @@ function PaymentsContent() {
 
   const methods = [
     {
-      id: "freekassa" as const,
-      name: "FreeKassa (Карты, СБП, Крипта, Кошельки)",
-      subtitle: "Моментальное пополнение: МИР, Visa, Mastercard, СБП QR, ЮMoney, USDT, BTC",
-      badges: ["По умолчанию", "Карты РФ", "СБП", "Крипта", "Кошельки"],
+      id: "freekassa_sbp" as const,
+      name: "СБП QR-код (FreeKassa)",
+      subtitle: "Оплата по QR-коду и по ссылке в приложении любого банка РФ",
+      badges: ["По умолчанию", "СБП QR", "Мгновенно"],
       popular: true,
+      Icon: QrCode,
+      color: "text-amber-400",
+    },
+    {
+      id: "freekassa_card" as const,
+      name: "Банковские карты РФ (FreeKassa)",
+      subtitle: "МИР, Visa, Mastercard любых российских банков",
+      badges: ["Карты РФ", "МИР / Visa / MC"],
+      popular: false,
       Icon: CreditCard,
       color: "text-amber-400",
     },
@@ -222,7 +233,7 @@ function PaymentsContent() {
       id: "platega_sbp" as const,
       name: "СБП НСПК (Platega)",
       subtitle: "Оплата по QR-коду и по ссылке из любого банковского приложения РФ (НСПК)",
-      badges: ["СБП НСПК", "8.5%", "Без задержек"],
+      badges: ["СБП НСПК", "8.5%", "Резерв"],
       popular: false,
       Icon: QrCode,
       color: "text-emerald-400",
@@ -256,11 +267,11 @@ function PaymentsContent() {
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-muted-foreground">Платёжный процессинг:</span>
             <span className="font-mono font-bold text-foreground bg-background/60 px-2 py-0.5 rounded-md border border-white/10">
-              {selectedMethod === "freekassa" ? "FreeKassa" : "Platega"}
+              {selectedMethod.startsWith("freekassa") ? "FreeKassa" : "Platega"}
             </span>
           </div>
           <span className="text-[11px] text-muted-foreground font-medium">
-            Лимит: {selectedMethod === "freekassa" ? "100 000 ₽" : "10 000 ₽"}
+            Лимит: {selectedMethod.startsWith("freekassa") ? "100 000 ₽" : "10 000 ₽"}
           </span>
         </div>
 
@@ -283,10 +294,10 @@ function PaymentsContent() {
                   <span className="text-xl font-normal text-muted-foreground">₽</span>
                 </h1>
                 <span className="text-xs font-medium text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
-                  {selectedMethod === "freekassa" ? "Шлюз: FreeKassa" : "Шлюз: Platega"}
+                  {selectedMethod.startsWith("freekassa") ? "Шлюз: FreeKassa" : "Шлюз: Platega"}
                 </span>
               </div>
-              {selectedMethod !== "freekassa" && amountNumber > 10000 && (
+              {!selectedMethod.startsWith("freekassa") && amountNumber > 10000 && (
                 <p className="text-xs text-rose-400 mt-2 font-medium">
                   ⚠️ Сумма превышает лимит шлюза Platega (макс. 10 000 ₽). Выберите FreeKassa для сумм до 100 000 ₽.
                 </p>
@@ -318,7 +329,7 @@ function PaymentsContent() {
                         <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border border-white/10 ${
                           isSelected ? "bg-primary/20" : "bg-muted/40"
                         }`}>
-                          {method.id === "freekassa" ? (
+                          {method.id.startsWith("freekassa") ? (
                             <div className="relative size-6 flex items-center justify-center">
                               <Image src="/freekassa.svg" alt="FreeKassa" width={24} height={24} className="size-6 object-contain" />
                             </div>
@@ -437,18 +448,18 @@ function PaymentsContent() {
             {/* Кнопка оплаты */}
             <button
               onClick={handlePayment}
-              disabled={processing || amountNumber < 10 || (selectedMethod !== "freekassa" && amountNumber > 10000) || amountNumber > 100000}
+              disabled={processing || amountNumber < 10 || (!selectedMethod.startsWith("freekassa") && amountNumber > 10000) || amountNumber > 100000}
               className="w-full flex items-center justify-center gap-2 py-4 bg-foreground text-background rounded-2xl text-sm font-bold hover:bg-foreground/90 disabled:opacity-50 transition-all hover:scale-[1.01] active:scale-[0.99] shadow-xl cursor-pointer font-heading"
             >
               {processing ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Переход к шлюзу {selectedMethod === "freekassa" ? "FreeKassa" : "Platega"}...
+                  Переход к оплате {selectedMethod.startsWith("freekassa") ? "FreeKassa" : "Platega"}...
                 </>
               ) : (
                 <>
                   <Zap className="size-4 fill-current" />
-                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через {selectedMethod === "freekassa" ? "FreeKassa" : "Platega"}
+                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через {selectedMethod.startsWith("freekassa") ? "FreeKassa" : "Platega"}
                 </>
               )}
             </button>

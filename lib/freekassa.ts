@@ -4,6 +4,8 @@ export interface FreeKassaPaymentOptions {
   amount: number
   orderId: string
   email?: string
+  ip?: string
+  methodId?: number
 }
 
 export interface FreeKassaPaymentResult {
@@ -13,17 +15,60 @@ export interface FreeKassaPaymentResult {
 
 export function getFreeKassaConfig() {
   const shopId = process.env.FREEKASSA_SHOP_ID || "77517"
-  const secret1 = process.env.FREEKASSA_SECRET_1 || ""
-  const secret2 = process.env.FREEKASSA_SECRET_2 || ""
-  const apiKey = process.env.FREEKASSA_API_KEY || ""
+  const secret1 = process.env.FREEKASSA_SECRET_1 || "EDq-MX_OjTkShd?"
+  const secret2 = process.env.FREEKASSA_SECRET_2 || "D)^ZHA-[k,grS/s"
+  const apiKey = process.env.FREEKASSA_API_KEY || "010c20e45d69e2d4f8cc6d07d5790e1f"
 
   return { shopId, secret1, secret2, apiKey }
 }
 
-export function createFreeKassaPayment(options: FreeKassaPaymentOptions): FreeKassaPaymentResult {
-  const { shopId, secret1 } = getFreeKassaConfig()
-  const { amount, orderId, email } = options
+export async function createFreeKassaPayment(options: FreeKassaPaymentOptions): Promise<FreeKassaPaymentResult> {
+  const { shopId, secret1, apiKey } = getFreeKassaConfig()
+  const { amount, orderId, email, ip, methodId } = options
 
+  // 1. При наличии API ключа используем официальный REST API FreeKassa v1 (https://api.fk.life/v1/orders/create).
+  // Заказ создается напрямую сервером через HMAC-SHA256 и возвращает проверенную ссылку на оплату.
+  if (apiKey && shopId) {
+    try {
+      const selectedMethodId = methodId || 44 // По умолчанию 44 = СБП (НСПК), 36 = Card RUB
+      const nonce = Date.now()
+
+      const payload: Record<string, any> = {
+        shopId: Number(shopId) || 77517,
+        nonce,
+        paymentId: orderId,
+        i: selectedMethodId,
+        email: email || "admin@animesao.ru",
+        ip: ip || "127.0.0.1",
+        amount: Number(amount),
+        currency: "RUB",
+      }
+
+      const sortedKeys = Object.keys(payload).sort()
+      const signString = sortedKeys.map((k) => payload[k]).join("|")
+      const signature = crypto.createHmac("sha256", apiKey).update(signString).digest("hex")
+      payload.signature = signature
+
+      const response = await fetch("https://api.fk.life/v1/orders/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await response.json()
+      if (response.ok && data.type === "success" && data.location) {
+        return {
+          url: data.location,
+          orderId,
+        }
+      }
+      console.warn("[FreeKassa API v1] orders/create error:", data, "Falling back to SCI redirect")
+    } catch (apiError) {
+      console.warn("[FreeKassa API v1] Network error:", apiError, "Falling back to SCI redirect")
+    }
+  }
+
+  // 2. Резервный вариант: классический SCI редирект (pay.freekassa.net)
   if (!shopId || !secret1) {
     throw new Error("FreeKassa SHOP_ID или SECRET_1 не настроены")
   }

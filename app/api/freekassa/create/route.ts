@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { amount, promoCode } = body
+    const { amount, promoCode, methodId } = body
 
     if (!amount || typeof amount !== "number" || amount < 10) {
       return NextResponse.json({ error: "Минимальная сумма: 10 ₽" }, { status: 400 })
@@ -76,10 +76,16 @@ export async function POST(request: NextRequest) {
 
     const orderId = `${userId}_${Date.now()}_${promoId || "none"}`
 
-    const payment = createFreeKassaPayment({
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || 
+               request.headers.get("x-real-ip") || 
+               "127.0.0.1"
+
+    const payment = await createFreeKassaPayment({
       amount,
       orderId,
       email: user.email,
+      ip,
+      methodId: methodId ? Number(methodId) : 44,
     })
 
     await prisma.transaction.create({
