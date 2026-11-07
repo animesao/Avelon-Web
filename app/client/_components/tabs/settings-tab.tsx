@@ -3,11 +3,13 @@
 import { 
   Settings, Shield, Link2, LogOut, Plus, Check, ExternalLink, 
   RefreshCw, Eye, EyeOff, Copy, Loader2, Mail, CheckCircle, 
-  XCircle, User as UserIcon, Key, AlertTriangle, Sparkles
+  XCircle, User as UserIcon, Key, AlertTriangle, Sparkles,
+  ShieldCheck, ShieldAlert, Smartphone
 } from "lucide-react"
 import { User } from "../types"
 import { useState } from "react"
 import { VerifyEmailModal } from "../modals/verify-email-modal"
+import { TwoFactorSetupModal, TwoFactorDisableModal } from "../modals/two-factor-modal"
 import { notify } from "@/lib/notify"
 
 interface PteroAccount {
@@ -50,6 +52,30 @@ export function SettingsTab({
   const [showVerifyModal, setShowVerifyModal] = useState(false)
   const [userName, setUserName] = useState(user.name || '')
   const [savingName, setSavingName] = useState(false)
+
+  const [show2FASetupModal, setShow2FASetupModal] = useState(false)
+  const [show2FADisableModal, setShow2FADisableModal] = useState(false)
+  const [twoFactorSetupData, setTwoFactorSetupData] = useState<{ secret: string; qrCode: string } | null>(null)
+  const [loading2FASetup, setLoading2FASetup] = useState(false)
+  const [is2FAEnabled, setIs2FAEnabled] = useState(Boolean(user.twoFactorEnabled))
+
+  const handleStart2FASetup = async () => {
+    setLoading2FASetup(true)
+    try {
+      const res = await fetch('/api/user/2fa/setup', { method: 'POST' })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setTwoFactorSetupData({ secret: data.secret, qrCode: data.qrCode })
+        setShow2FASetupModal(true)
+      } else {
+        notify.error(data.error || 'Не удалось начать настройку 2FA')
+      }
+    } catch {
+      notify.error('Ошибка сети при запросе настройки 2FA')
+    } finally {
+      setLoading2FASetup(false)
+    }
+  }
 
   const handleResendVerification = async () => {
     if (onResendVerification) {
@@ -233,11 +259,48 @@ export function SettingsTab({
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-accent/20 border border-border/40 space-y-1">
-              <p className="text-xs font-semibold text-foreground">Двухфакторная защита</p>
+            <div className="p-4 rounded-2xl bg-accent/20 border border-border/40 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <p className="text-xs font-semibold text-foreground">Двухфакторная защита (2FA)</p>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                    is2FAEnabled 
+                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+                      : 'bg-muted text-muted-foreground border-border/40'
+                  }`}>
+                    {is2FAEnabled ? 'Включена' : 'Отключена'}
+                  </span>
+                </div>
+              </div>
+
               <p className="text-xs text-muted-foreground">
-                Уведомления о входе и важные коды безопасности отправляются на ваш подтверждённый email.
+                {is2FAEnabled 
+                  ? 'Ваш аккаунт надёжно защищён. При входе запрашивается 6-значный одноразовый код из приложения аутентификатора.' 
+                  : 'Защитите аккаунт подтверждением входа через Google Authenticator, 2FAS или Яндекс Ключ.'}
               </p>
+
+              <div className="pt-1">
+                {is2FAEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => setShow2FADisableModal(true)}
+                    className="w-full py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-400 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <ShieldAlert className="size-3.5" />
+                    <span>Отключить 2FA</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStart2FASetup}
+                    disabled={loading2FASetup}
+                    className="w-full py-2.5 rounded-xl bg-foreground text-background font-semibold text-xs hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    {loading2FASetup ? <Loader2 className="size-3.5 animate-spin" /> : <Smartphone className="size-3.5" />}
+                    <span>Подключить 2FA (Google Authenticator)</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -375,6 +438,32 @@ export function SettingsTab({
           email={user.email}
           onClose={() => setShowVerifyModal(false)}
           onSuccess={handleVerificationSuccess}
+        />
+      )}
+
+      {show2FASetupModal && (
+        <TwoFactorSetupModal
+          isOpen={show2FASetupModal}
+          initialData={twoFactorSetupData}
+          onClose={() => {
+            setShow2FASetupModal(false)
+            setTwoFactorSetupData(null)
+          }}
+          onSuccess={() => {
+            setIs2FAEnabled(true)
+            window.location.reload()
+          }}
+        />
+      )}
+
+      {show2FADisableModal && (
+        <TwoFactorDisableModal
+          isOpen={show2FADisableModal}
+          onClose={() => setShow2FADisableModal(false)}
+          onSuccess={() => {
+            setIs2FAEnabled(false)
+            window.location.reload()
+          }}
         />
       )}
     </div>

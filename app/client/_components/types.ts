@@ -23,6 +23,7 @@ export interface User {
   balance: number
   role: string
   emailVerified: boolean
+  twoFactorEnabled?: boolean
 }
 
 export interface ServerData {

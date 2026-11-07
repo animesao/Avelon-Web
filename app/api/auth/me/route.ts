@@ -40,6 +40,7 @@ export async function GET(request: NextRequest) {
         role: true,
         pterodactylId: true,
         emailVerified: true,
+        twoFactorEnabled: true,
         createdAt: true,
       },
     })

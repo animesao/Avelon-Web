@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { X, Eye, EyeOff, Loader2, AtSign, KeyRound, UserCircle2, Fingerprint, UserRoundPlus, ArrowLeft, Mail } from "lucide-react"
+import { X, Eye, EyeOff, Loader2, AtSign, KeyRound, UserCircle2, Fingerprint, UserRoundPlus, ArrowLeft, Mail, ShieldCheck } from "lucide-react"
 import { Logo } from "@/components/logo"
 
 interface AuthModalProps {
@@ -11,7 +11,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
-  const [mode, setMode] = useState<"login" | "register" | "forgot" | "verify">("login")
+  const [mode, setMode] = useState<"login" | "register" | "forgot" | "verify" | "2fa">("login")
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -24,6 +24,12 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   const [verifyCode, setVerifyCode] = useState(["", "", "", "", "", ""])
   const [resendCooldown, setResendCooldown] = useState(0)
   const codeInputRefs = useRef<(HTMLInputElement | null)[]>([])
+  
+  // 2FA state
+  const [temp2faToken, setTemp2faToken] = useState<string | null>(null)
+  const [twoFactorCode, setTwoFactorCode] = useState("")
+  const [useBackupCode, setUseBackupCode] = useState(false)
+  const [backupCodeInput, setBackupCodeInput] = useState("")
   
   const [formData, setFormData] = useState({
     email: "",
@@ -282,6 +288,17 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
         return
       }
 
+      // Если аккаунт защищён 2FA
+      if (loginData.requires2FA) {
+        setTemp2faToken(loginData.tempToken)
+        setMode("2fa")
+        setTwoFactorCode("")
+        setBackupCodeInput("")
+        setUseBackupCode(false)
+        setIsLoading(false)
+        return
+      }
+
       onSuccess?.()
       handleClose()
     } catch {
@@ -289,6 +306,46 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
     }
     
     setIsLoading(false)
+  }
+
+  const handleVerify2FA = async (e?: React.FormEvent, directCode?: string) => {
+    if (e) e.preventDefault()
+    if (!temp2faToken) return
+
+    const codeToVerify = (directCode || (useBackupCode ? backupCodeInput : twoFactorCode)).trim()
+    if (!codeToVerify) {
+      setError(useBackupCode ? 'Введите резервный код' : 'Введите 6-значный код')
+      return
+    }
+
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const res = await fetch('/api/auth/2fa/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tempToken: temp2faToken,
+          code: codeToVerify,
+        }),
+      })
+      const data = await res.json()
+
+      if (!res.ok) {
+        setError(data.error || 'Неверный код подтверждения')
+        setTwoFactorCode("")
+        setIsLoading(false)
+        return
+      }
+
+      onSuccess?.()
+      handleClose()
+    } catch {
+      setError('Ошибка сети при проверке 2FA')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -306,6 +363,10 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
       setVerifyCode(["", "", "", "", "", ""])
       setVerifyEmail("")
       setResendCooldown(0)
+      setTemp2faToken(null)
+      setTwoFactorCode("")
+      setUseBackupCode(false)
+      setBackupCodeInput("")
     }, 400)
   }
 
@@ -411,6 +472,151 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                 <ArrowLeft className="size-3.5" />
                 <span>Изменить email</span>
               </button>
+            </div>
+          </div>
+        </div>
+
+        <style jsx>{`
+          @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+            20%, 40%, 60%, 80% { transform: translateX(4px); }
+          }
+          .animate-shake { animation: shake 0.5s ease-in-out; }
+        `}</style>
+      </div>
+    )
+  }
+
+  // 2FA Verification UI
+  if (mode === "2fa") {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden">
+        <div 
+          className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-all duration-400 ${isAnimating ? "opacity-100" : "opacity-0"}`}
+          onClick={handleClose}
+        />
+        
+        <div 
+          className={`relative w-full max-w-sm transition-all duration-400 ease-out ${
+            isAnimating ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-4"
+          } ${shake ? "animate-shake" : ""}`}
+          style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
+        >
+          <div className="relative bg-card/80 backdrop-blur-xl rounded-2xl shadow-2xl overflow-hidden border border-border">
+            <button onClick={handleClose} className="absolute top-3 right-3 z-10 p-1.5 rounded-lg bg-muted/50 hover:bg-red-500/20 group">
+              <X className="size-4 text-muted-foreground group-hover:text-red-500" />
+            </button>
+
+            <div className="relative p-6">
+              {/* Header */}
+              <div className="text-center mb-6">
+                <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-primary/20">
+                  <ShieldCheck className="size-8 text-primary" />
+                </div>
+                <h2 className="font-heading text-xl font-bold text-foreground mb-1">Двухфакторная защита</h2>
+                <p className="text-xs text-muted-foreground">
+                  {useBackupCode
+                    ? "Введите один из ваших 8-значных резервных кодов"
+                    : "Введите 6-значный одноразовый код из приложения аутентификатора"}
+                </p>
+              </div>
+
+              {/* Error */}
+              <div className={`overflow-hidden transition-all duration-300 ${error ? "max-h-20 opacity-100 mb-4" : "max-h-0 opacity-0 mb-0"}`}>
+                <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs text-center">
+                  {error}
+                </div>
+              </div>
+
+              <form onSubmit={handleVerify2FA} className="space-y-4">
+                {!useBackupCode ? (
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground mb-2 text-center">
+                      Код подтверждения
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
+                      autoFocus
+                      placeholder="••••••"
+                      value={twoFactorCode}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 6)
+                        setTwoFactorCode(val)
+                        setError(null)
+                        if (val.length === 6) {
+                          handleVerify2FA(undefined, val)
+                        }
+                      }}
+                      disabled={isLoading}
+                      className="w-full text-center tracking-[0.5em] text-2xl font-mono font-bold bg-background/50 border-2 border-border/40 rounded-xl py-3 focus:border-primary focus:outline-none focus:shadow-[0_0_0_4px_rgba(var(--primary),0.1)] transition-all disabled:opacity-50"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground mb-2 text-center">
+                      Резервный код восстановления
+                    </label>
+                    <input
+                      type="text"
+                      autoFocus
+                      placeholder="XXXX-XXXX"
+                      value={backupCodeInput}
+                      onChange={(e) => {
+                        setBackupCodeInput(e.target.value.toUpperCase())
+                        setError(null)
+                      }}
+                      disabled={isLoading}
+                      className="w-full text-center tracking-widest text-lg font-mono font-bold bg-background/50 border-2 border-border/40 rounded-xl py-3 focus:border-primary focus:outline-none focus:shadow-[0_0_0_4px_rgba(var(--primary),0.1)] transition-all disabled:opacity-50"
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isLoading || (!useBackupCode ? twoFactorCode.length < 6 : !backupCodeInput.trim())}
+                  className="w-full py-3 px-4 rounded-xl font-medium text-sm text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 shadow-lg shadow-primary/20 transition-all flex items-center justify-center gap-2"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      <span>Проверяем...</span>
+                    </>
+                  ) : (
+                    <span>Подтвердить вход</span>
+                  )}
+                </button>
+              </form>
+
+              {/* Mode switch & Back */}
+              <div className="mt-5 pt-4 border-t border-border/40 flex flex-col items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUseBackupCode(!useBackupCode)
+                    setError(null)
+                  }}
+                  className="text-xs text-primary hover:underline transition-colors"
+                >
+                  {useBackupCode ? "← Войти по коду из приложения" : "Использовать резервный код"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("login")
+                    setTemp2faToken(null)
+                    setError(null)
+                  }}
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  <span>Вернуться к форме логина</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

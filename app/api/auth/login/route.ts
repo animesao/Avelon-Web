@@ -67,6 +67,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Неверный email или пароль' }, { status: 401 })
     }
 
+    // Если у пользователя подключена двухфакторная аутентификация (2FA)
+    if (user.twoFactorEnabled && user.twoFactorSecret) {
+      const tempToken = jwt.sign(
+        { 
+          userId: user.id, 
+          purpose: '2fa_login'
+        },
+        JWT_SECRET,
+        { expiresIn: '5m' }
+      )
+
+      return NextResponse.json({
+        requires2FA: true,
+        tempToken,
+        email: user.email,
+      })
+    }
+
     const token = jwt.sign(
       { 
         userId: user.id, 
@@ -98,6 +116,7 @@ export async function POST(request: NextRequest) {
         name: user.name,
         balance: user.balance,
         role: user.role,
+        twoFactorEnabled: user.twoFactorEnabled,
       },
     })
 
