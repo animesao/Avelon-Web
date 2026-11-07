@@ -13,7 +13,7 @@ import {
   Globe, Cpu, HardDrive, MemoryStick, Link2, Unlink, Home, Search,
   Zap, Shield, LogOut, Wallet, AlertCircle,
   Activity, Cloud, Mail, FileText, BarChart3, Heart, Target,
-  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift, Headphones, Sliders, ArrowRightLeft
+  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift, Headphones, Sliders, ArrowRightLeft, ExternalLink
 } from "lucide-react"
 import { AdminSidebar } from "./_components/admin-sidebar"
 import { AdminNotificationsTab } from "./_components/admin-notifications-tab"
@@ -1575,18 +1575,27 @@ export default function AdminPage() {
                             <button onClick={() => serverAction(server.id, 'unsuspend')} className="text-xs px-2.5 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 transition-colors">Unsuspend</button>
                           )}
                           {server.status !== 'DELETED' && (
-                            <button 
-                              onClick={() => {
-                                setTransferModalServer(server)
-                                const otherNode = nodes.find(n => n.id !== server.node?.id && n.isActive)
-                                setTransferTargetNodeId(otherNode?.id || '')
-                              }} 
-                              className="text-xs px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors flex items-center gap-1 font-medium cursor-pointer"
-                              title="Перенести этот сервер на другую ноду"
-                            >
-                              <ArrowRightLeft className="size-3" />
-                              <span>Перенести</span>
-                            </button>
+                            <>
+                              <button 
+                                onClick={() => {
+                                  setTransferModalServer(server)
+                                  const otherNode = nodes.find(n => n.id !== server.node?.id && n.isActive)
+                                  setTransferTargetNodeId(otherNode?.id || '')
+                                }} 
+                                className="text-xs px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors flex items-center gap-1 font-medium cursor-pointer"
+                                title="Перенести этот сервер на другую ноду"
+                              >
+                                <ArrowRightLeft className="size-3" />
+                                <span>Перенести</span>
+                              </button>
+                              <button
+                                onClick={() => serverAction(server.id, 'sync_pterodactyl')}
+                                className="size-7 rounded-lg bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
+                                title="Синхронизировать ноду и статус из Pterodactyl"
+                              >
+                                <RefreshCw className="size-3" />
+                              </button>
+                            </>
                           )}
                           {server.status !== 'DELETED' ? (
                             <>
@@ -3918,6 +3927,50 @@ export default function AdminPage() {
                 <p className="text-[11px] leading-relaxed text-amber-400/90">
                   Pterodactyl автоматически создаст архив сервера, перенесет его на выбранную ноду, выделит свободный порт и запустит сервер. В процессе миграции сервер будет временно недоступен.
                 </p>
+              </div>
+
+              <div className="flex items-center justify-between px-1 text-[11px]">
+                {transferModalServer.pterodactylId && (
+                  <a
+                    href={`https://panel.ayeronode.pw/admin/servers/view/${transferModalServer.pterodactylId}/manage`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300 underline"
+                  >
+                    <ExternalLink className="size-3" />
+                    <span>Открыть в Pterodactyl Admin</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setTransferLoading(true)
+                    try {
+                      const r = await fetch('/api/admin/servers', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'sync_pterodactyl', serverId: transferModalServer.id })
+                      })
+                      const d = await r.json()
+                      if (r.ok) {
+                        notify.success(d.message || 'Синхронизировано с Pterodactyl')
+                        setTransferModalServer(null)
+                        loadServers()
+                      } else {
+                        notify.error(d.error || 'Ошибка синхронизации')
+                      }
+                    } catch {
+                      notify.error('Ошибка синхронизации')
+                    } finally {
+                      setTransferLoading(false)
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground text-[11px] cursor-pointer"
+                  title="Синхронизировать ноду из Pterodactyl"
+                >
+                  <RefreshCw className="size-3" />
+                  <span>Синхронизировать ноду</span>
+                </button>
               </div>
             </div>
 

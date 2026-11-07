@@ -563,6 +563,13 @@ export async function transferServer(
   allocationId?: number,
   additionalAllocations: number[] = []
 ): Promise<void> {
+  const PTERODACTYL_URL = process.env.PTERODACTYL_URL
+  const PTERODACTYL_CLIENT_KEY = process.env.PTERODACTYL_CLIENT_KEY
+
+  if (!PTERODACTYL_URL || !PTERODACTYL_CLIENT_KEY) {
+    throw new Error('Ключ аккаунта администратора Pterodactyl (PTERODACTYL_CLIENT_KEY) не настроен в .env')
+  }
+
   let primaryAllocationId = allocationId
   if (!primaryAllocationId) {
     const freeAlloc = await findFreeAllocation(targetNodeId)
@@ -572,12 +579,37 @@ export async function transferServer(
     primaryAllocationId = freeAlloc.id
   }
 
-  await pterodactylFetch(`/servers/${serverId}/transfer`, {
+  const response = await fetch(`${PTERODACTYL_URL}/api/admin/servers/${serverId}/transfer`, {
     method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${PTERODACTYL_CLIENT_KEY}`,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
     body: JSON.stringify({
       node_id: targetNodeId,
       allocation_id: primaryAllocationId,
       additional_allocations: additionalAllocations,
     }),
+  })
+
+  if (!response.ok && response.status !== 204) {
+    const errorText = await response.text()
+    let errorDetail = `HTTP ${response.status}`
+    try {
+      const parsed = JSON.parse(errorText)
+      if (parsed.errors && Array.isArray(parsed.errors) && parsed.errors.length > 0) {
+        errorDetail = parsed.errors.map((e: any) => e.detail || e.message || JSON.stringify(e)).join('; ')
+      }
+    } catch {
+      errorDetail = errorText
+    }
+    throw new Error(`Ошибка переноса Pterodactyl: ${errorDetail}`)
+  }
+}
+
+export async function cancelServerTransfer(serverId: number): Promise<void> {
+  await pterodactylFetch(`/servers/${serverId}/transfer`, {
+    method: 'DELETE',
   })
 }

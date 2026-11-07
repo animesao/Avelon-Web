@@ -5,6 +5,7 @@ import {
   unsuspendServer, 
   deleteServer as deletePterodactylServer,
   getPterodactylServerStatus,
+  getPterodactylServer,
   transferServer
 } from '@/lib/pterodactyl'
 import { requireAdminAuth, verifyAdminAuth } from '@/lib/auth-admin'
@@ -194,8 +195,8 @@ export async function POST(request: NextRequest) {
           await prisma.server.update({
             where: { id: s.id },
             data: {
-              nodeId: targetNode.id,
-              locationId: matchingLocation?.id || s.locationId,
+              node: { connect: { id: targetNode.id } },
+              ...(matchingLocation ? { location: { connect: { id: matchingLocation.id } } } : {}),
               status: 'INSTALLING'
             }
           })
@@ -351,15 +352,15 @@ export async function POST(request: NextRequest) {
           ? await prisma.serverLocation.findFirst({ where: { countryCode: targetNode.countryCode } })
           : null
 
-        // Запуск переноса через Pterodactyl Application API
+        // Запуск переноса через Pterodactyl API
         await transferServer(server.pterodactylId, targetNode.pterodactylId)
 
         // Обновляем ноду и статус в базе данных
         await prisma.server.update({
           where: { id: serverId },
           data: {
-            nodeId: targetNode.id,
-            locationId: matchingLocation?.id || server.locationId,
+            node: { connect: { id: targetNode.id } },
+            ...(matchingLocation ? { location: { connect: { id: matchingLocation.id } } } : {}),
             status: 'INSTALLING',
           }
         })
@@ -379,6 +380,32 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           success: true,
           message: `Перенос сервера "${server.name}" на ноду "${targetNode.name}" успешно запущен`
+        })
+      }
+
+      case 'sync_pterodactyl': {
+        if (!server.pterodactylId) {
+          return NextResponse.json({ error: 'Сервер не привязан к Pterodactyl' }, { status: 400 })
+        }
+        const pteroServer = await getPterodactylServer(server.pterodactylId)
+        const matchingNode = await prisma.pterodactylNode.findFirst({
+          where: { pterodactylId: pteroServer.node }
+        })
+        const matchingLocation = matchingNode?.countryCode
+          ? await prisma.serverLocation.findFirst({ where: { countryCode: matchingNode.countryCode } })
+          : null
+
+        await prisma.server.update({
+          where: { id: serverId },
+          data: {
+            ...(matchingNode ? { node: { connect: { id: matchingNode.id } } } : {}),
+            ...(matchingLocation ? { location: { connect: { id: matchingLocation.id } } } : {}),
+            status: pteroServer.suspended ? 'SUSPENDED' : 'ACTIVE',
+          }
+        })
+        return NextResponse.json({
+          success: true,
+          message: `Сервер успешно синхронизирован с Pterodactyl. Нода: ${matchingNode?.name || pteroServer.node}`
         })
       }
 
