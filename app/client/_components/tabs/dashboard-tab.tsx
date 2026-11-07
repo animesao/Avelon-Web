@@ -24,6 +24,96 @@ interface OtherService {
   paidAmount: number | null
 }
 
+const serverStatusConfig: Record<string, { label: string; badgeClass: string; dotClass: string; iconClass: string }> = {
+  ACTIVE: {
+    label: 'Онлайн',
+    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    dotClass: 'bg-emerald-400 animate-pulse',
+    iconClass: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400',
+  },
+  OFF: {
+    label: 'Выключен',
+    badgeClass: 'bg-red-500/10 text-red-400 border border-red-500/20',
+    dotClass: 'bg-red-400',
+    iconClass: 'bg-red-500/10 border-red-500/25 text-red-400',
+  },
+  STOPPED: {
+    label: 'Выключен',
+    badgeClass: 'bg-red-500/10 text-red-400 border border-red-500/20',
+    dotClass: 'bg-red-400',
+    iconClass: 'bg-red-500/10 border-red-500/25 text-red-400',
+  },
+  INSTALLING: {
+    label: 'Установка',
+    badgeClass: 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
+    dotClass: 'bg-amber-400 animate-pulse',
+    iconClass: 'bg-amber-500/10 border-amber-500/25 text-amber-400',
+  },
+  SUSPENDED: {
+    label: 'Отключен',
+    badgeClass: 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
+    dotClass: 'bg-amber-400',
+    iconClass: 'bg-amber-500/10 border-amber-500/25 text-amber-400',
+  },
+  RESTARTING: {
+    label: 'Перезагружается',
+    badgeClass: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+    dotClass: 'bg-blue-400 animate-pulse',
+    iconClass: 'bg-blue-500/10 border-blue-500/25 text-blue-400',
+  },
+  DELETED: {
+    label: 'Удален',
+    badgeClass: 'bg-muted text-muted-foreground border border-border/40',
+    dotClass: 'bg-muted-foreground',
+    iconClass: 'bg-muted/40 border-border/40 text-muted-foreground',
+  },
+}
+
+const vdsStatusConfig: Record<string, { label: string; badgeClass: string; dotClass: string; iconClass: string }> = {
+  running: {
+    label: 'Работает',
+    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    dotClass: 'bg-emerald-400 animate-pulse',
+    iconClass: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400',
+  },
+  active: {
+    label: 'Активен',
+    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    dotClass: 'bg-emerald-400 animate-pulse',
+    iconClass: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400',
+  },
+  stopped: {
+    label: 'Остановлен',
+    badgeClass: 'bg-red-500/10 text-red-400 border border-red-500/20',
+    dotClass: 'bg-red-400',
+    iconClass: 'bg-red-500/10 border-red-500/25 text-red-400',
+  },
+  suspended: {
+    label: 'Приостановлен',
+    badgeClass: 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
+    dotClass: 'bg-amber-400',
+    iconClass: 'bg-amber-500/10 border-amber-500/25 text-amber-400',
+  },
+  installing: {
+    label: 'Установка',
+    badgeClass: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+    dotClass: 'bg-blue-400 animate-pulse',
+    iconClass: 'bg-blue-500/10 border-blue-500/25 text-blue-400',
+  },
+  creating: {
+    label: 'Создание',
+    badgeClass: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+    dotClass: 'bg-blue-400 animate-pulse',
+    iconClass: 'bg-blue-500/10 border-blue-500/25 text-blue-400',
+  },
+  pending: {
+    label: 'Ожидание',
+    badgeClass: 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
+    dotClass: 'bg-amber-400',
+    iconClass: 'bg-amber-500/10 border-amber-500/25 text-amber-400',
+  },
+}
+
 export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabProps) {
   const [otherServices, setOtherServices] = useState<{
     dedicated: OtherService[]
@@ -372,30 +462,27 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
             <div className="space-y-3">
               {/* Список обычных серверов (Pterodactyl) */}
               {servers.slice(0, 4).map((server) => {
-                const isActive = server.status === 'ACTIVE'
+                const status = serverStatusConfig[server.status] || {
+                  label: server.status || 'Ожидание',
+                  badgeClass: 'bg-muted text-muted-foreground border border-border/40',
+                  dotClass: 'bg-muted-foreground',
+                  iconClass: 'bg-muted/40 border-border/40 text-muted-foreground',
+                }
                 return (
                   <div
                     key={server.id}
                     className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 hover:bg-card/80 hover:border-border transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border ${
-                        isActive 
-                          ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400' 
-                          : 'bg-muted/40 border-border/40 text-muted-foreground'
-                      }`}>
+                      <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
                         <HardDrive className="size-5" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="font-heading font-semibold text-sm text-foreground truncate">{server.name}</p>
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${
-                            isActive 
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                              : 'bg-muted text-muted-foreground'
-                          }`}>
-                            <span className={`size-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-muted-foreground'}`} />
-                            {isActive ? 'Онлайн' : server.status}
+                          <span className={`inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full ${status.badgeClass}`}>
+                            <span className={`size-1.5 rounded-full ${status.dotClass}`} />
+                            {status.label}
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground">
@@ -438,18 +525,19 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
 
               {/* Список VDS серверов */}
               {vdsServers.slice(0, 3).map((vds) => {
-                const isActive = vds.status === 'ACTIVE' || vds.status === 'running'
+                const status = vdsStatusConfig[vds.status?.toLowerCase() || ''] || {
+                  label: vds.status || 'Неизвестно',
+                  badgeClass: 'bg-muted text-muted-foreground border border-border/40',
+                  dotClass: 'bg-muted-foreground',
+                  iconClass: 'bg-muted/40 border-border/40 text-muted-foreground',
+                }
                 return (
                   <div
                     key={`vds-${vds.id}`}
                     className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 hover:bg-card/80 hover:border-border transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border ${
-                        isActive 
-                          ? 'bg-blue-500/10 border-blue-500/25 text-blue-400' 
-                          : 'bg-muted/40 border-border/40 text-muted-foreground'
-                      }`}>
+                      <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
                         <Monitor className="size-5" />
                       </div>
                       <div className="min-w-0">
@@ -458,13 +546,9 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                           <span className="text-[10px] bg-blue-500/10 border border-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-bold">
                             VDS
                           </span>
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${
-                            isActive 
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                              : 'bg-muted text-muted-foreground'
-                          }`}>
-                            <span className={`size-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-muted-foreground'}`} />
-                            {isActive ? 'Работает' : vds.status}
+                          <span className={`inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full ${status.badgeClass}`}>
+                            <span className={`size-1.5 rounded-full ${status.dotClass}`} />
+                            {status.label}
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground">
