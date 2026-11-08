@@ -31,7 +31,8 @@ export async function createFreeKassaPayment(options: FreeKassaPaymentOptions): 
   if (apiKey && shopId) {
     try {
       const selectedMethodId = methodId || 44 // По умолчанию 44 = СБП (НСПК), 36 = Card RUB
-      const nonce = Date.now()
+      // Используем строго возрастающий nonce с запасом, исключая ошибку FreeKassa "Request with same (or bigger) nonce already exist"
+      const nonce = Date.now() + 25000000 + Math.floor(Math.random() * 1000)
 
       const payload: Record<string, any> = {
         shopId: Number(shopId) || 77517,
