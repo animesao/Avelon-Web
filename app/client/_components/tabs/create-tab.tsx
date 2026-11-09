@@ -506,7 +506,7 @@ export function CreateTab({
       </div>
 
       {/* Индикатор шагов (Stepper) */}
-      <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-xl p-3 sm:p-4 shadow-lg">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-xl p-3 sm:p-4 shadow-lg">
         <div className="flex items-center justify-between gap-2">
           {[
             { n: 1, title: "Тариф", sub: "Выбор плана" },
@@ -537,7 +537,7 @@ export function CreateTab({
                     isActive 
                       ? "bg-foreground text-background shadow-lg shadow-foreground/10 ring-2 ring-primary/40 scale-105" 
                       : isCompleted 
-                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" 
+                        ? "bg-white/[0.06] text-white border border-white/20" 
                         : "bg-muted/50 text-muted-foreground border border-border/40"
                   }`}>
                     {isCompleted ? <Check className="size-4 text-emerald-400" /> : s.n}
@@ -584,7 +584,7 @@ export function CreateTab({
                   const IconComponent = cat.key === "MINECRAFT" ? Server : cat.key === "VDS" ? Cloud : cat.key === "CODING" ? Code : Zap
                   const imageSrc = cat.key === "MINECRAFT" ? "/client/crystalminecraft.png" : cat.key === "VDS" ? "/client/crystalvdscategory.png" : cat.key === "CODING" ? "/client/crystalcoding.png" : null
                   const badgeText = cat.key === "MINECRAFT" ? "Игровые серверы" : cat.key === "VDS" ? "KVM Виртуализация" : cat.key === "CODING" ? "Боты & Скрипты" : "Облачный сервис"
-                  const glowColor = cat.key === "MINECRAFT" ? "from-emerald-500/10" : cat.key === "VDS" ? "from-blue-500/10" : cat.key === "CODING" ? "from-purple-500/10" : "from-amber-500/10"
+                  const glowColor = "from-white/[0.04]"
 
                   return (
                     <button
@@ -795,8 +795,8 @@ export function CreateTab({
                             onClick={() => setSelectedPlan(plan.id)}
                             className={`relative rounded-2xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
                               isSelected 
-                                ? "border-primary/60 bg-card/70 ring-2 ring-primary/40 shadow-xl shadow-primary/5 -translate-y-0.5" 
-                                : "border-border/60 bg-card/40 hover:border-border hover:bg-card/60"
+                                ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-xl shadow-primary/5 -translate-y-0.5" 
+                                : "border-white/[0.06] bg-[#07090e]/90 hover:border-white/15 hover:bg-[#0a0d16]"
                             }`}
                           >
                             <div>
@@ -828,19 +828,19 @@ export function CreateTab({
                               {/* Спецификации */}
                               <div className="grid grid-cols-2 gap-1.5 my-3.5">
                                 <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
-                                  <Cpu className="size-3.5 text-blue-400 shrink-0" />
+                                  <Cpu className="size-3.5 text-zinc-400 shrink-0" />
                                   <span className="font-medium text-foreground">{plan.cpu} vCPU</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
-                                  <MemoryStick className="size-3.5 text-purple-400 shrink-0" />
+                                  <MemoryStick className="size-3.5 text-zinc-400 shrink-0" />
                                   <span className="font-medium text-foreground">{Math.round(plan.ram / 1024)} GB RAM</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
-                                  <HardDrive className="size-3.5 text-emerald-400 shrink-0" />
+                                  <HardDrive className="size-3.5 text-zinc-400 shrink-0" />
                                   <span className="font-medium text-foreground">{Math.round(plan.disk / 1024)} GB NVMe</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
-                                  <Wifi className="size-3.5 text-amber-400 shrink-0" />
+                                  <Wifi className="size-3.5 text-zinc-400 shrink-0" />
                                   <span className="font-medium text-foreground">{(plan as any).bandwidth || "1 Гбит/с"}</span>
                                 </div>
                               </div>
@@ -919,8 +919,8 @@ export function CreateTab({
                             }}
                             className={`relative rounded-2xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
                               isSelected 
-                                ? "border-primary/60 bg-card/70 ring-2 ring-primary/40 shadow-xl shadow-primary/5 -translate-y-0.5" 
-                                : "border-border/60 bg-card/40 hover:border-border hover:bg-card/60"
+                                ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-xl shadow-primary/5 -translate-y-0.5" 
+                                : "border-white/[0.06] bg-[#07090e]/90 hover:border-white/15 hover:bg-[#0a0d16]"
                             }`}
                           >
                             <div>
@@ -958,15 +958,15 @@ export function CreateTab({
                               {/* Спецификации */}
                               <div className="grid grid-cols-2 gap-1.5 my-3.5">
                                 <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
-                                  <MemoryStick className="size-3.5 text-purple-400 shrink-0" />
+                                  <MemoryStick className="size-3.5 text-zinc-400 shrink-0" />
                                   <span className="font-medium text-foreground">{formatBytes(plan.ram)} RAM</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
-                                  <Cpu className="size-3.5 text-blue-400 shrink-0" />
+                                  <Cpu className="size-3.5 text-zinc-400 shrink-0" />
                                   <span className="font-medium text-foreground">{plan.cpu}% CPU</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
-                                  <HardDrive className="size-3.5 text-emerald-400 shrink-0" />
+                                  <HardDrive className="size-3.5 text-zinc-400 shrink-0" />
                                   <span className="font-medium text-foreground">{formatBytes(plan.disk)} NVMe</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">

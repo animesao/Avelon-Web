@@ -50,7 +50,7 @@ export function FAQ() {
       <div className="max-w-4xl mx-auto">
         {/* Заголовок */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-zinc-300 mb-3">
             <HelpCircle className="size-3" />
             <span>База знаний и частые вопросы</span>
           </div>

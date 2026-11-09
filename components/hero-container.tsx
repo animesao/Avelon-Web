@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { 
   UsersRound, 
   Server, 
@@ -13,9 +12,11 @@ import {
   Activity, 
   Cpu, 
   HardDrive, 
-  Sparkles,
   CheckCircle2,
-  Globe2
+  Terminal,
+  Copy,
+  Check,
+  Radio
 } from "lucide-react";
 
 interface Stats {
@@ -31,10 +32,20 @@ interface HeroContainerProps {
 
 export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainerProps) {
   const [isVisible, setIsVisible] = useState(false);
+  const [activeTab, setActiveTab] = useState<"console" | "metrics" | "ping">("metrics");
+  const [copiedIp, setCopiedIp] = useState(false);
+  const [consoleLogs, setConsoleLogs] = useState<Array<{ time: string; type: "info" | "success" | "warn" | "system"; text: string }>>([
+    { time: "18:24:01", type: "info", text: "Starting Purpur 1.21.1 on AMD Ryzen 9 7950X3D" },
+    { time: "18:24:02", type: "info", text: "Loading 38 plugins: LuckPerms, GeyserMC, EssentialsX, Chunky..." },
+    { time: "18:24:03", type: "info", text: "Preparing world 'spawn': 100% [Allocated: 2.4 GB / 8.0 GB DDR5]" },
+    { time: "18:24:04", type: "success", text: "Done in 2.84s! Server listening on mc.ayero.site:25565" },
+    { time: "18:24:05", type: "system", text: "Game Anti-DDoS: L3-L7 mitigation active (0 drops, 0ms lag)" },
+  ]);
+
   const [stats, setStats] = useState<Stats>({
-    clients: 50,
-    servers: 75,
-    uptime: "99.9%"
+    clients: 120,
+    servers: 240,
+    uptime: "99.98%"
   });
 
   useEffect(() => {
@@ -59,8 +70,8 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
         if (statsRes && statsRes.ok) {
           const data = await statsRes.json();
           setStats({
-            clients: data.clients || 50,
-            servers: data.servers || 75,
+            clients: data.clients || 120,
+            servers: data.servers || 240,
             uptime: liveUptime || data.uptime || "99.98%",
           });
         }
@@ -71,77 +82,82 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
     fetchStats();
   }, []);
 
+  const handleCopyIp = () => {
+    navigator.clipboard.writeText("mc.ayero.site");
+    setCopiedIp(true);
+    setTimeout(() => setCopiedIp(false), 2000);
+  };
+
+  const handleSendTps = () => {
+    const time = new Date().toLocaleTimeString("ru-RU", { hour12: false });
+    setConsoleLogs(prev => [
+      ...prev,
+      { time, type: "system", text: "> tps" },
+      { time, type: "success", text: "TPS from last 1m, 5m, 15m: 20.00, 20.00, 20.00 (CPU 8%, RAM 31%)" }
+    ]);
+  };
+
   const statsData = [
-    { number: `${stats.clients}+`, label: "активных клиентов", Icon: UsersRound, color: "text-purple-400" },
-    { number: `${stats.servers}+`, label: "онлайн серверов", Icon: Server, color: "text-emerald-400" },
-    { number: stats.uptime, label: "uptime сети", Icon: Gauge, color: "text-cyan-400" },
-    { number: "24/7", label: "техподдержка", Icon: MessageCircle, color: "text-blue-400" },
+    { number: `${stats.clients}+`, label: "активных клиентов", Icon: UsersRound },
+    { number: `${stats.servers}+`, label: "серверов онлайн", Icon: Server },
+    { number: stats.uptime, label: "uptime сети", Icon: Gauge },
+    { number: "< 15 мин", label: "ответ поддержки", Icon: MessageCircle },
   ];
 
   return (
     <div className="relative w-full max-w-[1320px] mx-auto">
-      {/* Фоновые неоновые ауры */}
-      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-r from-primary/20 via-purple-500/15 to-cyan-500/15 blur-[120px] pointer-events-none rounded-full" />
-      <div className="absolute top-1/3 -left-20 w-[350px] h-[350px] bg-cyan-500/10 blur-[100px] pointer-events-none rounded-full" />
-      <div className="absolute bottom-10 -right-20 w-[400px] h-[400px] bg-primary/10 blur-[110px] pointer-events-none rounded-full" />
-
-      {/* Основной контейнер Hero */}
-      <div className="relative rounded-3xl border border-white/10 bg-card/30 backdrop-blur-xl p-6 sm:p-8 md:p-12 shadow-[0_20px_70px_rgba(0,0,0,0.55)] overflow-hidden">
-        {/* Внутренняя сетка и лучи */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
-        <div className="absolute -top-40 right-0 w-[500px] h-[500px] bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Основной контейнер Hero (глубокий темный фон, тонкая рамка) */}
+      <div className="relative rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-2xl p-6 sm:p-8 md:p-12 shadow-2xl shadow-black overflow-hidden">
+        {/* Едва заметная техническая сетка */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Левая колонка: Текст и CTA */}
+          {/* Левая колонка: Текст и призывы к действию */}
           <div className="lg:col-span-7 flex flex-col items-start text-left">
-            {/* Анонс-бейдж */}
-            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/30 bg-primary/10 backdrop-blur-md text-xs font-semibold text-primary mb-6 transition-all duration-700 ${
+            {/* Статус-бейдж */}
+            <div className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] text-xs font-medium text-zinc-300 mb-6 transition-all duration-700 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"
             }`}>
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              <span>Новое поколение хостинга • NVMe 4.0 & Ryzen 9</span>
-              <Sparkles className="size-3 text-primary animate-pulse" />
+              <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-mono text-zinc-300">Кластер онлайн • РФ (Tier III) & Германия (Hetzner)</span>
             </div>
 
             {/* Главный заголовок */}
-            <h1 className={`font-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-foreground leading-[1.12] mb-5 transition-all duration-700 delay-100 ${
+            <h1 className={`font-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.12] mb-5 transition-all duration-700 delay-100 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
             }`}>
               Игровой и VDS хостинг <br />
-              <span className="bg-gradient-to-r from-foreground via-primary to-cyan-400 bg-clip-text text-transparent">
-                без лагов и просадок
+              <span className="bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
+                на Ryzen 9 7950X3D
               </span>
             </h1>
 
             {/* Описание */}
-            <p className={`text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed max-w-xl mb-6 transition-all duration-700 delay-200 ${
+            <p className={`text-sm sm:text-base md:text-lg text-zinc-400 leading-relaxed max-w-xl mb-6 transition-all duration-700 delay-200 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
             }`}>
-              Мгновенное развертывание серверов Minecraft, Python/Node.js ботов и мощных VDS. Процессоры с частотой до 5.7 ГГц, фильтрация Game DDoS до 3.2 Тбит/с и автоматическая панель управления.
+              Честные ресурсы без оверселлинга. Стабильные 20 TPS на тяжелых сборках с 200+ модами, аппаратная защита от Game DDoS до 3.2 Тбит/с и автоматическая выдача в панели Pterodactyl за 45 секунд.
             </p>
 
-            {/* Быстрые фичи-чипы */}
+            {/* Технические теги (строгий монохром) */}
             <div className={`flex flex-wrap items-center gap-2 sm:gap-2.5 mb-8 transition-all duration-700 delay-300 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
             }`}>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card/60 border border-white/5 text-xs font-medium text-foreground/90 backdrop-blur-md">
-                <ShieldCheck className="size-3.5 text-emerald-400" />
-                <span>Anti-DDoS L3–L7</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
+                <Zap className="size-3.5 text-zinc-400" />
+                <span>5.7 GHz Boost</span>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card/60 border border-white/5 text-xs font-medium text-foreground/90 backdrop-blur-md">
-                <Zap className="size-3.5 text-amber-400" />
-                <span>Деплой за 60 сек</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
+                <ShieldCheck className="size-3.5 text-zinc-400" />
+                <span>L3–L7 Game Guard</span>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card/60 border border-white/5 text-xs font-medium text-foreground/90 backdrop-blur-md">
-                <Globe2 className="size-3.5 text-blue-400" />
-                <span>Германия • Россия</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
+                <HardDrive className="size-3.5 text-zinc-400" />
+                <span>PCIe 4.0 NVMe</span>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card/60 border border-white/5 text-xs font-medium text-foreground/90 backdrop-blur-md">
-                <Activity className="size-3.5 text-purple-400" />
-                <span>Пинг &lt; 15 мс</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
+                <Activity className="size-3.5 text-zinc-400" />
+                <span>DDR5 5600 ECC</span>
               </div>
             </div>
 
@@ -151,7 +167,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
             }`}>
               <button
                 onClick={onPricingClick}
-                className="group relative inline-flex items-center justify-center gap-2 rounded-2xl bg-foreground px-6 py-3.5 text-sm font-bold text-background shadow-lg shadow-foreground/10 hover:shadow-foreground/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
+                className="group relative inline-flex items-center justify-center gap-2.5 rounded-2xl bg-white px-6 py-3.5 text-sm font-bold text-black shadow-lg shadow-white/5 hover:bg-zinc-200 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
               >
                 <span>Выбрать тариф</span>
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -159,125 +175,208 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
 
               <button
                 onClick={onFeaturesClick}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-card/50 hover:bg-card/80 px-6 py-3.5 text-sm font-semibold text-foreground backdrop-blur-md hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] px-6 py-3.5 text-sm font-semibold text-zinc-200 hover:text-white hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
               >
-                <span>Преимущества</span>
+                <span>Характеристики нод</span>
               </button>
             </div>
           </div>
 
-          {/* Правая колонка: Интерактивная 3D карточка со статусом и персонажами */}
+          {/* Правая колонка: Темный минималистичный терминал без лишних цветов */}
           <div className="lg:col-span-5 relative flex items-center justify-center">
-            {/* Неоновый ореол позади визуала */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/20 via-cyan-400/20 to-purple-500/20 rounded-3xl blur-2xl opacity-70 animate-pulse pointer-events-none" />
-
-            <div className={`relative w-full max-w-[480px] rounded-3xl border border-white/15 bg-gradient-to-b from-card/80 via-card/50 to-card/90 p-5 sm:p-6 backdrop-blur-2xl shadow-2xl transition-all duration-1000 ${
+            <div className={`relative w-full max-w-[500px] rounded-2xl border border-white/[0.08] bg-[#030407] shadow-2xl shadow-black overflow-hidden font-mono text-xs transition-all duration-700 ${
               isVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
             }`}>
-              {/* Шапка интерактивной карточки */}
-              <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                <div className="flex items-center gap-2.5">
-                  <div className="size-3 rounded-full bg-red-500/80" />
-                  <div className="size-3 rounded-full bg-amber-500/80" />
-                  <div className="size-3 rounded-full bg-emerald-500/80" />
-                  <span className="text-xs font-mono font-medium text-muted-foreground ml-1">ayero-edge-01.de</span>
+              {/* Шапка окна терминала (монохромные точки) */}
+              <div className="flex items-center justify-between px-4 py-3 bg-[#080a10] border-b border-white/[0.06] select-none">
+                <div className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full bg-white/25 inline-block" />
+                  <span className="size-2.5 rounded-full bg-white/10 inline-block" />
+                  <span className="size-2.5 rounded-full bg-white/10 inline-block" />
+                  <span className="text-[11px] text-zinc-400 ml-2">ayero-node-msk-01</span>
                 </div>
-                <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-semibold text-emerald-400">
+                <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-bold text-emerald-400">
                   <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  ONLINE
+                  ONLINE • 20.0 TPS
                 </div>
               </div>
 
-              {/* Визуальная часть с персонажами */}
-              <div className="relative py-4 flex items-center justify-center overflow-hidden min-h-[220px]">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.15),transparent_70%)]" />
-                <img
-                  src="/rig123.png"
-                  alt="Minecraft Server Heroes"
-                  className="relative z-10 w-full max-h-[240px] object-contain drop-shadow-[0_15px_35px_rgba(0,0,0,0.6)] animate-float"
-                />
+              {/* Табы терминала */}
+              <div className="flex items-center border-b border-white/[0.06] bg-[#05070c] px-3 pt-2 gap-1 select-none">
+                <button
+                  onClick={() => setActiveTab("console")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all ${
+                    activeTab === "console" 
+                      ? "bg-[#030407] text-white border-t border-x border-white/[0.08]" 
+                      : "text-zinc-500 hover:text-zinc-300"
+                  }`}
+                >
+                  <Terminal className="size-3 text-zinc-400" />
+                  <span>Консоль Pterodactyl</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab("metrics")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all ${
+                    activeTab === "metrics" 
+                      ? "bg-[#030407] text-white border-t border-x border-white/[0.08]" 
+                      : "text-zinc-500 hover:text-zinc-300"
+                  }`}
+                >
+                  <Activity className="size-3 text-zinc-400" />
+                  <span>Метрики ноды</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab("ping")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all ${
+                    activeTab === "ping" 
+                      ? "bg-[#030407] text-white border-t border-x border-white/[0.08]" 
+                      : "text-zinc-500 hover:text-zinc-300"
+                  }`}
+                >
+                  <Radio className="size-3 text-zinc-400" />
+                  <span>Пинг (Looking Glass)</span>
+                </button>
               </div>
 
-              {/* Телеметрия реального времени */}
-              <div className="space-y-2.5 pt-2">
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-xl border border-white/5 bg-background/50 p-2.5 flex items-center gap-2.5">
-                    <div className="size-7 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
-                      <Cpu className="size-3.5 text-blue-400" />
+              {/* Контент активного таба */}
+              <div className="p-4 min-h-[250px] flex flex-col justify-between">
+                {activeTab === "metrics" && (
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex justify-between text-[11px] mb-1.5">
+                        <span className="text-zinc-400">AMD Ryzen 9 7950X3D (5.7 GHz Boost)</span>
+                        <span className="text-zinc-200 font-bold">14.2%</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: "14.2%" }} />
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] text-muted-foreground">Процессор</div>
-                      <div className="font-semibold text-foreground truncate">Ryzen 9 7950X</div>
-                    </div>
-                  </div>
 
-                  <div className="rounded-xl border border-white/5 bg-background/50 p-2.5 flex items-center gap-2.5">
-                    <div className="size-7 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
-                      <HardDrive className="size-3.5 text-emerald-400" />
+                    <div>
+                      <div className="flex justify-between text-[11px] mb-1.5">
+                        <span className="text-zinc-400">RAM DDR5 5600 MHz ECC</span>
+                        <span className="text-zinc-200 font-bold">3.2 / 8.0 GB (40%)</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: "40%" }} />
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] text-muted-foreground">Накопитель</div>
-                      <div className="font-semibold text-foreground truncate">NVMe PCIe 4.0</div>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Живая плашка пинга и сети */}
-                <div className="rounded-xl border border-white/10 bg-background/60 p-3 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <Activity className="size-4 text-emerald-400 animate-pulse" />
-                    <span className="font-medium text-foreground">Пинг до Франкфурта</span>
+                    <div>
+                      <div className="flex justify-between text-[11px] mb-1.5">
+                        <span className="text-zinc-400">NVMe Gen4 IOPS (R/W)</span>
+                        <span className="text-zinc-200 font-bold">68,400 IOPS (0% iowait)</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: "18%" }} />
+                      </div>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-[11px]">
+                      <span className="text-zinc-400">Аплинки дата-центра:</span>
+                      <span className="text-zinc-200 font-bold font-mono">2x 10 Gbps (Резерв N+1)</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 font-bold tabular-nums text-emerald-400">
-                    <span>11.4 ms</span>
-                    <CheckCircle2 className="size-3.5" />
+                )}
+
+                {activeTab === "console" && (
+                  <div className="space-y-2">
+                    <div className="space-y-1.5 overflow-hidden font-mono text-[11px] leading-relaxed">
+                      {consoleLogs.map((log, idx) => (
+                        <div key={idx} className="flex items-start gap-2">
+                          <span className="text-zinc-500 shrink-0 select-none">[{log.time}]</span>
+                          <span className={`shrink-0 select-none font-bold ${
+                            log.type === "success" ? "text-emerald-400" :
+                            log.type === "warn" ? "text-amber-400" : "text-zinc-400"
+                          }`}>
+                            [{log.type.toUpperCase()}]
+                          </span>
+                          <span className="text-zinc-300 break-all">{log.text}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                      <button
+                        onClick={handleSendTps}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-[11px] text-zinc-400 hover:text-white transition-all cursor-pointer"
+                      >
+                        <span>Запрос: /tps</span>
+                      </button>
+
+                      <button
+                        onClick={handleCopyIp}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white border border-white/[0.08] text-[11px] font-medium transition-all cursor-pointer"
+                      >
+                        {copiedIp ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
+                        <span>{copiedIp ? "Скопировано!" : "mc.ayero.site"}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {activeTab === "ping" && (
+                  <div className="space-y-1.5 text-[11px]">
+                    <div className="text-zinc-500 pb-1">Задержка сети до ключевых узлов:</div>
+                    {[
+                      { city: "Москва (DataPro Tier III)", ping: "2–4 ms", status: "Отлично" },
+                      { city: "Санкт-Петербург", ping: "8–11 ms", status: "Отлично" },
+                      { city: "Казань / Самара", ping: "14–17 ms", status: "Отлично" },
+                      { city: "Минск (Беларусь)", ping: "16–19 ms", status: "Отлично" },
+                      { city: "Франкфурт (Hetzner FSN)", ping: "28–32 ms", status: "Быстро" },
+                      { city: "Алматы (Казахстан)", ping: "42–48 ms", status: "Быстро" },
+                    ].map((loc, i) => (
+                      <div key={i} className="flex items-center justify-between py-1 px-2.5 rounded-lg bg-white/[0.02] border border-white/[0.05]">
+                        <span className="text-zinc-300">{loc.city}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-emerald-400 font-bold font-mono">{loc.ping}</span>
+                          <span className="text-[10px] text-zinc-400 bg-white/[0.04] px-1.5 py-0.5 rounded">
+                            {loc.status}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Нижняя строчка статуса */}
+              <div className="px-4 py-2 bg-[#020305] border-t border-white/[0.06] flex items-center justify-between text-[10px] text-zinc-500 select-none">
+                <span>Панель управления: Pterodactyl v1.11</span>
+                <span className="text-zinc-400 flex items-center gap-1 font-mono">
+                  <CheckCircle2 className="size-3 text-emerald-400" /> Zero Packet Loss
+                </span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Разделитель перед счетчиками */}
-        <div className="my-8 sm:my-10 h-px w-full bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        <div className="my-8 sm:my-10 h-px w-full bg-white/[0.06]" />
 
-        {/* Нижняя плашка со счетчиками (Stats Grid) */}
+        {/* Нижняя плашка со счетчиками (Stats Grid - монохромная) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
           {statsData.map((stat, i) => (
             <div
               key={i}
-              className={`rounded-2xl border border-white/5 bg-background/30 p-4 sm:p-5 flex flex-col items-center text-center backdrop-blur-md hover:border-white/15 transition-all duration-300 ${
+              className={`rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 sm:p-5 flex flex-col items-center text-center backdrop-blur-md hover:border-white/[0.12] transition-all duration-300 ${
                 isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
               }`}
               style={{ transitionDelay: `${400 + i * 100}ms` }}
             >
-              <div className="size-10 rounded-xl bg-card/60 border border-white/10 flex items-center justify-center mb-2.5 shadow-sm">
-                <stat.Icon className={`size-5 ${stat.color}`} />
+              <div className="size-10 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-2.5 shadow-sm text-zinc-400">
+                <stat.Icon className="size-5" />
               </div>
-              <span className="font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight">
+              <span className="font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight tabular-nums">
                 {stat.number}
               </span>
-              <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider mt-0.5">
+              <span className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-0.5">
                 {stat.label}
               </span>
             </div>
           ))}
         </div>
       </div>
-
-      <style jsx>{`
-        @keyframes float {
-          0%, 100% {
-            transform: translateY(0px);
-          }
-          50% {
-            transform: translateY(-8px);
-          }
-        }
-        .animate-float {
-          animation: float 4s ease-in-out infinite;
-        }
-      `}</style>
     </div>
   );
 }

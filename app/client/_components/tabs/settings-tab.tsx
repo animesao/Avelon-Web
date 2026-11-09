@@ -111,13 +111,13 @@ export function SettingsTab({
     <div className="space-y-6 animate-in fade-in duration-500 max-w-5xl mx-auto">
       
       {/* Hero: User Profile Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-br from-card/90 via-card/60 to-accent/20 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
-        <div className="pointer-events-none absolute -right-20 -top-20 size-80 rounded-full bg-primary/10 blur-3xl" />
-        <div className="pointer-events-none absolute right-1/4 -bottom-20 size-72 rounded-full bg-purple-500/10 blur-3xl" />
+      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
+        
+        
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="size-16 rounded-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-transparent border border-primary/30 flex items-center justify-center font-heading text-2xl font-bold text-foreground shrink-0 shadow-lg">
+            <div className="size-16 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center font-heading text-2xl font-bold text-foreground shrink-0 shadow-lg">
               {(user.name || user.email)[0].toUpperCase()}
             </div>
             <div className="space-y-1 min-w-0">
@@ -165,9 +165,9 @@ export function SettingsTab({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* Профиль и данные */}
-        <div className="rounded-3xl border border-border/80 bg-card/60 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
           <div className="flex items-center gap-2.5 pb-2 border-b border-border/40">
-            <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+            <div className="size-8 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
               <UserIcon className="size-4" />
             </div>
             <h2 className="font-heading font-bold text-base text-foreground">Данные профиля</h2>
@@ -178,7 +178,7 @@ export function SettingsTab({
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 Электронная почта
               </label>
-              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-accent/20 border border-border/50 text-sm text-muted-foreground flex items-center justify-between">
+              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-white/[0.02] border border-white/[0.06] text-sm text-muted-foreground flex items-center justify-between">
                 <span className="truncate">{user.email}</span>
                 {user.emailVerified ? (
                   <span className="text-emerald-400 text-xs flex items-center gap-1 shrink-0 font-sans font-medium">
@@ -217,7 +217,7 @@ export function SettingsTab({
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
                 placeholder="Ваше имя"
-                className="w-full mt-1.5 px-4 py-3 rounded-2xl border border-border/70 bg-accent/20 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 focus:bg-accent/40 transition-all"
+                className="w-full mt-1.5 px-4 py-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/40 focus:bg-accent/40 transition-all"
               />
             </div>
 
@@ -233,7 +233,7 @@ export function SettingsTab({
         </div>
 
         {/* Безопасность и пароли */}
-        <div className="rounded-3xl border border-border/80 bg-card/60 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
           <div className="flex items-center gap-2.5 pb-2 border-b border-border/40">
             <div className="size-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
               <Shield className="size-4" />
@@ -306,7 +306,7 @@ export function SettingsTab({
         </div>
 
         {/* Панель управления Pterodactyl (на всю ширину) */}
-        <div className="md:col-span-2 rounded-3xl border border-border/80 bg-card/60 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+        <div className="md:col-span-2 rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
           <div className="flex items-center justify-between pb-2 border-b border-border/40">
             <div className="flex items-center gap-2.5">
               <div className="size-8 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400">
@@ -327,7 +327,7 @@ export function SettingsTab({
               </div>
             ) : !pteroAccount.linked ? (
               <div className="text-center py-6 border border-dashed border-border/60 rounded-2xl p-6 space-y-3">
-                <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mx-auto">
+                <div className="size-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 mx-auto">
                   <Link2 className="size-6" />
                 </div>
                 <p className="text-xs text-muted-foreground max-w-md mx-auto">

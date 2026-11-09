@@ -218,7 +218,7 @@ function PaymentsContent() {
       badges: ["По умолчанию", "СБП QR", "Мгновенно"],
       popular: true,
       Icon: QrCode,
-      color: "text-amber-400",
+      color: "text-zinc-300",
     },
     {
       id: "freekassa_card" as const,
@@ -227,7 +227,7 @@ function PaymentsContent() {
       badges: ["Карты РФ", "МИР / Visa / MC"],
       popular: false,
       Icon: CreditCard,
-      color: "text-amber-400",
+      color: "text-zinc-300",
     },
     {
       id: "platega_sbp" as const,
@@ -236,7 +236,7 @@ function PaymentsContent() {
       badges: ["СБП НСПК", "8.5%", "Резерв"],
       popular: false,
       Icon: QrCode,
-      color: "text-emerald-400",
+      color: "text-zinc-300",
     },
     {
       id: "platega_crypto" as const,
@@ -245,7 +245,7 @@ function PaymentsContent() {
       badges: ["Криптоплатежи", "5%", "USDT / TON"],
       popular: false,
       Icon: Bitcoin,
-      color: "text-blue-400",
+      color: "text-zinc-300",
     },
   ]
 
@@ -262,7 +262,7 @@ function PaymentsContent() {
         </Link>
 
         {/* Инфо-блок шлюза */}
-        <div className="mb-4 rounded-2xl border border-primary/30 bg-primary/10 p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
+        <div className="mb-4 rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-muted-foreground">Платёжный процессинг:</span>
@@ -276,7 +276,7 @@ function PaymentsContent() {
         </div>
 
         {/* Главная карточка */}
-        <div className="rounded-3xl border border-white/10 bg-card/60 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
           <div className="space-y-6">
             {/* Шапка */}
             <div>
@@ -293,7 +293,7 @@ function PaymentsContent() {
                   {amountNumber.toLocaleString("ru-RU")}{" "}
                   <span className="text-xl font-normal text-muted-foreground">₽</span>
                 </h1>
-                <span className="text-xs font-medium text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
+                <span className="text-xs font-mono text-zinc-400 bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-full">
                   {selectedMethod.startsWith("freekassa") ? "Шлюз: FreeKassa" : "Шлюз: Platega"}
                 </span>
               </div>
@@ -321,8 +321,8 @@ function PaymentsContent() {
                       onClick={() => setSelectedMethod(method.id)}
                       className={`w-full flex items-center justify-between p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer ${
                         isSelected
-                          ? "border-primary/60 bg-primary/10 shadow-lg shadow-primary/5 ring-1 ring-primary/30"
-                          : "border-white/10 bg-card/40 hover:border-white/20 hover:bg-card/70"
+                          ? "border-white/30 bg-white/[0.04] ring-1 ring-white/20"
+                          : "border-white/[0.06] bg-[#05070c] hover:border-white/15 hover:bg-[#080a10]"
                       }`}
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
@@ -343,7 +343,7 @@ function PaymentsContent() {
                               {method.name}
                             </span>
                             {method.popular && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono text-zinc-300 bg-white/[0.05] border border-white/[0.1]">
                                 По умолчанию
                               </span>
                             )}

@@ -277,8 +277,8 @@ export function Pricing() {
         {/* Заголовок и переключатели */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary mb-3">
-              <Sparkles className="size-3" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-zinc-300 mb-3">
+              <Layers className="size-3.5" />
               <span>Прозрачные тарифы без скрытых платежей</span>
             </div>
             <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-foreground tracking-tight flex items-center gap-3">
@@ -406,10 +406,10 @@ export function Pricing() {
               return (
                 <div
                   key={plan.id || plan.name}
-                  className="group relative rounded-3xl border border-white/10 bg-card/40 backdrop-blur-xl p-6 transition-all duration-300 hover:border-primary/40 hover:bg-card/70 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/10 flex flex-col justify-between overflow-hidden"
+                  className="group relative rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 transition-all duration-300 hover:border-white/20 hover:bg-[#0a0d15] hover:-translate-y-1 hover:shadow-2xl flex flex-col justify-between overflow-hidden"
                 >
                   {/* Фоновый легкий градиент карточки */}
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/15 transition-all duration-300 pointer-events-none" />
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/[0.02] rounded-full blur-2xl transition-all duration-300 pointer-events-none" />
 
                   <div>
                     {/* Шапка карточки */}

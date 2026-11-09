@@ -153,7 +153,7 @@ export function ReinstallOsModal({ service, isOpen, onClose, onReinstall, servic
       } else {
         // Для Dedicated серверов
         const selectedOs = dedicatedOsImages.find(os => os.id === reinstallOs)
-        res = await fetch('/api/admin/dedicated/reinstall', {
+        res = await fetch('/api/user/dedicated/reinstall', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 

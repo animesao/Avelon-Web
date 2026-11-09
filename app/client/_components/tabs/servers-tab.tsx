@@ -525,7 +525,7 @@ export function ServersTab({
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 mb-4">
-              <div className="size-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+              <div className="size-10 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300 flex items-center justify-center">
                 <Key className="size-5 text-blue-500" />
               </div>
               <div>
@@ -599,7 +599,7 @@ export function ServersTab({
               <button
                 onClick={handleChangePassword}
                 disabled={newPassword.length < 8 || changingPassword}
-                className="flex-1 rounded-lg bg-blue-500 py-2 text-sm font-medium text-white hover:bg-blue-600 transition-all duration-200 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-black hover:bg-zinc-200 transition-all duration-200 disabled:opacity-50"
               >
                 {changingPassword ? (
                   <Loader2 className="size-4 animate-spin mx-auto" />
@@ -623,7 +623,7 @@ export function ServersTab({
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 mb-4">
-              <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+              <div className="size-10 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300 flex items-center justify-center">
                 <RefreshCw className="size-5 text-amber-500" />
               </div>
               <div>
@@ -818,7 +818,7 @@ export function ServersTab({
                   }
                 }}
                 disabled={!reinstallOs || reinstallPassword.length < 8 || reinstallingVdsId === reinstallModalVds?.vmmanager6_host_id}
-                className="flex-1 rounded-lg bg-amber-500 py-2 text-sm font-medium text-white hover:bg-amber-600 transition-all duration-200 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-black hover:bg-zinc-200 transition-all duration-200 disabled:opacity-50"
               >
                 {reinstallingVdsId === reinstallModalVds?.vmmanager6_host_id ? (
                   <Loader2 className="size-4 animate-spin mx-auto" />
@@ -996,21 +996,21 @@ function VdsCard({ vds, isExpanded, onToggle, openingPanelId, onOpenPanel, onRen
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1">
               <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                <Cpu className="size-3.5 text-blue-400" />
+                <Cpu className="size-3.5 text-zinc-400" />
                 Процессор
               </span>
               <p className="font-semibold text-foreground text-sm">{vds.cpu ? `${vds.cpu} vCPU` : '—'}</p>
             </div>
             <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1">
               <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                <MemoryStick className="size-3.5 text-purple-400" />
+                <MemoryStick className="size-3.5 text-zinc-400" />
                 Память RAM
               </span>
               <p className="font-semibold text-foreground text-sm">{vds.ram ? `${vds.ram} GB` : '—'}</p>
             </div>
             <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1">
               <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                <HardDrive className="size-3.5 text-emerald-400" />
+                <HardDrive className="size-3.5 text-zinc-400" />
                 NVMe Диск
               </span>
               <p className="font-semibold text-foreground text-sm">{vds.disk ? `${vds.disk} GB` : '—'}</p>
@@ -1314,7 +1314,7 @@ function ServerCard({
             <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
-                  <MemoryStick className="size-3.5 text-purple-400" />
+                  <MemoryStick className="size-3.5 text-zinc-400" />
                   Память
                 </span>
                 <span className="font-semibold text-foreground">
@@ -1323,7 +1323,7 @@ function ServerCard({
               </div>
               <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
                 <div 
-                  className={`h-full transition-all duration-500 rounded-full ${ramPercent > 85 ? 'bg-red-500' : ramPercent > 65 ? 'bg-amber-500' : 'bg-purple-500'}`}
+                  className={`h-full transition-all duration-500 rounded-full ${ramPercent > 85 ? 'bg-red-500' : 'bg-emerald-500'}`}
                   style={{ width: `${isOff ? 0 : Math.max(3, ramPercent)}%` }}
                 />
               </div>
@@ -1337,7 +1337,7 @@ function ServerCard({
             <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
-                  <Cpu className="size-3.5 text-blue-400" />
+                  <Cpu className="size-3.5 text-zinc-400" />
                   Процессор
                 </span>
                 <span className="font-semibold text-foreground">
@@ -1346,7 +1346,7 @@ function ServerCard({
               </div>
               <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
                 <div 
-                  className={`h-full transition-all duration-500 rounded-full ${cpuPercent > 85 ? 'bg-red-500' : cpuPercent > 65 ? 'bg-amber-500' : 'bg-blue-500'}`}
+                  className={`h-full transition-all duration-500 rounded-full ${cpuPercent > 85 ? 'bg-red-500' : 'bg-emerald-500'}`}
                   style={{ width: `${isOff ? 0 : Math.max(3, cpuPercent)}%` }}
                 />
               </div>
@@ -1360,7 +1360,7 @@ function ServerCard({
             <div className="rounded-xl border border-border/50 bg-card/50 p-3 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
-                  <HardDrive className="size-3.5 text-emerald-400" />
+                  <HardDrive className="size-3.5 text-zinc-400" />
                   NVMe Диск
                 </span>
                 <span className="font-semibold text-foreground">
@@ -1369,7 +1369,7 @@ function ServerCard({
               </div>
               <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
                 <div 
-                  className={`h-full transition-all duration-500 rounded-full ${diskPercent > 85 ? 'bg-red-500' : diskPercent > 65 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                  className={`h-full transition-all duration-500 rounded-full ${diskPercent > 85 ? 'bg-red-500' : 'bg-emerald-500'}`}
                   style={{ width: `${isOff ? 0 : Math.max(3, diskPercent)}%` }}
                 />
               </div>

@@ -41,7 +41,7 @@ export function Testimonials() {
         {/* Заголовок */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-400 mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-zinc-300 mb-3">
               <Star className="size-3 fill-amber-400 text-amber-400" />
               <span>Реальные отзывы игроков и владельцев проектов</span>
             </div>
@@ -71,7 +71,7 @@ export function Testimonials() {
           {testimonials.map((t, index) => (
             <div
               key={t.id}
-              className="group relative rounded-3xl border border-white/10 bg-card/40 backdrop-blur-xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 hover:border-primary/40 hover:bg-card/70 hover:shadow-2xl hover:-translate-y-1 overflow-hidden"
+              className="group relative rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 hover:border-primary/40 hover:bg-card/70 hover:shadow-2xl hover:-translate-y-1 overflow-hidden"
             >
               {/* Цитата иконка на фоне */}
               <Quote className="absolute -bottom-2 -right-2 size-24 text-white/5 pointer-events-none group-hover:text-primary/10 transition-colors" />

@@ -5,8 +5,6 @@ import { Analytics } from "@vercel/analytics/next"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ToastProvider } from "@/components/toast-provider"
 import { SiteProtection } from "@/components/site-protection"
-import { SnowEffect } from "@/components/snow-effect"
-import { BackgroundLines } from "@/components/background-lines"
 import { MaintenanceCheck } from "@/components/maintenance-check"
 import "./globals.css"
 
@@ -60,9 +58,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <BackgroundLines />
           <SiteProtection />
-          <SnowEffect />
           <MaintenanceCheck />
           {children}
           <ToastProvider />

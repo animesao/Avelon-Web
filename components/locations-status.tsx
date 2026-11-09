@@ -82,7 +82,7 @@ export function LocationsStatus() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-card/60 p-4 backdrop-blur-xl">
+          <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-4 backdrop-blur-xl">
             <div className="size-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
               <Activity className="size-5 text-emerald-400 animate-pulse" />
             </div>
@@ -97,7 +97,7 @@ export function LocationsStatus() {
         </div>
 
         {/* Раскрывающийся блок статуса физических нод */}
-        <div className="rounded-3xl border border-white/10 bg-card/30 backdrop-blur-xl overflow-hidden shadow-xl">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl overflow-hidden shadow-xl">
           {/* Заголовок нод */}
           <button
             onClick={() => setNodesOpen(!nodesOpen)}

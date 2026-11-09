@@ -14,19 +14,18 @@ export interface FreeKassaPaymentResult {
 }
 
 export function getFreeKassaConfig() {
-  const shopId = process.env.FREEKASSA_SHOP_ID || "77517"
-  // Защита: гарантируем использование точных секретов кассы 77517 из личного кабинета FreeKassa
+  const shopId = process.env.FREEKASSA_SHOP_ID?.trim() || ""
   const envSecret1 = process.env.FREEKASSA_SECRET_1?.trim()
-  const secret1 = (envSecret1 && envSecret1.length > 5 && envSecret1 !== "Your_Secret") 
+  const secret1 = (envSecret1 && envSecret1.length > 3 && envSecret1 !== "Your_Secret") 
     ? envSecret1 
-    : "EDq-MX_OjTkShd?"
+    : ""
 
   const envSecret2 = process.env.FREEKASSA_SECRET_2?.trim()
-  const secret2 = (envSecret2 && envSecret2.length > 5 && envSecret2 !== "Your_Secret") 
+  const secret2 = (envSecret2 && envSecret2.length > 3 && envSecret2 !== "Your_Secret") 
     ? envSecret2 
-    : "D)^ZHA-[k,grS/s"
+    : ""
 
-  const apiKey = process.env.FREEKASSA_API_KEY || "010c20e45d69e2d4f8cc6d07d5790e1f"
+  const apiKey = process.env.FREEKASSA_API_KEY?.trim() || ""
 
   return { shopId, secret1, secret2, apiKey }
 }

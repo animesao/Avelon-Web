@@ -19,11 +19,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
   }
 
-  // Проверяем авторизацию
+  // Проверяем авторизацию строго через Bearer токен в заголовке
   const authHeader = request.headers.get('authorization')
-  const secretParam = request.nextUrl.searchParams.get('secret')
   
-  if (authHeader !== `Bearer ${cronSecret}` && secretParam !== cronSecret) {
+  if (authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

@@ -26,7 +26,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
 
   return (
     <nav className="fixed top-3 left-1/2 z-50 -translate-x-1/2 w-[calc(100%-1.25rem)] sm:w-auto max-w-fit mx-auto animate-in fade-in slide-in-from-top-3 duration-300">
-      <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border/70 bg-card/85 backdrop-blur-xl p-1.5 shadow-2xl">
+      <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-xl p-1.5 shadow-2xl">
         
         {/* Логотип */}
         <Link
@@ -52,7 +52,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
                 href={item.href}
                 className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer ${
                   isActive
-                    ? "bg-foreground text-background font-semibold shadow-sm scale-[1.02]"
+                    ? "bg-white text-black font-semibold shadow-sm scale-[1.02]"
                     : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                 }`}
               >
@@ -69,7 +69,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         {/* Баланс счёта */}
         <Link
           href="/client/billing"
-          className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-accent/40 border border-border/50 text-foreground hover:bg-accent hover:border-foreground/20 transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0"
+          className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/[0.03] border border-white/[0.08] text-zinc-200 hover:bg-white/[0.06] hover:text-white transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0"
           title="Пополнить баланс"
         >
           <Wallet className="size-3.5 text-emerald-400 shrink-0" />
@@ -86,7 +86,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         {user.role === "ADMIN" && (
           <Link
             href="/admin"
-            className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 transition-all duration-200 hover:scale-[1.02] shrink-0"
+            className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-white/[0.04] text-zinc-300 border border-white/[0.08] hover:bg-white/[0.08] transition-all duration-200 hover:scale-[1.02] shrink-0"
             title="Панель администратора"
           >
             <Shield className="size-3.5" />

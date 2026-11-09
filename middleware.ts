@@ -88,7 +88,7 @@ export async function middleware(request: NextRequest) {
         const decoded = jwt.verify(token, JWT_SECRET) as { userId: string; role?: string }
         
         // Allow dedicated reinstall for authenticated users (endpoint validates ownership internally)
-        if (pathname !== '/api/admin/dedicated/reinstall' && decoded.role !== 'ADMIN') {
+        if (decoded.role !== 'ADMIN') {
           console.warn(`[Middleware] Non-admin user attempted to access admin API: ${pathname}`)
           return NextResponse.json(
             { error: 'Forbidden: Admin access required' },
