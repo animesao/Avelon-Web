@@ -5,8 +5,8 @@ import {
   Server, Plus, Wallet, ExternalLink, ChevronRight, Layers, 
   Cpu, HardDrive, Zap, CreditCard, Banknote, KeyRound, Loader2, 
   Monitor, X, ShieldCheck, Activity, Clock, 
-  ArrowUpRight, CheckCircle2, MessageSquare, Search, Copy, Check,
-  AlertTriangle, Flame, Terminal, HelpCircle
+  ArrowUpRight, MessageSquare, Search, Copy, Check,
+  Terminal, Globe, Box, Gamepad2, Code2, Folder
 } from "lucide-react"
 import { User, ServerData, VdsServer, locationFlags } from "../types"
 import { useState, useEffect, useMemo } from "react"
@@ -23,6 +23,13 @@ interface OtherService {
   name: string
   status: string
   paidAmount: number | null
+}
+
+interface CategoryItem {
+  key: string
+  name: string
+  icon?: string
+  order?: number
 }
 
 const serverStatusConfig: Record<string, { label: string; badgeClass: string; dotClass: string; iconClass: string }> = {
@@ -116,15 +123,18 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
     storageBoxes: OtherService[]
   }>({ dedicated: [], domains: [], storageBoxes: [] })
   
+  const [categories, setCategories] = useState<CategoryItem[]>([])
   const [activeBanner, setActiveBanner] = useState<any | null>(null)
   const [resettingPassword, setResettingPassword] = useState(false)
   const [openingVdsPanel, setOpeningVdsPanel] = useState(false)
   const [copiedId, setCopiedId] = useState(false)
-  const [filterType, setFilterType] = useState<'all' | 'game' | 'vds'>('all')
+  const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
     loadOtherServices()
+    loadCategories()
+
     fetch('/api/notifications')
       .then(r => r.json())
       .then(data => {
@@ -138,6 +148,20 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
       })
       .catch(() => {})
   }, [])
+
+  const loadCategories = async () => {
+    try {
+      const res = await fetch('/api/categories')
+      if (res.ok) {
+        const data = await res.json()
+        if (Array.isArray(data.categories)) {
+          setCategories(data.categories)
+        }
+      }
+    } catch (err) {
+      console.error('[DashboardTab] Failed to load categories:', err)
+    }
+  }
 
   const loadOtherServices = async () => {
     try {
@@ -155,6 +179,8 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
 
   // Общие агрегированные расчеты
   const totalServers = servers.length + vdsServers.length
+  const totalAllServices = totalServers + otherServices.dedicated.length + otherServices.domains.length + otherServices.storageBoxes.length
+  
   const totalActiveServers = 
     servers.filter(s => s.status === 'ACTIVE').length + 
     vdsServers.filter(s => s.status?.toLowerCase() === 'running' || s.status?.toLowerCase() === 'active').length
@@ -239,41 +265,136 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
     setOpeningVdsPanel(false)
   }
 
-  // Фильтрация серверов
-  const filteredServers = useMemo(() => {
-    let list: Array<{ type: 'game'; data: ServerData } | { type: 'vds'; data: VdsServer }> = []
-
-    if (filterType === 'all' || filterType === 'game') {
-      list.push(...servers.map(s => ({ type: 'game' as const, data: s })))
+  // Подсчет количества серверов для каждой категории из БД
+  const getCategoryCount = (key: string): number => {
+    const upper = key.toUpperCase()
+    if (upper === 'VDS') {
+      return vdsServers.length + servers.filter(s => (s.plan.category || '').toUpperCase() === 'VDS').length
     }
-    if (filterType === 'all' || filterType === 'vds') {
-      list.push(...vdsServers.map(s => ({ type: 'vds' as const, data: s })))
+    if (upper === 'DEDICATED') {
+      return otherServices.dedicated.length
+    }
+    if (upper === 'DOMAIN') {
+      return otherServices.domains.length
+    }
+    if (upper === 'STORAGEBOX') {
+      return otherServices.storageBoxes.length
+    }
+    return servers.filter(s => (s.plan.category || '').toUpperCase() === upper).length
+  }
+
+  // Иконка для категории
+  const renderCategoryIcon = (key: string) => {
+    const upper = key.toUpperCase()
+    if (upper === 'MINECRAFT') return <Gamepad2 className="size-3.5" />
+    if (upper === 'CODING') return <Code2 className="size-3.5" />
+    if (upper === 'VDS') return <Monitor className="size-3.5" />
+    if (upper === 'DEDICATED') return <Server className="size-3.5" />
+    if (upper === 'DOMAIN') return <Globe className="size-3.5" />
+    if (upper === 'STORAGEBOX') return <HardDrive className="size-3.5" />
+    return <Layers className="size-3.5" />
+  }
+
+  // Все доступные табы: Все + категории из БД + VDS (если не в БД)
+  const activeTabs = useMemo(() => {
+    const list: Array<{ key: string; name: string; count: number }> = [
+      { key: 'all', name: 'Все', count: totalAllServices }
+    ]
+
+    // Добавляем категории из БД
+    categories.forEach(cat => {
+      list.push({
+        key: cat.key,
+        name: cat.name,
+        count: getCategoryCount(cat.key)
+      })
+    })
+
+    // Если VDS нет в categories из БД, но в системе есть поддержка VDS — гарантируем вкладку VDS
+    const hasVdsInDb = categories.some(c => c.key.toUpperCase() === 'VDS')
+    if (!hasVdsInDb) {
+      list.push({
+        key: 'VDS',
+        name: 'VDS / VPS',
+        count: getCategoryCount('VDS')
+      })
     }
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim()
-      list = list.filter(item => {
-        const nameMatch = item.data.name.toLowerCase().includes(q)
-        const ipMatch = (item.data as any).ip?.toLowerCase().includes(q) || (item.data as any).ip_address?.toLowerCase().includes(q)
-        const planMatch = item.type === 'game' 
-          ? (item.data as ServerData).plan.name.toLowerCase().includes(q) 
-          : (item.data as VdsServer).planName?.toLowerCase().includes(q)
-        return nameMatch || ipMatch || planMatch
+    // Если у пользователя есть дедики, но их нет в categories — добавляем
+    if (otherServices.dedicated.length > 0 && !categories.some(c => c.key.toUpperCase() === 'DEDICATED')) {
+      list.push({
+        key: 'DEDICATED',
+        name: 'Dedicated',
+        count: otherServices.dedicated.length
       })
     }
 
     return list
-  }, [servers, vdsServers, filterType, searchQuery])
+  }, [categories, servers, vdsServers, otherServices, totalAllServices])
+
+  // Фильтрация инстансов по выбранной категории из БД и строке поиска
+  const filteredItems = useMemo(() => {
+    type InstanceItem = 
+      | { kind: 'game'; data: ServerData }
+      | { kind: 'vds'; data: VdsServer }
+      | { kind: 'dedicated'; data: OtherService }
+      | { kind: 'domain'; data: OtherService }
+      | { kind: 'storagebox'; data: OtherService }
+
+    let list: InstanceItem[] = []
+    const selectedUpper = selectedCategory.toUpperCase()
+
+    if (selectedCategory === 'all') {
+      list.push(...servers.map(s => ({ kind: 'game' as const, data: s })))
+      list.push(...vdsServers.map(s => ({ kind: 'vds' as const, data: s })))
+      list.push(...otherServices.dedicated.map(s => ({ kind: 'dedicated' as const, data: s })))
+      list.push(...otherServices.domains.map(s => ({ kind: 'domain' as const, data: s })))
+      list.push(...otherServices.storageBoxes.map(s => ({ kind: 'storagebox' as const, data: s })))
+    } else if (selectedUpper === 'VDS') {
+      list.push(...vdsServers.map(s => ({ kind: 'vds' as const, data: s })))
+      list.push(...servers.filter(s => (s.plan.category || '').toUpperCase() === 'VDS').map(s => ({ kind: 'game' as const, data: s })))
+    } else if (selectedUpper === 'DEDICATED') {
+      list.push(...otherServices.dedicated.map(s => ({ kind: 'dedicated' as const, data: s })))
+    } else if (selectedUpper === 'DOMAIN') {
+      list.push(...otherServices.domains.map(s => ({ kind: 'domain' as const, data: s })))
+    } else if (selectedUpper === 'STORAGEBOX') {
+      list.push(...otherServices.storageBoxes.map(s => ({ kind: 'storagebox' as const, data: s })))
+    } else {
+      // Категория из базы данных (например MINECRAFT, CODING и др.)
+      list.push(
+        ...servers
+          .filter(s => (s.plan.category || '').toUpperCase() === selectedUpper)
+          .map(s => ({ kind: 'game' as const, data: s }))
+      )
+    }
+
+    // Поисковый запрос
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim()
+      list = list.filter(item => {
+        const nameMatch = item.data.name.toLowerCase().includes(q)
+        let extraMatch = false
+        if (item.kind === 'game') {
+          extraMatch = (item.data as ServerData).plan.name.toLowerCase().includes(q)
+        } else if (item.kind === 'vds') {
+          extraMatch = ((item.data as VdsServer).planName || '').toLowerCase().includes(q) || ((item.data as any).ip || '').includes(q)
+        }
+        return nameMatch || extraMatch
+      })
+    }
+
+    return list
+  }, [selectedCategory, servers, vdsServers, otherServices, searchQuery])
 
   return (
     <div className="space-y-6">
       
-      {/* 1. Верхняя телеметрия и статус сети (Command Status Bar) */}
+      {/* 1. Инженерная статусная панель (Command Status Bar) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border-b border-white/[0.06] pb-4">
         <div className="flex flex-wrap items-center gap-2.5 font-mono text-zinc-400">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
             <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            99.98% SLA • Сеть активна
+            99.98% SLA • Инфраструктура активна
           </span>
           <span className="text-zinc-600">/</span>
           <span className="text-zinc-400 flex items-center gap-1">
@@ -288,7 +409,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
           <button
             onClick={handleCopyId}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer text-[11px]"
-            title="Нажмите, чтобы скопировать ваш ID аккаунта"
+            title="Нажмите, чтобы скопировать ID аккаунта"
           >
             <span>ID: {user.id.slice(0, 8)}...</span>
             {copiedId ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
@@ -356,7 +477,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
             </h1>
 
             <p className="text-xs sm:text-sm text-zinc-400 max-w-xl">
-              Управление выделенной инфраструктурой, KVM VDS инстансами и игровыми серверами на базе процессоров AMD Ryzen 9 7950X3D.
+              Управление игровыми серверами Minecraft, ботами, KVM VDS и выделенными мощностями на базе AMD Ryzen 9 7950X3D.
             </p>
           </div>
 
@@ -409,7 +530,6 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                     {daysRemaining} дн.
                   </span>
                 </div>
-                {/* Линейный индикатор запаса */}
                 <div className="w-full bg-white/[0.04] h-1.5 rounded-full overflow-hidden">
                   <div 
                     className={`h-full rounded-full transition-all ${
@@ -511,76 +631,81 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
 
       </div>
 
-      {/* 4. Основная двухколоночная сетка: Слева (Список серверов и навигатор) / Справа (Финансы и утилиты) */}
+      {/* 4. Навигатор категорий из БД и Хаб серверов */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* ЛЕВАЯ КОЛОНКА (2 колонки): Навигатор инстансов */}
         <div className="lg:col-span-2 space-y-4">
           
-          {/* Панель фильтров и поиска серверов */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 p-1 bg-[#07090e] border border-white/[0.08] rounded-xl self-start sm:self-auto">
-              <button
-                onClick={() => setFilterType('all')}
-                className={`px-3 py-1.5 text-xs font-mono rounded-lg transition-all cursor-pointer ${
-                  filterType === 'all' 
-                    ? 'bg-white text-black font-semibold shadow-sm' 
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                Все ({totalServers})
-              </button>
-              <button
-                onClick={() => setFilterType('game')}
-                className={`px-3 py-1.5 text-xs font-mono rounded-lg transition-all cursor-pointer ${
-                  filterType === 'game' 
-                    ? 'bg-white text-black font-semibold shadow-sm' 
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                Game ({servers.length})
-              </button>
-              <button
-                onClick={() => setFilterType('vds')}
-                className={`px-3 py-1.5 text-xs font-mono rounded-lg transition-all cursor-pointer ${
-                  filterType === 'vds' 
-                    ? 'bg-white text-black font-semibold shadow-sm' 
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                VDS ({vdsServers.length})
-              </button>
+          {/* СТИЛЬНЫЙ ХЕДЕР С ТАБАМИ ИЗ БД (без примитивных белых плашек) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#06080d]/80 p-2 rounded-2xl border border-white/[0.07] backdrop-blur-md">
+            
+            {/* Горизонтальный скролл табов с категориями из базы данных */}
+            <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 max-w-full">
+              {activeTabs.map((tab) => {
+                const isActive = selectedCategory.toLowerCase() === tab.key.toLowerCase()
+
+                return (
+                  <button
+                    key={tab.key}
+                    onClick={() => setSelectedCategory(tab.key)}
+                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-mono whitespace-nowrap transition-all duration-200 cursor-pointer select-none ${
+                      isActive
+                        ? 'bg-white/[0.09] text-white font-semibold border border-white/[0.14] shadow-[0_2px_8px_rgba(0,0,0,0.4)]'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03] border border-transparent'
+                    }`}
+                  >
+                    <span className={isActive ? 'text-emerald-400' : 'text-zinc-500'}>
+                      {renderCategoryIcon(tab.key)}
+                    </span>
+                    <span>{tab.name}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums font-mono ${
+                      isActive 
+                        ? 'bg-white/15 text-white font-bold' 
+                        : 'bg-white/[0.04] text-zinc-500'
+                    }`}>
+                      {tab.count}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
 
             {/* Быстрый поиск серверов */}
-            {totalServers > 2 && (
-              <div className="relative w-full sm:w-48">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-zinc-500" />
-                <input
-                  type="text"
-                  placeholder="Поиск инстанса..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-[#07090e] border border-white/[0.08] focus:border-white/20 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none transition-colors font-mono"
-                />
-              </div>
-            )}
+            <div className="relative w-full sm:w-44 shrink-0">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-zinc-500" />
+              <input
+                type="text"
+                placeholder="Поиск..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-[#090c13] border border-white/[0.08] focus:border-white/20 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none transition-colors font-mono"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
+                >
+                  <X className="size-3" />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Список серверов */}
-          {filteredServers.length === 0 ? (
+          {filteredItems.length === 0 ? (
             /* Empty State */
             <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#07090e]/60 p-8 sm:p-12 text-center flex flex-col items-center justify-center">
               <div className="size-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-400 mb-4">
                 <Cpu className="size-7" />
               </div>
               <h3 className="font-heading font-semibold text-white text-base">
-                {searchQuery ? "Серверы по вашему запросу не найдены" : "У вас пока нет активных серверов"}
+                {searchQuery ? "Инстансы по запросу не найдены" : "В данной категории нет активных серверов"}
               </h3>
               <p className="text-xs text-zinc-400 mt-1 max-w-sm">
                 {searchQuery 
-                  ? "Попробуйте изменить поисковый запрос или сбросить фильтры." 
-                  : "Разверните высокопроизводительный игровой сервер с защитой от DDoS или масштабируемый VDS инстанс всего за пару кликов."}
+                  ? "Попробуйте изменить поисковый запрос или переключить категорию." 
+                  : "Создайте новый игровой сервер или виртуальную машину в пару кликов."}
               </p>
               {!searchQuery && (
                 <Link
@@ -588,14 +713,14 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                   className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition-all shadow-md"
                 >
                   <Plus className="size-4" />
-                  Создать первый сервер
+                  Создать сервер
                 </Link>
               )}
             </div>
           ) : (
             <div className="space-y-2.5">
-              {filteredServers.map((item) => {
-                if (item.type === 'game') {
+              {filteredItems.map((item) => {
+                if (item.kind === 'game') {
                   const server = item.data as ServerData
                   const status = serverStatusConfig[server.status] || {
                     label: server.status || 'Ожидание',
@@ -604,6 +729,8 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                     iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
                   }
 
+                  const categoryLabel = server.plan.category || 'Game'
+
                   return (
                     <div
                       key={`game-${server.id}`}
@@ -611,13 +738,13 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
-                          <Server className="size-5" />
+                          {renderCategoryIcon(categoryLabel)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <p className="font-heading font-semibold text-sm text-white truncate">{server.name}</p>
-                            <span className="text-[10px] bg-white/[0.04] border border-white/[0.08] text-zinc-400 px-1.5 py-0.5 rounded font-mono font-medium">
-                              Game
+                            <span className="text-[10px] bg-white/[0.04] border border-white/[0.08] text-zinc-300 px-1.5 py-0.5 rounded font-mono font-medium">
+                              {categoryLabel}
                             </span>
                             <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full ${status.badgeClass}`}>
                               <span className={`size-1.5 rounded-full ${status.dotClass}`} />
@@ -660,7 +787,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                       </div>
                     </div>
                   )
-                } else {
+                } else if (item.kind === 'vds') {
                   const vds = item.data as VdsServer
                   const status = vdsStatusConfig[vds.status?.toLowerCase() || ''] || {
                     label: vds.status || 'Неизвестно',
@@ -719,6 +846,40 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                           <ChevronRight className="size-4" />
                         </Link>
                       </div>
+                    </div>
+                  )
+                } else {
+                  // Dedicated, domain, storagebox
+                  const s = item.data as OtherService
+                  return (
+                    <div
+                      key={`other-${item.kind}-${s.id}`}
+                      className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#05070c] hover:bg-[#07090f] hover:border-white/15 transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="size-11 rounded-xl flex items-center justify-center shrink-0 border border-white/[0.08] bg-white/[0.03] text-zinc-300">
+                          {renderCategoryIcon(item.kind)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-heading font-semibold text-sm text-white truncate">{s.name}</p>
+                            <span className="text-[10px] bg-white/[0.04] border border-white/[0.08] text-zinc-300 px-1.5 py-0.5 rounded font-mono uppercase">
+                              {item.kind}
+                            </span>
+                          </div>
+                          <p className="text-xs text-zinc-400 font-mono mt-1">
+                            Статус: <span className="text-emerald-400">{s.status}</span>
+                            {s.paidAmount ? ` • ${s.paidAmount} ₽` : ''}
+                          </p>
+                        </div>
+                      </div>
+
+                      <Link
+                        href="/client/servers"
+                        className="rounded-xl border border-white/[0.06] hover:bg-white/[0.06] p-2 text-zinc-400 hover:text-white transition-all self-end sm:self-center"
+                      >
+                        <ChevronRight className="size-4" />
+                      </Link>
                     </div>
                   )
                 }
@@ -841,33 +1002,6 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
               </a>
             </div>
           </div>
-
-          {/* Дополнительные услуги */}
-          {(otherServices.dedicated.length > 0 || otherServices.domains.length > 0 || otherServices.storageBoxes.length > 0) && (
-            <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-5 space-y-3 shadow-lg">
-              <h3 className="font-heading font-semibold text-sm text-white">Дополнительные услуги</h3>
-              <div className="space-y-2 text-xs">
-                {otherServices.dedicated.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.03] border border-white/[0.05]">
-                    <span className="font-medium text-zinc-200">{s.name}</span>
-                    <span className="text-zinc-400 font-mono">Dedicated</span>
-                  </div>
-                ))}
-                {otherServices.domains.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.03] border border-white/[0.05]">
-                    <span className="font-medium text-zinc-200">{s.name}</span>
-                    <span className="text-zinc-400 font-mono">Домен</span>
-                  </div>
-                ))}
-                {otherServices.storageBoxes.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.03] border border-white/[0.05]">
-                    <span className="font-medium text-zinc-200">{s.name}</span>
-                    <span className="text-zinc-400 font-mono">StorageBox</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
         </div>
 
