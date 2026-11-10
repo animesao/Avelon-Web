@@ -128,8 +128,6 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
   const [resettingPassword, setResettingPassword] = useState(false)
   const [openingVdsPanel, setOpeningVdsPanel] = useState(false)
   const [copiedId, setCopiedId] = useState(false)
-  const [selectedCategory, setSelectedCategory] = useState<string>('all')
-  const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
     loadOtherServices()
@@ -572,22 +570,18 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                 <Cpu className="size-7" />
               </div>
               <h3 className="font-heading font-semibold text-white text-base">
-                "У вас пока нет активных серверов"
+                У вас пока нет активных серверов
               </h3>
               <p className="text-xs text-zinc-400 mt-1 max-w-sm">
-                {searchQuery 
-                  ? "Попробуйте изменить поисковый запрос или переключить категорию." 
-                  : "Создайте новый игровой сервер или виртуальную машину в пару кликов."}
+                Создайте новый игровой сервер или виртуальную машину в пару кликов.
               </p>
-              {!searchQuery && (
-                <Link
-                  href="/client/create"
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition-all shadow-md"
-                >
-                  <Plus className="size-4" />
-                  Создать сервер
-                </Link>
-              )}
+              <Link
+                href="/client/create"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition-all shadow-md"
+              >
+                <Plus className="size-4" />
+                Создать сервер
+              </Link>
             </div>
           ) : (
             <div className="space-y-2.5">

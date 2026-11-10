@@ -334,7 +334,7 @@ export function ServersTab({
             </div>
 
             {/* Вкладки категорий */}
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+            <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               {(() => {
                 const dynamicTabs = categoriesConfig.map(c => ({
                   key: c.key,
