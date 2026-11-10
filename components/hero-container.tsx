@@ -10,13 +10,14 @@ import {
   Zap, 
   ArrowRight, 
   Activity, 
-  Cpu, 
   HardDrive, 
   CheckCircle2,
   Terminal,
   Copy,
   Check,
-  Radio
+  Radio,
+  Layers,
+  Cpu
 } from "lucide-react";
 
 interface Stats {
@@ -35,7 +36,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
   const [activeTab, setActiveTab] = useState<"console" | "metrics" | "ping">("metrics");
   const [copiedIp, setCopiedIp] = useState(false);
   const [consoleLogs, setConsoleLogs] = useState<Array<{ time: string; type: "info" | "success" | "warn" | "system"; text: string }>>([
-    { time: "18:24:01", type: "info", text: "Starting Purpur 1.21.1 on AMD Ryzen 9 7950X3D" },
+    { time: "18:24:01", type: "info", text: "Starting Purpur 1.21.1 on High-Performance Cluster" },
     { time: "18:24:02", type: "info", text: "Loading 38 plugins: LuckPerms, GeyserMC, EssentialsX, Chunky..." },
     { time: "18:24:03", type: "info", text: "Preparing world 'spawn': 100% [Allocated: 2.4 GB / 8.0 GB DDR5]" },
     { time: "18:24:04", type: "success", text: "Done in 2.84s! Server listening on mc.ayero.site:25565" },
@@ -106,14 +107,18 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
 
   return (
     <div className="relative w-full max-w-[1320px] mx-auto">
-      {/* Основной контейнер Hero (глубокий темный фон, тонкая рамка) */}
-      <div className="relative rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-2xl p-6 sm:p-8 md:p-12 shadow-2xl shadow-black overflow-hidden">
-        {/* Едва заметная техническая сетка */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
+      {/* Основной контейнер Hero (глубокий обсидиановый стиль) */}
+      <div className="relative rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 sm:p-8 md:p-12 shadow-2xl shadow-black overflow-hidden">
+        
+        {/* Фоновые акценты и сетка */}
+        <div className="absolute -top-32 -left-32 size-96 bg-white/[0.02] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 size-96 bg-emerald-500/[0.02] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none opacity-60" />
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Левая колонка: Текст и призывы к действию */}
           <div className="lg:col-span-7 flex flex-col items-start text-left">
+            
             {/* Статус-бейдж */}
             <div className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] text-xs font-medium text-zinc-300 mb-6 transition-all duration-700 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"
@@ -122,13 +127,13 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
               <span className="font-mono text-zinc-300">Кластер онлайн • РФ (Tier III) & Германия (Hetzner)</span>
             </div>
 
-            {/* Главный заголовок */}
+            {/* Главный заголовок (без процессора) */}
             <h1 className={`font-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.12] mb-5 transition-all duration-700 delay-100 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
             }`}>
               Игровой и VDS хостинг <br />
               <span className="bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
-                на Ryzen 9 7950X3D
+                нового поколения
               </span>
             </h1>
 
@@ -136,19 +141,15 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
             <p className={`text-sm sm:text-base md:text-lg text-zinc-400 leading-relaxed max-w-xl mb-6 transition-all duration-700 delay-200 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
             }`}>
-              Честные ресурсы без оверселлинга. Стабильные 20 TPS на тяжелых сборках с 200+ модами, аппаратная защита от Game DDoS до 3.2 Тбит/с и автоматическая выдача в панели Pterodactyl за 45 секунд.
+              Честные ресурсы без оверселлинга. Стабильные 20 TPS на ресурсоёмких проектах, аппаратная защита от Game DDoS до 3.2 Тбит/с и мгновенная автоматическая выдача за 45 секунд.
             </p>
 
-            {/* Технические теги (строгий монохром) */}
+            {/* Технические теги (универсальные, без привязки к модели процессора) */}
             <div className={`flex flex-wrap items-center gap-2 sm:gap-2.5 mb-8 transition-all duration-700 delay-300 ${
               isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
             }`}>
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
-                <Zap className="size-3.5 text-zinc-400" />
-                <span>5.7 GHz Boost</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
-                <ShieldCheck className="size-3.5 text-zinc-400" />
+                <ShieldCheck className="size-3.5 text-emerald-400" />
                 <span>L3–L7 Game Guard</span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
@@ -157,7 +158,11 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
               </div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
                 <Activity className="size-3.5 text-zinc-400" />
-                <span>DDR5 5600 ECC</span>
+                <span>DDR5 ECC Память</span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-mono text-zinc-300 shadow-sm">
+                <Zap className="size-3.5 text-amber-400" />
+                <span>Выдача за 45 сек</span>
               </div>
             </div>
 
@@ -167,7 +172,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
             }`}>
               <button
                 onClick={onPricingClick}
-                className="group relative inline-flex items-center justify-center gap-2.5 rounded-2xl bg-white px-6 py-3.5 text-sm font-bold text-black shadow-lg shadow-white/5 hover:bg-zinc-200 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
+                className="group relative inline-flex items-center justify-center gap-2.5 rounded-xl bg-white px-7 py-3.5 text-sm font-bold text-black shadow-lg shadow-white/5 hover:bg-zinc-200 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
               >
                 <span>Выбрать тариф</span>
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -175,19 +180,19 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
 
               <button
                 onClick={onFeaturesClick}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] px-6 py-3.5 text-sm font-semibold text-zinc-200 hover:text-white hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] px-6 py-3.5 text-sm font-semibold text-zinc-200 hover:text-white hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
               >
                 <span>Характеристики нод</span>
               </button>
             </div>
           </div>
 
-          {/* Правая колонка: Темный минималистичный терминал без лишних цветов */}
+          {/* Правая колонка: Темный интерактивный терминал телеметрии */}
           <div className="lg:col-span-5 relative flex items-center justify-center">
             <div className={`relative w-full max-w-[500px] rounded-2xl border border-white/[0.08] bg-[#030407] shadow-2xl shadow-black overflow-hidden font-mono text-xs transition-all duration-700 ${
               isVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
             }`}>
-              {/* Шапка окна терминала (монохромные точки) */}
+              {/* Шапка окна терминала */}
               <div className="flex items-center justify-between px-4 py-3 bg-[#080a10] border-b border-white/[0.06] select-none">
                 <div className="flex items-center gap-2">
                   <span className="size-2.5 rounded-full bg-white/25 inline-block" />
@@ -205,7 +210,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
               <div className="flex items-center border-b border-white/[0.06] bg-[#05070c] px-3 pt-2 gap-1 select-none">
                 <button
                   onClick={() => setActiveTab("console")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all cursor-pointer ${
                     activeTab === "console" 
                       ? "bg-[#030407] text-white border-t border-x border-white/[0.08]" 
                       : "text-zinc-500 hover:text-zinc-300"
@@ -216,7 +221,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
                 </button>
                 <button
                   onClick={() => setActiveTab("metrics")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all cursor-pointer ${
                     activeTab === "metrics" 
                       ? "bg-[#030407] text-white border-t border-x border-white/[0.08]" 
                       : "text-zinc-500 hover:text-zinc-300"
@@ -227,7 +232,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
                 </button>
                 <button
                   onClick={() => setActiveTab("ping")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-[11px] font-medium transition-all cursor-pointer ${
                     activeTab === "ping" 
                       ? "bg-[#030407] text-white border-t border-x border-white/[0.08]" 
                       : "text-zinc-500 hover:text-zinc-300"
@@ -244,7 +249,10 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
                   <div className="space-y-4">
                     <div>
                       <div className="flex justify-between text-[11px] mb-1.5">
-                        <span className="text-zinc-400">AMD Ryzen 9 7950X3D (5.7 GHz Boost)</span>
+                        <span className="text-zinc-400 flex items-center gap-1.5">
+                          <Cpu className="size-3 text-zinc-400" />
+                          <span>CPU Нагрузка (Выделенные ядра)</span>
+                        </span>
                         <span className="text-zinc-200 font-bold">14.2%</span>
                       </div>
                       <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
@@ -254,7 +262,10 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
 
                     <div>
                       <div className="flex justify-between text-[11px] mb-1.5">
-                        <span className="text-zinc-400">RAM DDR5 5600 MHz ECC</span>
+                        <span className="text-zinc-400 flex items-center gap-1.5">
+                          <Activity className="size-3 text-zinc-400" />
+                          <span>RAM DDR5 ECC Память</span>
+                        </span>
                         <span className="text-zinc-200 font-bold">3.2 / 8.0 GB (40%)</span>
                       </div>
                       <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
@@ -264,7 +275,10 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
 
                     <div>
                       <div className="flex justify-between text-[11px] mb-1.5">
-                        <span className="text-zinc-400">NVMe Gen4 IOPS (R/W)</span>
+                        <span className="text-zinc-400 flex items-center gap-1.5">
+                          <HardDrive className="size-3 text-zinc-400" />
+                          <span>NVMe Gen4 IOPS (R/W)</span>
+                        </span>
                         <span className="text-zinc-200 font-bold">68,400 IOPS (0% iowait)</span>
                       </div>
                       <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
@@ -354,12 +368,12 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
         {/* Разделитель перед счетчиками */}
         <div className="my-8 sm:my-10 h-px w-full bg-white/[0.06]" />
 
-        {/* Нижняя плашка со счетчиками (Stats Grid - монохромная) */}
+        {/* Нижняя плашка со счетчиками (Stats Grid) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
           {statsData.map((stat, i) => (
             <div
               key={i}
-              className={`rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 sm:p-5 flex flex-col items-center text-center backdrop-blur-md hover:border-white/[0.12] transition-all duration-300 ${
+              className={`rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 sm:p-5 flex flex-col items-center text-center backdrop-blur-md hover:border-white/[0.12] hover:bg-white/[0.04] transition-all duration-300 ${
                 isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
               }`}
               style={{ transitionDelay: `${400 + i * 100}ms` }}
@@ -370,7 +384,7 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
               <span className="font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight tabular-nums">
                 {stat.number}
               </span>
-              <span className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-0.5">
+              <span className="text-xs text-zinc-400 font-mono uppercase tracking-wider mt-1">
                 {stat.label}
               </span>
             </div>

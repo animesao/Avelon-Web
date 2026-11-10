@@ -678,7 +678,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
         </main>
 
         <div className="mt-auto">
-          <Footer />
+          <Footer hideCta />
         </div>
 
         {selectedServer && showDeleteConfirm && (
