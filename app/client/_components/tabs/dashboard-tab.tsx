@@ -2,13 +2,14 @@
 
 import Link from "next/link"
 import { 
-  Server, Plus, Wallet, ExternalLink, ChevronRight, Gauge, Layers, 
+  Server, Plus, Wallet, ExternalLink, ChevronRight, Layers, 
   Cpu, HardDrive, Zap, CreditCard, Banknote, KeyRound, Loader2, 
-  Monitor, Globe, Box, X, ShieldCheck, Activity, Clock, 
-  ArrowUpRight, RefreshCw, CheckCircle2, MessageSquare
+  Monitor, X, ShieldCheck, Activity, Clock, 
+  ArrowUpRight, CheckCircle2, MessageSquare, Search, Copy, Check,
+  AlertTriangle, Flame, Terminal, HelpCircle
 } from "lucide-react"
 import { User, ServerData, VdsServer, locationFlags } from "../types"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { notify } from "@/lib/notify"
 
 interface DashboardTabProps {
@@ -27,9 +28,9 @@ interface OtherService {
 const serverStatusConfig: Record<string, { label: string; badgeClass: string; dotClass: string; iconClass: string }> = {
   ACTIVE: {
     label: 'Онлайн',
-    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25',
     dotClass: 'bg-emerald-400 animate-pulse',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-emerald-400',
+    iconClass: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
   },
   OFF: {
     label: 'Выключен',
@@ -45,21 +46,21 @@ const serverStatusConfig: Record<string, { label: string; badgeClass: string; do
   },
   INSTALLING: {
     label: 'Установка',
-    badgeClass: 'bg-white/[0.04] text-zinc-300 border border-white/[0.08]',
-    dotClass: 'bg-zinc-300 animate-pulse',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-300',
+    badgeClass: 'bg-amber-500/10 text-amber-300 border border-amber-500/25',
+    dotClass: 'bg-amber-400 animate-pulse',
+    iconClass: 'bg-amber-500/10 border-amber-500/20 text-amber-300',
   },
   SUSPENDED: {
-    label: 'Отключен',
-    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
-    dotClass: 'bg-zinc-500',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+    label: 'Приостановлен',
+    badgeClass: 'bg-rose-500/10 text-rose-300 border border-rose-500/25',
+    dotClass: 'bg-rose-500',
+    iconClass: 'bg-rose-500/10 border-rose-500/20 text-rose-300',
   },
   RESTARTING: {
     label: 'Перезагрузка',
-    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25',
     dotClass: 'bg-emerald-400 animate-pulse',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-emerald-400',
+    iconClass: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
   },
   DELETED: {
     label: 'Удален',
@@ -72,15 +73,15 @@ const serverStatusConfig: Record<string, { label: string; badgeClass: string; do
 const vdsStatusConfig: Record<string, { label: string; badgeClass: string; dotClass: string; iconClass: string }> = {
   running: {
     label: 'Работает',
-    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25',
     dotClass: 'bg-emerald-400 animate-pulse',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-emerald-400',
+    iconClass: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
   },
   active: {
     label: 'Активен',
-    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+    badgeClass: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25',
     dotClass: 'bg-emerald-400 animate-pulse',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-emerald-400',
+    iconClass: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
   },
   stopped: {
     label: 'Остановлен',
@@ -90,27 +91,21 @@ const vdsStatusConfig: Record<string, { label: string; badgeClass: string; dotCl
   },
   suspended: {
     label: 'Приостановлен',
-    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
-    dotClass: 'bg-zinc-500',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+    badgeClass: 'bg-rose-500/10 text-rose-300 border border-rose-500/25',
+    dotClass: 'bg-rose-500',
+    iconClass: 'bg-rose-500/10 border-rose-500/20 text-rose-300',
   },
   installing: {
     label: 'Установка',
-    badgeClass: 'bg-white/[0.04] text-zinc-300 border border-white/[0.08]',
-    dotClass: 'bg-zinc-300 animate-pulse',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-300',
+    badgeClass: 'bg-amber-500/10 text-amber-300 border border-amber-500/25',
+    dotClass: 'bg-amber-400 animate-pulse',
+    iconClass: 'bg-amber-500/10 border-amber-500/20 text-amber-300',
   },
   creating: {
     label: 'Создание',
-    badgeClass: 'bg-white/[0.04] text-zinc-300 border border-white/[0.08]',
-    dotClass: 'bg-zinc-300 animate-pulse',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-300',
-  },
-  pending: {
-    label: 'Ожидание',
-    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
-    dotClass: 'bg-zinc-500',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+    badgeClass: 'bg-amber-500/10 text-amber-300 border border-amber-500/25',
+    dotClass: 'bg-amber-400 animate-pulse',
+    iconClass: 'bg-amber-500/10 border-amber-500/20 text-amber-300',
   },
 }
 
@@ -124,6 +119,9 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
   const [activeBanner, setActiveBanner] = useState<any | null>(null)
   const [resettingPassword, setResettingPassword] = useState(false)
   const [openingVdsPanel, setOpeningVdsPanel] = useState(false)
+  const [copiedId, setCopiedId] = useState(false)
+  const [filterType, setFilterType] = useState<'all' | 'game' | 'vds'>('all')
+  const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
     loadOtherServices()
@@ -155,6 +153,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
     } catch {}
   }
 
+  // Общие агрегированные расчеты
   const totalServers = servers.length + vdsServers.length
   const totalActiveServers = 
     servers.filter(s => s.status === 'ACTIVE').length + 
@@ -167,11 +166,31 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
   const dailySpend = monthlySpend > 0 ? (monthlySpend / 30) : 0
   const daysRemaining = monthlySpend > 0 ? Math.floor(user.balance / dailySpend) : null
 
+  // Суммарные выделенные ресурсы (RAM & CPU)
+  const totalRamGB = useMemo(() => {
+    const gameRamMB = servers.reduce((acc, s) => acc + (s.plan.ram || 0), 0)
+    const vdsRamMB = vdsServers.reduce((acc, s) => acc + (s.ram || 0), 0)
+    return Math.round((gameRamMB + vdsRamMB) / 1024)
+  }, [servers, vdsServers])
+
+  const totalCores = useMemo(() => {
+    const gameCores = servers.reduce((acc, s) => acc + Math.round((s.plan.cpu || 100) / 100), 0)
+    const vdsCores = vdsServers.reduce((acc, s) => acc + (s.cpu || 1), 0)
+    return gameCores + vdsCores
+  }, [servers, vdsServers])
+
   const getGreeting = () => {
     const hours = new Date().getHours()
     if (hours >= 5 && hours < 12) return "Доброе утро"
     if (hours >= 12 && hours < 18) return "Добрый день"
     return "Добрый вечер"
+  }
+
+  const handleCopyId = () => {
+    navigator.clipboard.writeText(user.id)
+    setCopiedId(true)
+    notify.success("ID аккаунта скопирован в буфер")
+    setTimeout(() => setCopiedId(false), 2000)
   }
 
   const handleResetPterodactylPassword = async () => {
@@ -220,9 +239,68 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
     setOpeningVdsPanel(false)
   }
 
+  // Фильтрация серверов
+  const filteredServers = useMemo(() => {
+    let list: Array<{ type: 'game'; data: ServerData } | { type: 'vds'; data: VdsServer }> = []
+
+    if (filterType === 'all' || filterType === 'game') {
+      list.push(...servers.map(s => ({ type: 'game' as const, data: s })))
+    }
+    if (filterType === 'all' || filterType === 'vds') {
+      list.push(...vdsServers.map(s => ({ type: 'vds' as const, data: s })))
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim()
+      list = list.filter(item => {
+        const nameMatch = item.data.name.toLowerCase().includes(q)
+        const ipMatch = (item.data as any).ip?.toLowerCase().includes(q) || (item.data as any).ip_address?.toLowerCase().includes(q)
+        const planMatch = item.type === 'game' 
+          ? (item.data as ServerData).plan.name.toLowerCase().includes(q) 
+          : (item.data as VdsServer).planName?.toLowerCase().includes(q)
+        return nameMatch || ipMatch || planMatch
+      })
+    }
+
+    return list
+  }, [servers, vdsServers, filterType, searchQuery])
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6">
       
+      {/* 1. Верхняя телеметрия и статус сети (Command Status Bar) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border-b border-white/[0.06] pb-4">
+        <div className="flex flex-wrap items-center gap-2.5 font-mono text-zinc-400">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+            <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            99.98% SLA • Сеть активна
+          </span>
+          <span className="text-zinc-600">/</span>
+          <span className="text-zinc-400 flex items-center gap-1">
+            <Activity className="size-3.5 text-zinc-400" />
+            Пинг: <strong className="text-zinc-200">~14 ms</strong>
+          </span>
+          <span className="text-zinc-600">/</span>
+          <span className="text-zinc-400">{getGreeting()}</span>
+        </div>
+
+        <div className="flex items-center gap-2 self-start sm:self-auto font-mono">
+          <button
+            onClick={handleCopyId}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer text-[11px]"
+            title="Нажмите, чтобы скопировать ваш ID аккаунта"
+          >
+            <span>ID: {user.id.slice(0, 8)}...</span>
+            {copiedId ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
+          </button>
+          {user.role === 'ADMIN' && (
+            <span className="px-2 py-0.5 rounded-md bg-white/[0.08] text-white border border-white/20 font-bold text-[11px]">
+              ADMIN
+            </span>
+          )}
+        </div>
+      </div>
+
       {/* Системное уведомление / Баннер */}
       {activeBanner && (
         <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-4 flex items-center justify-between gap-4 shadow-xl">
@@ -262,30 +340,23 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         </div>
       )}
 
-      {/* Hero Welcome Card - глубокий темный тон без цветных пятен */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
+      {/* 2. Command Hub Hero Card — чистый премиальный темный блок */}
+      <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-6 sm:p-7 backdrop-blur-2xl shadow-2xl">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium text-[11px]">
-                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Инфраструктура активна
-              </span>
+              <Terminal className="size-3.5 text-emerald-400" />
+              <span>Личный кабинет пользователя</span>
               <span>•</span>
-              <span>{getGreeting()}</span>
+              <span className="text-zinc-500">{user.email}</span>
             </div>
 
-            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               {user.name || user.email.split('@')[0]}
-              {user.role === 'ADMIN' && (
-                <span className="text-xs px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.1] text-zinc-300 font-mono">
-                  Admin
-                </span>
-              )}
             </h1>
 
-            <p className="text-sm text-zinc-400 max-w-xl">
-              Управляйте игровыми серверами, VDS инстансами и тарифами в едином личном кабинете AyeroNode.
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-xl">
+              Управление выделенной инфраструктурой, KVM VDS инстансами и игровыми серверами на базе процессоров AMD Ryzen 9 7950X3D.
             </p>
           </div>
 
@@ -296,7 +367,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
               className="flex items-center gap-2 rounded-xl bg-white px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-zinc-200 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-md"
             >
               <Zap className="size-4" />
-              Создать сервер
+              Развернуть сервер
             </Link>
 
             <Link 
@@ -310,92 +381,128 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         </div>
       </div>
 
-      {/* KPI Cards Grid - монохромные темные карточки */}
+      {/* 3. Четыре ключевых KPI-метрики (Command Center Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        {/* Баланс счёта */}
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-5 hover:border-white/20 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-zinc-400">Баланс счёта</span>
-            <div className="size-9 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
-              <Wallet className="size-4.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold tabular-nums text-white tracking-tight">
-              {user.balance.toFixed(0)} <span className="text-base text-zinc-500 font-mono">₽</span>
-            </div>
-            <p className="mt-1 text-xs text-zinc-400 flex items-center gap-1.5 font-mono">
-              {daysRemaining !== null ? (
-                <>
-                  <Clock className="size-3 text-zinc-400" />
-                  <span>Хватит на <strong className="text-white">{daysRemaining} дн.</strong></span>
-                </>
-              ) : (
-                <span>Нет активных списаний</span>
-              )}
-            </p>
-          </div>
-        </div>
-
-        {/* Активные сервисы */}
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-5 hover:border-white/20 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-zinc-400">Активные услуги</span>
-            <div className="size-9 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
-              <Layers className="size-4.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold tabular-nums text-white tracking-tight">
-              {totalActiveServers} <span className="text-sm font-mono text-zinc-500">/ {totalServers} всего</span>
-            </div>
-            <p className="mt-1 text-xs text-zinc-400 flex items-center gap-1.5 font-mono">
-              <span className={`size-1.5 rounded-full ${totalActiveServers > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'}`} />
-              <span>{totalActiveServers > 0 ? "Работают стабильно" : "Нет активных серверов"}</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Расход в месяц */}
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-5 hover:border-white/20 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-zinc-400">Расход в месяц</span>
-            <div className="size-9 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
-              <Banknote className="size-4.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold tabular-nums text-white tracking-tight">
-              {monthlySpend} <span className="text-base text-zinc-500 font-mono">₽/мес</span>
-            </div>
-            <p className="mt-1 text-xs text-zinc-500 font-mono truncate">
-              Game: {servers.reduce((a, s) => a + s.plan.price, 0)}₽ • VDS: {vdsServers.reduce((a, s) => a + (s.price || 0), 0)}₽
-            </p>
-          </div>
-        </div>
-
-        {/* Быстрый доступ в панели */}
+        {/* Карточка 1: Баланс счёта и финансовый запас */}
         <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-5 hover:border-white/20 transition-all flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-zinc-400">Панели управления</span>
-            <div className="size-9 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
-              <ExternalLink className="size-4.5" />
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono text-zinc-400">Баланс счёта</span>
+              <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+                <Wallet className="size-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-bold tabular-nums text-white tracking-tight flex items-baseline gap-1">
+                {user.balance.toFixed(0)} <span className="text-base text-zinc-500 font-mono">₽</span>
+              </div>
             </div>
           </div>
-          <div className="mt-3 flex items-center gap-2">
+
+          <div className="mt-4 pt-3 border-t border-white/[0.06]">
+            {daysRemaining !== null ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-zinc-500">Запас средств:</span>
+                  <span className={daysRemaining <= 3 ? "text-rose-400 font-bold" : daysRemaining <= 7 ? "text-amber-400 font-semibold" : "text-emerald-400 font-semibold"}>
+                    {daysRemaining} дн.
+                  </span>
+                </div>
+                {/* Линейный индикатор запаса */}
+                <div className="w-full bg-white/[0.04] h-1.5 rounded-full overflow-hidden">
+                  <div 
+                    className={`h-full rounded-full transition-all ${
+                      daysRemaining <= 3 ? 'bg-rose-500' : daysRemaining <= 7 ? 'bg-amber-400' : 'bg-emerald-500'
+                    }`}
+                    style={{ width: `${Math.min(100, Math.max(5, (daysRemaining / 30) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <span className="text-[11px] font-mono text-zinc-500 flex items-center gap-1.5">
+                <Clock className="size-3" /> Нет регулярных списаний
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Карточка 2: Запущенные ресурсы и вычислительная мощность */}
+        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-5 hover:border-white/20 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono text-zinc-400">Активные машины</span>
+              <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+                <Layers className="size-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-bold tabular-nums text-white tracking-tight">
+                {totalActiveServers} <span className="text-sm font-mono text-zinc-500 font-normal">/ {totalServers} всего</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-white/[0.06] text-[11px] font-mono text-zinc-400 flex items-center justify-between">
+            <span className="flex items-center gap-1">
+              <Cpu className="size-3 text-zinc-400" /> {totalCores} vCPU
+            </span>
+            <span className="text-zinc-600">•</span>
+            <span className="flex items-center gap-1">
+              <HardDrive className="size-3 text-zinc-400" /> {totalRamGB} GB RAM
+            </span>
+          </div>
+        </div>
+
+        {/* Карточка 3: Расход и Burn Rate */}
+        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-5 hover:border-white/20 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono text-zinc-400">Текущий расход</span>
+              <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+                <Banknote className="size-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-bold tabular-nums text-white tracking-tight">
+                {monthlySpend} <span className="text-base text-zinc-500 font-mono">₽/мес</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-white/[0.06] text-[11px] font-mono text-zinc-400 flex items-center justify-between">
+            <span>Расход в сутки:</span>
+            <span className="text-zinc-200 font-semibold">{dailySpend.toFixed(1)} ₽/день</span>
+          </div>
+        </div>
+
+        {/* Карточка 4: Быстрый запуск панелей управления */}
+        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-5 hover:border-white/20 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono text-zinc-400">Шлюз в панели</span>
+              <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+                <Terminal className="size-4" />
+              </div>
+            </div>
+            <p className="mt-2 text-[11px] text-zinc-400 leading-relaxed">
+              Прямой беспарольный доступ в консоль управления Pterodactyl и облако VMmanager 6.
+            </p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center gap-2">
             <a
               href={process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 text-center py-1.5 px-2.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] text-xs font-mono text-zinc-300 hover:text-white transition-all"
+              className="flex-1 text-center py-1.5 px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-xs font-mono text-zinc-300 hover:text-white transition-all"
             >
               Pterodactyl ↗
             </a>
             <button
               onClick={handleOpenVdsPanel}
               disabled={openingVdsPanel}
-              className="flex-1 text-center py-1.5 px-2.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] text-xs font-mono text-zinc-300 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+              className="flex-1 text-center py-1.5 px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-xs font-mono text-zinc-300 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
             >
               {openingVdsPanel ? <Loader2 className="size-3.5 mx-auto animate-spin" /> : "VMmanager ↗"}
             </button>
@@ -404,203 +511,238 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
 
       </div>
 
-      {/* Main 2-Column Section: Left (Servers list) + Right (Quick Tools & Top-up) */}
+      {/* 4. Основная двухколоночная сетка: Слева (Список серверов и навигатор) / Справа (Финансы и утилиты) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
-        {/* Left Column: Servers Preview (2 cols) */}
+        {/* ЛЕВАЯ КОЛОНКА (2 колонки): Навигатор инстансов */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Server className="size-4.5 text-zinc-400" />
-              <h2 className="font-heading text-lg font-bold text-white">Мои серверы и инстансы</h2>
-              <span className="px-2 py-0.5 rounded-full bg-white/[0.04] text-[11px] font-mono text-zinc-400 border border-white/[0.08]">
-                {totalServers}
-              </span>
-            </div>
-            {totalServers > 0 && (
-              <Link
-                href="/client/servers"
-                className="text-xs font-medium text-zinc-400 hover:text-white hover:underline flex items-center gap-1"
+          
+          {/* Панель фильтров и поиска серверов */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 p-1 bg-[#07090e] border border-white/[0.08] rounded-xl self-start sm:self-auto">
+              <button
+                onClick={() => setFilterType('all')}
+                className={`px-3 py-1.5 text-xs font-mono rounded-lg transition-all cursor-pointer ${
+                  filterType === 'all' 
+                    ? 'bg-white text-black font-semibold shadow-sm' 
+                    : 'text-zinc-400 hover:text-white'
+                }`}
               >
-                Все серверы <ChevronRight className="size-3.5" />
-              </Link>
+                Все ({totalServers})
+              </button>
+              <button
+                onClick={() => setFilterType('game')}
+                className={`px-3 py-1.5 text-xs font-mono rounded-lg transition-all cursor-pointer ${
+                  filterType === 'game' 
+                    ? 'bg-white text-black font-semibold shadow-sm' 
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                Game ({servers.length})
+              </button>
+              <button
+                onClick={() => setFilterType('vds')}
+                className={`px-3 py-1.5 text-xs font-mono rounded-lg transition-all cursor-pointer ${
+                  filterType === 'vds' 
+                    ? 'bg-white text-black font-semibold shadow-sm' 
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                VDS ({vdsServers.length})
+              </button>
+            </div>
+
+            {/* Быстрый поиск серверов */}
+            {totalServers > 2 && (
+              <div className="relative w-full sm:w-48">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-zinc-500" />
+                <input
+                  type="text"
+                  placeholder="Поиск инстанса..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-[#07090e] border border-white/[0.08] focus:border-white/20 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none transition-colors font-mono"
+                />
+              </div>
             )}
           </div>
 
-          {totalServers === 0 ? (
+          {/* Список серверов */}
+          {filteredServers.length === 0 ? (
             /* Empty State */
-            <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#07090e]/60 p-8 text-center flex flex-col items-center justify-center">
+            <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#07090e]/60 p-8 sm:p-12 text-center flex flex-col items-center justify-center">
               <div className="size-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-400 mb-4">
                 <Cpu className="size-7" />
               </div>
-              <h3 className="font-heading font-semibold text-white text-base">У вас пока нет активных серверов</h3>
+              <h3 className="font-heading font-semibold text-white text-base">
+                {searchQuery ? "Серверы по вашему запросу не найдены" : "У вас пока нет активных серверов"}
+              </h3>
               <p className="text-xs text-zinc-400 mt-1 max-w-sm">
-                Разверните производительный игровой сервер с защитой от DDoS или масштабируемый VDS инстанс всего за пару кликов.
+                {searchQuery 
+                  ? "Попробуйте изменить поисковый запрос или сбросить фильтры." 
+                  : "Разверните высокопроизводительный игровой сервер с защитой от DDoS или масштабируемый VDS инстанс всего за пару кликов."}
               </p>
-              <Link
-                href="/client/create"
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition-all shadow-md"
-              >
-                <Plus className="size-4" />
-                Создать первый сервер
-              </Link>
+              {!searchQuery && (
+                <Link
+                  href="/client/create"
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition-all shadow-md"
+                >
+                  <Plus className="size-4" />
+                  Создать первый сервер
+                </Link>
+              )}
             </div>
           ) : (
-            <div className="space-y-3">
-              {/* Список серверов Pterodactyl */}
-              {servers.slice(0, 4).map((server) => {
-                const status = serverStatusConfig[server.status] || {
-                  label: server.status || 'Ожидание',
-                  badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
-                  dotClass: 'bg-zinc-500',
-                  iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
-                }
-                return (
-                  <div
-                    key={server.id}
-                    className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#05070c] hover:bg-[#080a10] hover:border-white/15 transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
-                        <HardDrive className="size-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-heading font-semibold text-sm text-white truncate">{server.name}</p>
-                          <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full ${status.badgeClass}`}>
-                            <span className={`size-1.5 rounded-full ${status.dotClass}`} />
-                            {status.label}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-zinc-400 font-mono">
-                          <span className="font-medium text-zinc-300">{server.plan.name}</span>
-                          <span>•</span>
-                          <span>{server.plan.price} ₽/мес</span>
-                          {server.node && (
-                            <>
-                              <span>•</span>
-                              <span>Нода {server.node.name}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+            <div className="space-y-2.5">
+              {filteredServers.map((item) => {
+                if (item.type === 'game') {
+                  const server = item.data as ServerData
+                  const status = serverStatusConfig[server.status] || {
+                    label: server.status || 'Ожидание',
+                    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
+                    dotClass: 'bg-zinc-500',
+                    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+                  }
 
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                      {server.pterodactylIdentifier && (
-                        <a
-                          href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}/server/${server.pterodactylIdentifier}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-1.5 text-xs font-mono text-zinc-300 hover:text-white transition-all"
+                  return (
+                    <div
+                      key={`game-${server.id}`}
+                      className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#05070c] hover:bg-[#07090f] hover:border-white/15 transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
+                          <Server className="size-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-heading font-semibold text-sm text-white truncate">{server.name}</p>
+                            <span className="text-[10px] bg-white/[0.04] border border-white/[0.08] text-zinc-400 px-1.5 py-0.5 rounded font-mono font-medium">
+                              Game
+                            </span>
+                            <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full ${status.badgeClass}`}>
+                              <span className={`size-1.5 rounded-full ${status.dotClass}`} />
+                              {status.label}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-zinc-400 font-mono">
+                            <span className="font-medium text-zinc-300">{server.plan.name}</span>
+                            <span>•</span>
+                            <span>{server.plan.price} ₽/мес</span>
+                            {server.node && (
+                              <>
+                                <span>•</span>
+                                <span className="text-zinc-500">{server.node.name}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        {server.pterodactylIdentifier && (
+                          <a
+                            href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}/server/${server.pterodactylIdentifier}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-1.5 text-xs font-mono text-zinc-300 hover:text-white transition-all"
+                          >
+                            <span>Консоль</span>
+                            <ExternalLink className="size-3 text-zinc-500" />
+                          </a>
+                        )}
+                        <Link
+                          href="/client/servers"
+                          className="rounded-xl border border-white/[0.06] hover:bg-white/[0.06] p-2 text-zinc-400 hover:text-white transition-all"
+                          title="Управление сервером"
                         >
-                          <span>Консоль</span>
+                          <ChevronRight className="size-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  )
+                } else {
+                  const vds = item.data as VdsServer
+                  const status = vdsStatusConfig[vds.status?.toLowerCase() || ''] || {
+                    label: vds.status || 'Неизвестно',
+                    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
+                    dotClass: 'bg-zinc-500',
+                    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+                  }
+
+                  return (
+                    <div
+                      key={`vds-${vds.id}`}
+                      className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#05070c] hover:bg-[#07090f] hover:border-white/15 transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
+                          <Monitor className="size-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-heading font-semibold text-sm text-white truncate">{vds.name}</p>
+                            <span className="text-[10px] bg-white/[0.06] border border-white/[0.12] text-zinc-200 px-1.5 py-0.5 rounded font-mono font-bold">
+                              KVM VDS
+                            </span>
+                            <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full ${status.badgeClass}`}>
+                              <span className={`size-1.5 rounded-full ${status.dotClass}`} />
+                              {status.label}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-zinc-400 font-mono">
+                            <span className="font-medium text-zinc-300">{vds.planName || 'VDS'}</span>
+                            <span>•</span>
+                            <span>{vds.price || 0} ₽/мес</span>
+                            {(vds as any).ip && (
+                              <>
+                                <span>•</span>
+                                <span className="text-zinc-500">{(vds as any).ip}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <button
+                          onClick={handleOpenVdsPanel}
+                          className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-1.5 text-xs font-mono text-zinc-300 hover:text-white transition-all cursor-pointer"
+                        >
+                          <span>Панель</span>
                           <ExternalLink className="size-3 text-zinc-500" />
-                        </a>
-                      )}
-                      <Link
-                        href="/client/servers"
-                        className="rounded-xl border border-white/[0.06] hover:bg-white/[0.06] p-2 text-zinc-400 hover:text-white transition-all"
-                        title="Управление сервером"
-                      >
-                        <ChevronRight className="size-4" />
-                      </Link>
+                        </button>
+                        <Link
+                          href="/client/servers"
+                          className="rounded-xl border border-white/[0.06] hover:bg-white/[0.06] p-2 text-zinc-400 hover:text-white transition-all"
+                          title="Управление VDS"
+                        >
+                          <ChevronRight className="size-4" />
+                        </Link>
+                      </div>
                     </div>
-                  </div>
-                )
-              })}
-
-              {/* Список VDS серверов */}
-              {vdsServers.slice(0, 3).map((vds) => {
-                const status = vdsStatusConfig[vds.status?.toLowerCase() || ''] || {
-                  label: vds.status || 'Неизвестно',
-                  badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
-                  dotClass: 'bg-zinc-500',
-                  iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+                  )
                 }
-                return (
-                  <div
-                    key={`vds-${vds.id}`}
-                    className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#05070c] hover:bg-[#080a10] hover:border-white/15 transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
-                        <Monitor className="size-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-heading font-semibold text-sm text-white truncate">{vds.name}</p>
-                          <span className="text-[10px] bg-white/[0.05] border border-white/[0.1] text-zinc-300 px-1.5 py-0.5 rounded font-mono font-bold">
-                            VDS
-                          </span>
-                          <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full ${status.badgeClass}`}>
-                            <span className={`size-1.5 rounded-full ${status.dotClass}`} />
-                            {status.label}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-zinc-400 font-mono">
-                          <span className="font-medium text-zinc-300">{vds.planName || 'VDS'}</span>
-                          <span>•</span>
-                          <span>{vds.price || 0} ₽/мес</span>
-                          {(vds as any).ip && (
-                            <>
-                              <span>•</span>
-                              <span className="text-zinc-500">{(vds as any).ip}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                      <button
-                        onClick={handleOpenVdsPanel}
-                        className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-1.5 text-xs font-mono text-zinc-300 hover:text-white transition-all cursor-pointer"
-                      >
-                        <span>Панель</span>
-                        <ExternalLink className="size-3 text-zinc-500" />
-                      </button>
-                      <Link
-                        href="/client/servers"
-                        className="rounded-xl border border-white/[0.06] hover:bg-white/[0.06] p-2 text-zinc-400 hover:text-white transition-all"
-                        title="Управление VDS"
-                      >
-                        <ChevronRight className="size-4" />
-                      </Link>
-                    </div>
-                  </div>
-                )
               })}
-
-              {totalServers > 4 && (
-                <div className="text-center pt-2">
-                  <Link
-                    href="/client/servers"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white py-2 px-4 rounded-xl hover:bg-white/[0.04] transition-colors"
-                  >
-                    Показать все ({totalServers}) <ChevronRight className="size-3" />
-                  </Link>
-                </div>
-              )}
             </div>
           )}
         </div>
 
-        {/* Right Column: Quick Finance & Tools (1 col) */}
+        {/* ПРАВАЯ КОЛОНКА (1 колонка): Финансы, быстрое пополнение и безопасность */}
         <div className="space-y-5">
           
-          {/* Quick Topup Widget */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-5 space-y-4">
+          {/* Виджет быстрого пополнения баланса */}
+          <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-5 space-y-4 shadow-lg">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CreditCard className="size-4 text-zinc-400" />
                 <h3 className="font-heading font-semibold text-sm text-white">Быстрое пополнение</h3>
               </div>
               <Link href="/client/billing" className="text-xs text-zinc-400 hover:text-white hover:underline font-mono">
-                Подробнее
+                Все способы →
               </Link>
             </div>
 
+            {/* Быстрые фикс-кнопки пополнения */}
             <div className="grid grid-cols-2 gap-2">
               {[100, 300, 500, 1000].map((amt) => (
                 <Link
@@ -613,22 +755,25 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
               ))}
             </div>
 
-            <div className="pt-2 border-t border-white/[0.06]">
+            <div className="pt-2 border-t border-white/[0.06] space-y-2">
               <Link
                 href="/client/billing"
                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] py-2.5 text-xs font-mono font-semibold text-zinc-300 hover:text-white transition-all"
               >
                 <Plus className="size-3.5" />
-                Другая сумма или промокод
+                Произвольная сумма / промокод
               </Link>
+              <p className="text-[11px] text-zinc-400 font-mono text-center">
+                СБП без комиссии • МИР • USDT • YooMoney
+              </p>
             </div>
           </div>
 
-          {/* Quick Tools Card */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-5 space-y-3.5">
+          {/* Инструменты безопасности и аккаунта */}
+          <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-5 space-y-3.5 shadow-lg">
             <div className="flex items-center gap-2">
-              <KeyRound className="size-4 text-zinc-400" />
-              <h3 className="font-heading font-semibold text-sm text-white">Быстрые инструменты</h3>
+              <ShieldCheck className="size-4 text-zinc-400" />
+              <h3 className="font-heading font-semibold text-sm text-white">Безопасность и утилиты</h3>
             </div>
 
             <div className="space-y-2">
@@ -638,41 +783,41 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                 disabled={resettingPassword}
                 className="w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.06] text-left transition-all disabled:opacity-50 cursor-pointer"
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
                     <KeyRound className="size-4" />
                   </div>
-                  <div>
-                    <p className="text-xs font-semibold text-white">Сбросить пароль панели</p>
-                    <p className="text-[11px] text-zinc-500">Отправим новый пароль на email</p>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white truncate">Сбросить пароль панели</p>
+                    <p className="text-[11px] text-zinc-400 truncate">Отправим новый пароль на email</p>
                   </div>
                 </div>
                 {resettingPassword ? (
-                  <Loader2 className="size-4 animate-spin text-zinc-500" />
+                  <Loader2 className="size-4 animate-spin text-zinc-500 shrink-0" />
                 ) : (
-                  <ChevronRight className="size-4 text-zinc-500" />
+                  <ChevronRight className="size-4 text-zinc-500 shrink-0" />
                 )}
               </button>
 
-              {/* Вход в VDS */}
+              {/* Вход в VMmanager */}
               <button
                 onClick={handleOpenVdsPanel}
                 disabled={openingVdsPanel}
                 className="w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.06] text-left transition-all disabled:opacity-50 cursor-pointer"
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
                     <Monitor className="size-4" />
                   </div>
-                  <div>
-                    <p className="text-xs font-semibold text-white">VMmanager VDS</p>
-                    <p className="text-[11px] text-zinc-500">Беспарольный вход через SSO</p>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white truncate">VMmanager Cloud</p>
+                    <p className="text-[11px] text-zinc-400 truncate">Беспарольный вход через SSO</p>
                   </div>
                 </div>
                 {openingVdsPanel ? (
-                  <Loader2 className="size-4 animate-spin text-zinc-500" />
+                  <Loader2 className="size-4 animate-spin text-zinc-500 shrink-0" />
                 ) : (
-                  <ExternalLink className="size-4 text-zinc-500" />
+                  <ExternalLink className="size-4 text-zinc-500 shrink-0" />
                 )}
               </button>
 
@@ -683,23 +828,23 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                 rel="noopener noreferrer"
                 className="w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.06] text-left transition-all"
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
                     <MessageSquare className="size-4" />
                   </div>
-                  <div>
-                    <p className="text-xs font-semibold text-white">Сообщество Discord</p>
-                    <p className="text-[11px] text-zinc-500">Помощь, новости и чат игроков</p>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white truncate">Сообщество Discord</p>
+                    <p className="text-[11px] text-zinc-400 truncate">Поддержка, новости и комьюнити</p>
                   </div>
                 </div>
-                <ArrowUpRight className="size-4 text-zinc-500" />
+                <ArrowUpRight className="size-4 text-zinc-500 shrink-0" />
               </a>
             </div>
           </div>
 
           {/* Дополнительные услуги */}
           {(otherServices.dedicated.length > 0 || otherServices.domains.length > 0 || otherServices.storageBoxes.length > 0) && (
-            <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-5 space-y-3">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-5 space-y-3 shadow-lg">
               <h3 className="font-heading font-semibold text-sm text-white">Дополнительные услуги</h3>
               <div className="space-y-2 text-xs">
                 {otherServices.dedicated.map((s) => (
