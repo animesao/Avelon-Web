@@ -162,7 +162,7 @@ export function NotificationsDropdown() {
       {/* Кнопка колокольчика */}
       <button
         onClick={() => setOpen(!open)}
-        className="relative size-9 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95"
+        className="relative size-8 sm:size-9 rounded-xl flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-all cursor-pointer shrink-0"
         title="Уведомления"
         aria-label="Уведомления"
       >
@@ -170,7 +170,7 @@ export function NotificationsDropdown() {
         {/* Статичный четкий бейдж без моргания / ping-анимации */}
         {unreadCount > 0 && (
           <span
-            className={`absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full text-white font-mono text-[9px] font-bold flex items-center justify-center ring-2 ring-card shadow-sm transition-all duration-200 ${
+            className={`absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full text-white font-mono text-[9px] font-bold flex items-center justify-center ring-2 ring-[#07090e] shadow-sm transition-all duration-200 ${
               hasCritical
                 ? "bg-red-500"
                 : hasWarning
@@ -185,14 +185,14 @@ export function NotificationsDropdown() {
 
       {/* Выпадающее окно уведомлений */}
       {open && (
-        <div className="absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 mt-3 w-80 sm:w-96 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 mt-3 w-80 sm:w-96 rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
           {/* Шапка дропдауна */}
-          <div className="p-3.5 border-b border-border/50 flex items-center justify-between bg-card/50">
+          <div className="p-3.5 border-b border-white/[0.08] flex items-center justify-between bg-white/[0.02]">
             <div className="flex items-center gap-2">
-              <span className="font-heading font-semibold text-sm text-foreground">Уведомления</span>
+              <span className="font-heading font-semibold text-sm text-white">Уведомления</span>
               {unreadCount > 0 ? (
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono border ${
                     hasCritical
                       ? "bg-red-500/10 text-red-400 border-red-500/20"
                       : hasWarning
@@ -203,14 +203,14 @@ export function NotificationsDropdown() {
                   {unreadCount} новых
                 </span>
               ) : (
-                <span className="text-[11px] text-muted-foreground">Все прочитаны</span>
+                <span className="text-[11px] text-zinc-500 font-mono">Все прочитаны</span>
               )}
             </div>
 
             {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
-                className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                className="flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white transition-colors cursor-pointer font-mono"
                 title="Отметить все прочитанными"
               >
                 <CheckCheck className="size-3.5" />
@@ -222,14 +222,14 @@ export function NotificationsDropdown() {
           {/* Список уведомлений */}
           <div className="max-h-96 overflow-y-auto p-2 space-y-1.5 [scrollbar-width:thin]">
             {loading ? (
-              <div className="p-8 text-center text-xs text-muted-foreground">Загрузка уведомлений...</div>
+              <div className="p-8 text-center text-xs text-zinc-500 font-mono">Загрузка уведомлений...</div>
             ) : visibleNotifications.length === 0 ? (
               <div className="p-8 text-center space-y-2">
-                <div className="size-10 mx-auto rounded-full bg-muted/20 border border-border/40 flex items-center justify-center text-muted-foreground">
+                <div className="size-10 mx-auto rounded-full bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-500">
                   <Bell className="size-5 opacity-40" />
                 </div>
-                <p className="text-xs text-muted-foreground">Уведомлений пока нет</p>
-                <p className="text-[10px] text-muted-foreground/60">
+                <p className="text-xs text-white font-medium">Уведомлений пока нет</p>
+                <p className="text-[10px] text-zinc-500 max-w-[240px] mx-auto font-mono">
                   Здесь будут появляться статусы ваших серверов, напоминания об оплате и важные новости
                 </p>
               </div>
@@ -242,22 +242,22 @@ export function NotificationsDropdown() {
                 return (
                   <div
                     key={item.id}
-                    className={`p-3 rounded-xl border transition-all relative ${
+                    className={`p-3 rounded-2xl border transition-all relative font-mono ${
                       isRead
-                        ? "bg-muted/10 border-border/30 opacity-70 hover:opacity-100"
-                        : "bg-muted/30 border-border/60 shadow-sm"
+                        ? "bg-white/[0.01] border-white/[0.04] opacity-70 hover:opacity-100"
+                        : "bg-white/[0.03] border-white/[0.08] shadow-sm"
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
                       {/* Иконка типа */}
-                      <div className={`size-7 rounded-lg border flex items-center justify-center shrink-0 ${config.color}`}>
+                      <div className={`size-7 rounded-xl border flex items-center justify-center shrink-0 ${config.color}`}>
                         <IconComponent className="size-3.5" />
                       </div>
 
                       {/* Текст уведомления */}
                       <div className="flex-1 min-w-0 pr-4">
                         <div className="flex items-center gap-1.5 mb-0.5">
-                          <span className="font-heading font-semibold text-xs text-foreground truncate">
+                          <span className="font-heading font-semibold text-xs text-white truncate">
                             {item.title}
                           </span>
                           {!isRead && (
@@ -273,7 +273,7 @@ export function NotificationsDropdown() {
                           )}
                         </div>
 
-                        <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">
+                        <p className="text-xs text-zinc-400 line-clamp-3 leading-relaxed">
                           {item.message}
                         </p>
 
@@ -286,7 +286,7 @@ export function NotificationsDropdown() {
                                 markAsRead(item.id)
                                 setOpen(false)
                               }}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground hover:underline"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline"
                             >
                               <span>{item.linkText || "Подробнее"}</span>
                               <ExternalLink className="size-3" />
@@ -294,7 +294,7 @@ export function NotificationsDropdown() {
                           </div>
                         )}
 
-                        <p className="text-[10px] text-muted-foreground/50 mt-1.5 font-mono">
+                        <p className="text-[10px] text-zinc-500 mt-1.5 font-mono">
                           {new Date(item.createdAt).toLocaleDateString("ru-RU", {
                             day: "numeric",
                             month: "short",
@@ -307,7 +307,7 @@ export function NotificationsDropdown() {
                       {/* Кнопка закрытия / отметки прочитанным */}
                       <button
                         onClick={(e) => dismissNotification(item.id, e)}
-                        className="absolute right-2.5 top-2.5 size-5 rounded-md flex items-center justify-center text-muted-foreground/60 hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                        className="absolute right-2.5 top-2.5 size-5 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
                         title="Скрыть уведомление"
                       >
                         <X className="size-3" />

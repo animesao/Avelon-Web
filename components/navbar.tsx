@@ -123,46 +123,46 @@ export function Navbar() {
   return (
     <>
       <nav className="fixed top-3 left-1/2 z-50 -translate-x-1/2 w-[calc(100%-1.25rem)] sm:w-auto max-w-fit mx-auto animate-in fade-in slide-in-from-top-3 duration-300">
-        <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border/70 bg-card/85 backdrop-blur-xl p-1.5 shadow-2xl">
+        <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-1.5 shadow-2xl shadow-black/60">
           {/* Логотип */}
           <Link
             href="/"
             className="flex items-center gap-2 pl-2 pr-1.5 py-1 hover:scale-105 transition-transform duration-200 shrink-0"
           >
-            <Logo className="size-6 text-foreground shrink-0" />
-            <span className="font-heading font-bold text-sm tracking-tight text-foreground hidden sm:block">
+            <Logo className="size-6 text-white shrink-0" />
+            <span className="font-heading font-bold text-sm tracking-tight text-white hidden sm:block">
               AyeroNode
             </span>
           </Link>
 
           {/* Разделитель */}
-          <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0 hidden md:block" />
+          <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0 hidden md:block" />
 
           {/* Навигационные ссылки */}
           <div className="hidden items-center gap-1 md:flex">
             <div ref={docsRef} className="relative">
               <button
                 onClick={() => setDocsOpen(!docsOpen)}
-                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200 cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-white/[0.05] hover:text-white transition-all duration-200 cursor-pointer"
               >
                 <FileText className="size-3.5 shrink-0" />
                 <span>Документы</span>
                 <ChevronDown className={`size-3 transition-transform duration-200 ${docsOpen ? "rotate-180" : ""}`} />
               </button>
               {docsOpen && (
-                <div className="absolute left-0 top-full mt-2 w-52 rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-xl backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+                <div className="absolute left-0 top-full mt-2 w-52 rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-1.5 shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-top-2 duration-200 z-50">
                   <Link
                     href="/terms"
                     onClick={() => setDocsOpen(false)}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150"
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-all duration-150"
                   >
-                    <FileText className="size-3.5 shrink-0 text-primary" />
+                    <FileText className="size-3.5 shrink-0 text-white" />
                     <span>Пользовательское соглашение</span>
                   </Link>
                   <Link
                     href="/privacy"
                     onClick={() => setDocsOpen(false)}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150"
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-all duration-150"
                   >
                     <Shield className="size-3.5 shrink-0 text-emerald-400" />
                     <span>Политика конфиденциальности</span>
@@ -170,7 +170,7 @@ export function Navbar() {
                   <Link
                     href="/offer"
                     onClick={() => setDocsOpen(false)}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150"
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-all duration-150"
                   >
                     <FileText className="size-3.5 shrink-0" />
                     <span>Договор оферты</span>
@@ -178,7 +178,7 @@ export function Navbar() {
                   <Link
                     href="/refund"
                     onClick={() => setDocsOpen(false)}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150"
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-all duration-150"
                   >
                     <FileText className="size-3.5 shrink-0" />
                     <span>Возврат средств</span>
@@ -186,7 +186,7 @@ export function Navbar() {
                   <Link
                     href="/docs"
                     onClick={() => setDocsOpen(false)}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150 border-t border-border/40 mt-1 pt-1.5"
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-all duration-150 border-t border-white/[0.08] mt-1 pt-1.5"
                   >
                     <FileText className="size-3.5 shrink-0" />
                     <span>База знаний (Docs)</span>
@@ -198,19 +198,19 @@ export function Navbar() {
             <div ref={servicesRef} className="relative">
               <button
                 onClick={() => setServicesOpen(!servicesOpen)}
-                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
+                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-white/[0.05] hover:text-white transition-all duration-200 cursor-pointer"
               >
                 <Server className="size-3.5 shrink-0" />
                 <span>Услуги</span>
                 <ChevronDown className={`size-3 transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`} />
               </button>
               {servicesOpen && (
-                <div className="absolute left-0 top-full mt-2 w-44 rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-xl backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+                <div className="absolute left-0 top-full mt-2 w-44 rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-1.5 shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-top-2 duration-200 z-50">
                   {serviceCategories.map((service, index) => (
                     <button
                       key={service.type}
                       onClick={() => handleServiceClick(service.type)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-150 text-left"
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-all duration-150 text-left cursor-pointer"
                     >
                       <Server className="size-3.5 shrink-0" />
                       <span>{service.name}</span>
@@ -224,7 +224,7 @@ export function Navbar() {
               href="https://dsc.gg/ayeronode"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
+              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-white/[0.05] hover:text-white transition-all duration-200"
             >
               <DiscordIcon className="size-3.5 shrink-0" />
               <span>Поддержка</span>
@@ -232,7 +232,7 @@ export function Navbar() {
 
             <Link
               href="/#faq"
-              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
+              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-white/[0.05] hover:text-white transition-all duration-200"
             >
               <HelpCircle className="size-3.5 shrink-0" />
               <span>FAQ</span>
@@ -240,7 +240,7 @@ export function Navbar() {
 
             <Link
               href="/status"
-              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-all duration-200"
+              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-white/[0.05] hover:text-white transition-all duration-200"
             >
               <Activity className="size-3.5 shrink-0" />
               <span>Статус</span>
@@ -248,7 +248,7 @@ export function Navbar() {
           </div>
 
           {/* Разделитель */}
-          <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
+          <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0" />
 
           {/* Переключатель темы */}
           <ThemeToggle />
@@ -256,20 +256,20 @@ export function Navbar() {
           {/* Колокольчик уведомлений (только для авторизованных пользователей) */}
           {user && (
             <>
-              <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
+              <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0" />
               <NotificationsDropdown />
             </>
           )}
 
           {/* Разделитель перед блоком авторизации/профиля */}
-          <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
+          <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0" />
 
           {user ? (
             <div className="flex items-center gap-1 sm:gap-1.5">
               {/* Баланс */}
               <Link
                 href="/client/billing"
-                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-accent/40 border border-border/50 text-foreground hover:bg-accent hover:border-foreground/20 transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0"
+                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/[0.03] border border-white/[0.08] text-white hover:bg-white/[0.06] hover:border-white/20 transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0 font-mono"
                 title="Пополнить баланс"
               >
                 <Wallet className="size-3.5 text-emerald-400 shrink-0" />
@@ -280,7 +280,7 @@ export function Navbar() {
               {user.role === 'ADMIN' && (
                 <Link
                   href="/admin"
-                  className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 transition-all duration-200 hover:scale-[1.02] shrink-0"
+                  className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-all duration-200 hover:scale-[1.02] shrink-0 font-mono"
                   title="Панель администратора"
                 >
                   <Shield className="size-3.5" />
@@ -291,7 +291,7 @@ export function Navbar() {
               {/* Кнопка в кабинет */}
               <Link
                 href="/client"
-                className="flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm shrink-0"
+                className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold bg-white text-black hover:bg-zinc-200 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm shrink-0 font-heading"
               >
                 <LayoutDashboard className="size-3.5 shrink-0" />
                 <span className="hidden sm:inline">Кабинет</span>
@@ -304,10 +304,10 @@ export function Navbar() {
                   setIsAuthOpen(true)
                 }
               }}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 shrink-0 ${
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 shrink-0 font-heading ${
                 authDisabled
-                  ? "bg-muted text-muted-foreground cursor-not-allowed"
-                  : "bg-foreground text-background hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] shadow-sm"
+                  ? "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/[0.06]"
+                  : "bg-white text-black hover:bg-zinc-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm"
               }`}
             >
               <LogIn className="size-3.5 shrink-0" />
@@ -319,7 +319,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden size-8 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-all cursor-pointer shrink-0"
+            className="md:hidden size-8 sm:size-9 rounded-xl flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-all cursor-pointer shrink-0"
             aria-label="Меню навигации"
             aria-expanded={mobileMenuOpen}
           >
@@ -332,13 +332,13 @@ export function Navbar() {
       {mobileMenuOpen && (
         <>
           <div 
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden animate-in fade-in duration-200"
+            className="fixed inset-0 bg-black/70 backdrop-blur-md z-40 md:hidden animate-in fade-in duration-200"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="fixed inset-x-3 top-16 z-50 rounded-3xl border border-border/80 bg-card/95 backdrop-blur-2xl p-5 shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300 md:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto scrollbar-hidden space-y-4">
+          <div className="fixed inset-x-3 top-16 z-50 rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-5 shadow-2xl md:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto scrollbar-hidden space-y-4">
             {/* Услуги */}
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2 font-heading">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-2 font-heading">
                 Услуги хостинга
               </div>
               <div className="grid grid-cols-1 gap-1.5">
@@ -350,15 +350,15 @@ export function Navbar() {
                       setMobileMenuOpen(false)
                       handleServiceClick(service.type)
                     }}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-accent/30 hover:bg-accent/60 text-xs font-semibold text-foreground transition-all cursor-pointer text-left"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-xs font-semibold text-white border border-white/[0.05] transition-all cursor-pointer text-left"
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="size-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                      <div className="size-7 rounded-lg bg-white/[0.06] text-white flex items-center justify-center border border-white/[0.08]">
                         <Server className="size-3.5" />
                       </div>
                       <span>{service.name}</span>
                     </div>
-                    <ChevronRight className="size-3.5 text-muted-foreground" />
+                    <ChevronRight className="size-3.5 text-zinc-500" />
                   </button>
                 ))}
               </div>
@@ -366,14 +366,14 @@ export function Navbar() {
 
             {/* Разделы */}
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2 font-heading">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-2 font-heading">
                 Разделы сайта
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <Link
                   href="/#faq"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 hover:bg-accent/40 text-foreground font-medium transition-colors"
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-zinc-300 hover:text-white font-medium border border-white/[0.05] transition-colors"
                 >
                   <HelpCircle className="size-4 text-purple-400" />
                   <span>FAQ</span>
@@ -381,7 +381,7 @@ export function Navbar() {
                 <Link
                   href="/status"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 hover:bg-accent/40 text-foreground font-medium transition-colors"
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-zinc-300 hover:text-white font-medium border border-white/[0.05] transition-colors"
                 >
                   <Activity className="size-4 text-emerald-400" />
                   <span>Статус</span>
@@ -389,7 +389,7 @@ export function Navbar() {
                 <Link
                   href="/docs"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 hover:bg-accent/40 text-foreground font-medium transition-colors"
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-zinc-300 hover:text-white font-medium border border-white/[0.05] transition-colors"
                 >
                   <FileText className="size-4 text-blue-400" />
                   <span>База знаний</span>
@@ -399,7 +399,7 @@ export function Navbar() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/20 hover:bg-accent/40 text-foreground font-medium transition-colors"
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-zinc-300 hover:text-white font-medium border border-white/[0.05] transition-colors"
                 >
                   <DiscordIcon className="size-4 text-indigo-400" />
                   <span>Поддержка</span>
@@ -408,29 +408,29 @@ export function Navbar() {
             </div>
 
             {/* Документы */}
-            <div className="pt-2 border-t border-border/40">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2 font-heading">
+            <div className="pt-2 border-t border-white/[0.08]">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-2 font-heading">
                 Юридические документы
               </div>
-              <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                <Link href="/terms" onClick={() => setMobileMenuOpen(false)} className="hover:text-foreground underline">Соглашение</Link>
+              <div className="flex flex-wrap gap-2 text-[11px] text-zinc-400">
+                <Link href="/terms" onClick={() => setMobileMenuOpen(false)} className="hover:text-white underline">Соглашение</Link>
                 <span>•</span>
-                <Link href="/privacy" onClick={() => setMobileMenuOpen(false)} className="hover:text-foreground underline">Конфиденциальность</Link>
+                <Link href="/privacy" onClick={() => setMobileMenuOpen(false)} className="hover:text-white underline">Конфиденциальность</Link>
                 <span>•</span>
-                <Link href="/offer" onClick={() => setMobileMenuOpen(false)} className="hover:text-foreground underline">Оферта</Link>
+                <Link href="/offer" onClick={() => setMobileMenuOpen(false)} className="hover:text-white underline">Оферта</Link>
                 <span>•</span>
-                <Link href="/refund" onClick={() => setMobileMenuOpen(false)} className="hover:text-foreground underline">Возврат</Link>
+                <Link href="/refund" onClick={() => setMobileMenuOpen(false)} className="hover:text-white underline">Возврат</Link>
               </div>
             </div>
 
             {/* Личный кабинет / Вход */}
-            <div className="pt-2 border-t border-border/40">
+            <div className="pt-2 border-t border-white/[0.08]">
               {user ? (
                 <div className="flex items-center justify-between gap-2">
                   <Link
                     href="/client/billing"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-accent/40 text-xs font-semibold text-foreground border border-border/50"
+                    className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/[0.03] text-xs font-semibold text-white border border-white/[0.08] font-mono"
                   >
                     <Wallet className="size-3.5 text-emerald-400" />
                     <span className="tabular-nums font-bold">{user.balance.toFixed(0)} ₽</span>
@@ -438,7 +438,7 @@ export function Navbar() {
                   <Link
                     href="/client"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-foreground text-background text-xs font-bold shadow-md hover:opacity-90 active:scale-[0.98] transition-all"
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white text-black text-xs font-bold shadow-md hover:bg-zinc-200 active:scale-[0.98] transition-all font-heading"
                   >
                     <LayoutDashboard className="size-3.5" />
                     <span>Панель управления</span>
@@ -451,7 +451,7 @@ export function Navbar() {
                     setMobileMenuOpen(false)
                     if (!authDisabled) setIsAuthOpen(true)
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-foreground text-background text-xs font-bold shadow-md hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer font-heading"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white text-black text-xs font-bold shadow-md hover:bg-zinc-200 active:scale-[0.98] transition-all cursor-pointer font-heading"
                 >
                   <LogIn className="size-3.5" />
                   <span>Войти в личный кабинет</span>

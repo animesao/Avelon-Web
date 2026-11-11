@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react"
 import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
-import { Button } from "@/components/ui/button"
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
@@ -15,35 +14,35 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon" className="size-9 rounded-xl">
-        <div className="size-5" />
-        <span className="sr-only">Переключить тему</span>
-      </Button>
+      <div className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-zinc-500 shrink-0">
+        <div className="size-4" />
+      </div>
     )
   }
 
   const isDark = resolvedTheme === "dark"
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="size-9 rounded-xl relative overflow-hidden"
+    <button
+      type="button"
+      className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-all cursor-pointer shrink-0"
       onClick={() => setTheme(isDark ? "light" : "dark")}
+      title="Переключить тему"
+      aria-label="Переключить тему"
     >
-      <div className="relative size-5">
+      <div className="relative size-4">
         <Sun
-          className={`size-5 absolute inset-0 transition-all duration-[1500ms] ease-in-out ${
+          className={`size-4 absolute inset-0 transition-all duration-500 ease-in-out ${
             isDark ? "rotate-180 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100"
           }`}
         />
         <Moon
-          className={`size-5 absolute inset-0 transition-all duration-[1500ms] ease-in-out ${
+          className={`size-4 absolute inset-0 transition-all duration-500 ease-in-out ${
             isDark ? "rotate-0 scale-100 opacity-100" : "-rotate-180 scale-0 opacity-0"
           }`}
         />
       </div>
-      <span className="sr-only">Переключить тему</span>
-    </Button>
+    </button>
   )
 }
+
