@@ -18,9 +18,9 @@ export function ClientBottomNav() {
   return (
     <nav 
       aria-label="Мобильная навигация" 
-      className="fixed bottom-3 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 sm:w-full sm:max-w-md md:hidden"
+      className="fixed bottom-3 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 sm:w-full sm:max-w-md md:hidden font-mono"
     >
-      <div className="flex items-center justify-around gap-1 rounded-2xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+      <div className="flex items-center justify-around gap-1 rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]">
         {navItems.map((item) => {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
 
@@ -32,7 +32,7 @@ export function ClientBottomNav() {
                 className="group relative flex flex-col items-center justify-center -my-3 focus:outline-none"
               >
                 <div 
-                  className={`size-12 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg ${
+                  className={`size-12 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-xl ${
                     isActive
                       ? "bg-white text-black scale-105"
                       : "bg-white text-black hover:scale-105 active:scale-95"
@@ -41,7 +41,7 @@ export function ClientBottomNav() {
                   <Plus className="size-6 stroke-[2.5]" />
                 </div>
                 <span className={`text-[10px] font-semibold mt-1 transition-colors ${
-                  isActive ? "text-foreground font-bold" : "text-muted-foreground group-hover:text-foreground"
+                  isActive ? "text-white font-bold" : "text-zinc-500 group-hover:text-zinc-300"
                 }`}>
                   {item.label}
                 </span>
@@ -53,10 +53,10 @@ export function ClientBottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all duration-200 min-h-[44px] ${
+              className={`flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition-all duration-200 min-h-[44px] ${
                 isActive
-                  ? "bg-accent/80 text-foreground font-bold shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent/40 active:scale-95"
+                  ? "bg-white/[0.08] text-white font-bold"
+                  : "text-zinc-400 hover:text-white hover:bg-white/[0.04] active:scale-95"
               }`}
             >
               <item.icon className={`size-4.5 transition-transform duration-200 ${isActive ? "scale-110" : ""}`} />

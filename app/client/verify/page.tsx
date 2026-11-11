@@ -146,34 +146,34 @@ export default function VerifyAccountPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#06080d] flex items-center justify-center p-4 font-mono">
       <div className="w-full max-w-md">
-        <div className="bg-card rounded-2xl shadow-xl border border-border p-8">
+        <div className="bg-[#07090e]/95 rounded-3xl shadow-2xl border border-white/[0.08] backdrop-blur-2xl p-6 sm:p-8">
           {/* Header */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Mail className="size-8 text-primary" />
+            <div className="size-16 bg-white/[0.04] border border-white/[0.08] rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <Mail className="size-8 text-zinc-300" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground mb-2">Подтвердите email</h1>
-            <p className="text-sm text-muted-foreground">
-              Код отправлен на <span className="text-foreground font-medium">{user?.email}</span>
+            <h1 className="text-2xl font-bold font-heading text-white mb-2">Подтвердите email</h1>
+            <p className="text-xs text-zinc-400">
+              Код отправлен на <span className="text-white font-medium">{user?.email}</span>
             </p>
           </div>
 
           {/* Error */}
           {error && (
-            <Alert variant="destructive" className="mb-6">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+            <div className="mb-6 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-start gap-2.5">
+              <AlertCircle className="size-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
           )}
 
           {/* Success */}
           {success && (
-            <Alert className="mb-6 border-green-500/20 bg-green-500/10">
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-600">{success}</AlertDescription>
-            </Alert>
+            <div className="mb-6 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-start gap-2.5">
+              <CheckCircle2 className="size-4 shrink-0 mt-0.5" />
+              <span>{success}</span>
+            </div>
           )}
 
           {/* Code inputs */}
@@ -189,51 +189,50 @@ export default function VerifyAccountPage() {
                 onChange={e => handleCodeChange(i, e.target.value)}
                 onKeyDown={e => handleCodeKeyDown(i, e)}
                 disabled={isVerifying}
-                className="w-12 h-14 text-center text-2xl font-bold bg-background border-2 border-border rounded-xl focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all disabled:opacity-50"
+                className="w-12 h-14 text-center text-2xl font-bold bg-[#0b0f17] border border-white/[0.08] text-white rounded-2xl focus:border-white/25 focus:outline-none transition-all disabled:opacity-50"
               />
             ))}
           </div>
 
           {/* Loading indicator */}
           {isVerifying && (
-            <div className="flex items-center justify-center gap-2 text-muted-foreground mb-6">
-              <Loader2 className="size-4 animate-spin" />
-              <span className="text-sm">Проверяем...</span>
+            <div className="flex items-center justify-center gap-2 text-zinc-400 mb-6">
+              <Loader2 className="size-4 animate-spin text-white" />
+              <span className="text-xs">Проверяем...</span>
             </div>
           )}
 
           {/* Resend */}
           <div className="text-center mb-6">
-            <p className="text-sm text-muted-foreground mb-3">Не получили код?</p>
+            <p className="text-xs text-zinc-400 mb-2">Не получили код?</p>
             {resendCooldown > 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Отправить повторно через <span className="text-foreground font-medium">{resendCooldown}</span> сек
+              <p className="text-xs text-zinc-500">
+                Отправить повторно через <span className="text-white font-medium">{resendCooldown}</span> сек
               </p>
             ) : (
-              <Button
+              <button
                 onClick={handleResend}
                 disabled={isResending}
-                variant="outline"
-                size="sm"
+                className="text-xs text-zinc-300 hover:text-white underline underline-offset-2 font-medium disabled:opacity-50 transition-colors cursor-pointer"
               >
                 {isResending ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin mr-2" />
+                  <span className="flex items-center gap-2 justify-center">
+                    <Loader2 className="size-3.5 animate-spin" />
                     Отправка...
-                  </>
+                  </span>
                 ) : (
                   'Отправить повторно'
                 )}
-              </Button>
+              </button>
             )}
           </div>
 
           {/* Info */}
-          <div className="bg-muted/50 rounded-xl p-4 text-sm text-muted-foreground">
-            <p className="mb-2">
-              <strong className="text-foreground">Зачем нужна верификация?</strong>
+          <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 text-xs text-zinc-400">
+            <p className="mb-1 text-zinc-200 font-semibold">
+              Зачем нужна верификация?
             </p>
-            <p>
+            <p className="text-[11px] text-zinc-500">
               Подтверждение email необходимо для создания серверов и пополнения баланса. 
               Это защищает ваш аккаунт от несанкционированного доступа.
             </p>
@@ -241,13 +240,12 @@ export default function VerifyAccountPage() {
 
           {/* Back button */}
           <div className="mt-6 text-center">
-            <Button
+            <button
               onClick={() => router.push('/client')}
-              variant="ghost"
-              size="sm"
+              className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
             >
               Вернуться в панель
-            </Button>
+            </button>
           </div>
         </div>
       </div>

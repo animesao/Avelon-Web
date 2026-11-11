@@ -673,7 +673,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
         <ClientHeader user={user} onLogout={handleLogout} />
         <ClientBottomNav />
 
-        <main className="relative z-10 mx-auto max-w-5xl px-3 sm:px-6 pt-20 sm:pt-24 pb-28 md:pb-16 w-full min-h-[calc(100vh-80px)]">
+        <main className="relative z-10 mx-auto max-w-6xl px-3 sm:px-6 pt-20 sm:pt-24 pb-28 md:pb-16 w-full min-h-[calc(100vh-80px)]">
           {children}
         </main>
 

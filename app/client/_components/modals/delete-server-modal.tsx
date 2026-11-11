@@ -15,35 +15,35 @@ export function DeleteServerModal({ server, deleting, onConfirm, onCancel }: Del
   const refund = calculateRefund(server)
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200" onClick={onCancel}>
-      <div className="bg-card rounded-2xl p-6 w-full max-w-sm border border-border/50 animate-in zoom-in-95 slide-in-from-bottom-4 duration-300" onClick={(e) => e.stopPropagation()}>
-        <div className="size-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
-          <Trash2 className="size-6 text-red-500" />
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 font-mono" onClick={onCancel}>
+      <div className="bg-[#07090e]/95 rounded-3xl p-6 sm:p-7 w-full max-w-sm border border-white/[0.08] shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-300" onClick={(e) => e.stopPropagation()}>
+        <div className="size-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-4">
+          <Trash2 className="size-6 text-red-400" />
         </div>
-        <h3 className="font-heading text-lg font-bold text-foreground text-center mb-2">Удалить сервер?</h3>
-        <p className="text-sm text-muted-foreground text-center mb-4">
-          Сервер <span className="text-foreground font-medium">{server.name}</span> будет удалён навсегда
+        <h3 className="font-heading text-lg font-bold text-white text-center mb-2">Удалить сервер?</h3>
+        <p className="text-xs text-zinc-400 text-center mb-4">
+          Сервер <span className="text-white font-semibold">{server.name}</span> будет удалён безвозвратно.
         </p>
         
         {refund > 0 && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 mb-4 text-center">
-            <p className="text-sm text-emerald-500">
-              На баланс вернётся <span className="font-bold">{refund} ₽</span>
+          <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 mb-4 text-center">
+            <p className="text-xs text-emerald-400 font-semibold">
+              На баланс вернётся: {refund} ₽
             </p>
           </div>
         )}
         
-        <div className="flex gap-3">
+        <div className="flex gap-2.5">
           <button
             onClick={onCancel}
-            className="flex-1 rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium text-foreground hover:bg-muted/50 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+            className="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.08] active:scale-[0.98] transition-all cursor-pointer"
           >
             Отмена
           </button>
           <button
             onClick={onConfirm}
             disabled={deleting}
-            className="flex-1 rounded-xl bg-red-500 px-4 py-3 text-sm font-medium text-white hover:bg-red-600 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50"
+            className="flex-1 rounded-xl bg-red-500/90 hover:bg-red-500 px-4 py-3 text-xs font-semibold text-white active:scale-[0.98] transition-all disabled:opacity-40 shadow-md cursor-pointer"
           >
             {deleting ? 'Удаление...' : 'Удалить'}
           </button>

@@ -33,14 +33,14 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
           href="/"
           className="flex items-center gap-2 pl-2 pr-1.5 py-1 hover:scale-105 transition-transform duration-200 shrink-0"
         >
-          <Logo className="size-6 text-foreground shrink-0" />
-          <span className="font-heading font-bold text-sm tracking-tight text-foreground hidden sm:block">
+          <Logo className="size-6 text-white shrink-0" />
+          <span className="font-heading font-bold text-sm tracking-tight text-white hidden sm:block">
             AyeroNode
           </span>
         </Link>
 
         {/* Разделитель (только на экранах md+) */}
-        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0 hidden md:block" />
+        <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0 hidden md:block" />
 
         {/* Навигационные вкладки (только для md+, на мобильных вынесены в ClientBottomNav) */}
         <div className="hidden md:flex items-center gap-1">
@@ -53,7 +53,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
                 className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer ${
                   isActive
                     ? "bg-white text-black font-semibold shadow-sm scale-[1.02]"
-                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                    : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
                 }`}
               >
                 <item.icon className="size-3.5 shrink-0" />
@@ -64,12 +64,12 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         </div>
 
         {/* Разделитель */}
-        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
+        <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0" />
 
         {/* Баланс счёта */}
         <Link
           href="/client/billing"
-          className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/[0.03] border border-white/[0.08] text-zinc-200 hover:bg-white/[0.06] hover:text-white transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0"
+          className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/[0.03] border border-white/[0.08] text-zinc-200 hover:bg-white/[0.06] hover:text-white transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0 font-mono"
           title="Пополнить баланс"
         >
           <Wallet className="size-3.5 text-emerald-400 shrink-0" />
@@ -86,7 +86,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         {user.role === "ADMIN" && (
           <Link
             href="/admin"
-            className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-white/[0.04] text-zinc-300 border border-white/[0.08] hover:bg-white/[0.08] transition-all duration-200 hover:scale-[1.02] shrink-0"
+            className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-white/[0.04] text-zinc-300 border border-white/[0.08] hover:bg-white/[0.08] transition-all duration-200 hover:scale-[1.02] shrink-0 font-mono"
             title="Панель администратора"
           >
             <Shield className="size-3.5" />
@@ -95,7 +95,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         )}
 
         {/* Разделитель перед выходом */}
-        <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
+        <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0" />
 
         {/* Кнопка выхода */}
         <button

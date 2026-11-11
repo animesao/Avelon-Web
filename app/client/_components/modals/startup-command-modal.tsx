@@ -101,44 +101,44 @@ export function StartupCommandModal({
 
   return (
     <div 
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md font-mono ${
         isClosing ? 'animate-out fade-out duration-150' : 'animate-in fade-in duration-200'
       }`}
       onClick={handleClose}
     >
       <div 
-        className={`bg-card border border-border rounded-2xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col ${
+        className={`bg-[#07090e]/95 border border-white/[0.08] rounded-3xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col shadow-2xl ${
           isClosing ? 'animate-out zoom-out-95 duration-150' : 'animate-in zoom-in-95 duration-200'
         }`}
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-border/50">
+        <div className="flex items-center justify-between p-6 border-b border-white/[0.08]">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-              <Terminal className="size-5 text-blue-500" />
+            <div className="size-10 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
+              <Terminal className="size-5 text-zinc-300" />
             </div>
             <div>
-              <h3 className="font-heading text-lg font-bold text-foreground">Команда запуска</h3>
-              <p className="text-xs text-muted-foreground">Сервер: {serverName}</p>
+              <h3 className="font-heading text-lg font-bold text-white">Команда запуска</h3>
+              <p className="text-xs text-zinc-400">Сервер: {serverName}</p>
             </div>
           </div>
           <button
             onClick={handleClose}
-            className="size-8 rounded-lg hover:bg-muted/50 flex items-center justify-center transition-colors"
+            className="size-8 rounded-xl hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer text-zinc-400 hover:text-white"
           >
-            <X className="size-4 text-muted-foreground" />
+            <X className="size-4" />
           </button>
         </div>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Warning */}
-          <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 flex gap-3">
-            <AlertCircle className="size-5 text-amber-500 shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="text-amber-500 font-medium mb-1">Важно!</p>
-              <p className="text-amber-500/80">
+          <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 flex gap-3">
+            <AlertCircle className="size-5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="text-xs">
+              <p className="text-amber-400 font-semibold mb-1">Важно!</p>
+              <p className="text-amber-400/80">
                 Изменение команды запуска может повлиять на работу сервера. 
                 Для применения изменений потребуется перезапуск сервера.
               </p>
@@ -147,7 +147,7 @@ export function StartupCommandModal({
 
           {/* Presets */}
           <div>
-            <label className="text-sm font-medium text-foreground mb-3 block">
+            <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-3 block">
               Выберите пресет:
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -157,19 +157,19 @@ export function StartupCommandModal({
                   <button
                     key={preset.id}
                     onClick={() => setSelectedPreset(preset.id)}
-                    className={`relative rounded-xl border p-4 text-left transition-all duration-200 ${
+                    className={`relative rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer ${
                       isSelected
-                        ? 'border-blue-500/50 bg-blue-500/10 ring-2 ring-blue-500/20'
-                        : 'border-border/50 bg-card/30 hover:bg-card/50 hover:border-border'
+                        ? 'border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-md'
+                        : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]'
                     }`}
                   >
                     {isSelected && (
-                      <div className="absolute top-3 right-3 size-5 rounded-full bg-blue-500 flex items-center justify-center">
-                        <Check className="size-3 text-white" />
+                      <div className="absolute top-3.5 right-3.5 size-5 rounded-full bg-white flex items-center justify-center shadow-sm">
+                        <Check className="size-3 text-black" />
                       </div>
                     )}
-                    <h4 className="font-semibold text-foreground mb-1">{preset.name}</h4>
-                    <p className="text-xs text-muted-foreground">{preset.description}</p>
+                    <h4 className="font-semibold text-white text-sm mb-1">{preset.name}</h4>
+                    <p className="text-xs text-zinc-400">{preset.description}</p>
                   </button>
                 )
               })}
@@ -179,7 +179,7 @@ export function StartupCommandModal({
           {/* Custom Command Input */}
           {selectedPreset === 'custom' && (
             <div>
-              <label className="text-sm font-medium text-foreground mb-2 block">
+              <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2 block">
                 Кастомная команда:
               </label>
               <textarea
@@ -187,12 +187,12 @@ export function StartupCommandModal({
                 onChange={(e) => setCustomCommand(e.target.value)}
                 placeholder="java -Xms128M -Xmx{{SERVER_MEMORY}}M [ваши флаги] -jar {{SERVER_JARFILE}}"
                 rows={4}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground font-mono resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className="w-full rounded-2xl border border-white/[0.08] bg-[#0b0f17] px-4 py-3 text-xs text-white font-mono resize-none focus:outline-none focus:border-white/25"
               />
-              <p className="text-xs text-muted-foreground mt-2">
-                Обязательно используйте <code className="px-1.5 py-0.5 rounded bg-muted/50">-jar {'{{SERVER_JARFILE}}'}</code>
+              <p className="text-[11px] text-zinc-500 mt-2">
+                Обязательно используйте <code className="px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-300">-jar {'{{SERVER_JARFILE}}'}</code>
               </p>
-              <p className="text-xs text-red-500 mt-1">
+              <p className="text-[11px] text-red-400 mt-1">
                 Запрещены: -cp, --classpath, -javaagent и команды оболочки
               </p>
             </div>
@@ -200,11 +200,11 @@ export function StartupCommandModal({
 
           {/* Command Preview */}
           <div>
-            <label className="text-sm font-medium text-foreground mb-2 block">
+            <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2 block">
               Предпросмотр команды:
             </label>
-            <div className="rounded-lg border border-border/50 bg-muted/20 p-4 max-h-32 overflow-y-auto">
-              <code className="text-xs text-foreground font-mono break-all whitespace-pre-wrap">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0b0f17] p-4 max-h-32 overflow-y-auto">
+              <code className="text-xs text-zinc-300 font-mono break-all whitespace-pre-wrap">
                 {displayCommand || 'Выберите пресет или введите команду'}
               </code>
             </div>
@@ -212,17 +212,17 @@ export function StartupCommandModal({
         </div>
 
         {/* Footer */}
-        <div className="flex gap-3 p-6 border-t border-border/50">
+        <div className="flex gap-2.5 p-6 border-t border-white/[0.08]">
           <button
             onClick={handleClose}
-            className="flex-1 rounded-lg border border-border py-2.5 text-sm font-medium text-foreground hover:bg-muted/50 transition-all duration-200"
+            className="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.04] py-2.5 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
           >
             Отмена
           </button>
           <button
             onClick={handleSave}
             disabled={isSaving || (selectedPreset === 'custom' && !customCommand.trim())}
-            className="flex-1 rounded-lg bg-blue-500 py-2.5 text-sm font-medium text-white hover:bg-blue-600 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 rounded-xl bg-white py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-md"
           >
             {isSaving ? (
               <Loader2 className="size-4 animate-spin mx-auto" />

@@ -66,7 +66,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
   const paginatedTx = transactions.slice((page - 1) * perPage, page * perPage)
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 max-w-5xl mx-auto">
+    <div className="space-y-6 animate-in fade-in duration-500 max-w-6xl mx-auto">
       
       {/* Hero: Balance & Status Card */}
       <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">

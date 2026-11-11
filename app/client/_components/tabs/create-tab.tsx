@@ -469,34 +469,34 @@ export function CreateTab({
   }
 
   return (
-    <div className="max-w-5xl mx-auto pb-12 animate-in fade-in slide-in-from-bottom-4 duration-300 space-y-6">
+    <div className="max-w-6xl mx-auto pb-12 animate-in fade-in slide-in-from-bottom-4 duration-300 space-y-6">
       
       {/* Шапка раздела */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
-              <Sparkles className="size-3" />
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-white/[0.04] text-zinc-300 border border-white/[0.08]">
+              <Sparkles className="size-3 text-emerald-400" />
               Конструктор
             </span>
-            <span className="text-xs text-muted-foreground font-medium">Шаг {step} из {selectedCategory === "VDS" ? 3 : 4}</span>
+            <span className="text-xs text-zinc-500 font-mono">Шаг {step} из {selectedCategory === "VDS" ? 3 : 4}</span>
           </div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">Создать сервер</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">Создать сервер</h1>
+          <p className="text-xs sm:text-sm text-zinc-400 mt-1">
             Выберите конфигурацию, локацию и операционную систему для мгновенного развертывания
           </p>
         </div>
 
         {/* Валютный переключатель */}
-        <div className="flex items-center gap-1 self-start sm:self-auto rounded-xl border border-border/60 bg-card/40 backdrop-blur-md p-1 shadow-sm">
+        <div className="flex items-center gap-1 self-start sm:self-auto rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-1 shadow-sm font-mono">
           {(Object.keys(currencies) as Currency[]).map(cur => (
             <button
               key={cur}
               onClick={() => setCurrency(cur)}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all duration-200 ${
+              className={`rounded-xl px-3 py-1 text-xs font-semibold transition-all duration-200 cursor-pointer ${
                 currency === cur 
-                  ? "bg-foreground text-background shadow-sm scale-105" 
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                  ? "bg-white text-black shadow-md font-bold" 
+                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
               }`}
             >
               {cur}
@@ -506,7 +506,7 @@ export function CreateTab({
       </div>
 
       {/* Индикатор шагов (Stepper) */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-xl p-3 sm:p-4 shadow-lg">
+      <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-4 sm:p-5 shadow-xl">
         <div className="flex items-center justify-between gap-2">
           {[
             { n: 1, title: "Тариф", sub: "Выбор плана" },
@@ -533,28 +533,28 @@ export function CreateTab({
                     isClickable ? "cursor-pointer group" : "cursor-not-allowed opacity-40"
                   }`}
                 >
-                  <div className={`size-8 sm:size-9 rounded-xl flex items-center justify-center text-xs font-bold transition-all duration-300 ${
+                  <div className={`size-8 sm:size-9 rounded-xl flex items-center justify-center text-xs font-bold font-mono transition-all duration-300 ${
                     isActive 
-                      ? "bg-foreground text-background shadow-lg shadow-foreground/10 ring-2 ring-primary/40 scale-105" 
+                      ? "bg-white text-black shadow-lg ring-2 ring-white/20 scale-105" 
                       : isCompleted 
                         ? "bg-white/[0.06] text-white border border-white/20" 
-                        : "bg-muted/50 text-muted-foreground border border-border/40"
+                        : "bg-white/[0.02] text-zinc-500 border border-white/[0.06]"
                   }`}>
                     {isCompleted ? <Check className="size-4 text-emerald-400" /> : s.n}
                   </div>
                   <div className="hidden sm:block">
-                    <p className={`text-xs font-bold leading-tight ${isActive ? "text-foreground" : isCompleted ? "text-foreground/90" : "text-muted-foreground"}`}>
+                    <p className={`text-xs font-bold leading-tight ${isActive ? "text-white" : isCompleted ? "text-zinc-300" : "text-zinc-500"}`}>
                       {s.title}
                     </p>
-                    <p className="text-[10px] text-muted-foreground/70 leading-tight">
+                    <p className="text-[10px] text-zinc-500 leading-tight">
                       {s.sub}
                     </p>
                   </div>
                 </button>
 
                 {idx < arr.length - 1 && (
-                  <div className="flex-1 h-0.5 mx-1 sm:mx-3 bg-muted/40 relative overflow-hidden rounded-full">
-                    <div className={`absolute inset-0 bg-primary/60 transition-all duration-500 ${
+                  <div className="flex-1 h-0.5 mx-1 sm:mx-3 bg-white/[0.06] relative overflow-hidden rounded-full">
+                    <div className={`absolute inset-0 bg-white/40 transition-all duration-500 ${
                       step > s.n ? "w-full" : "w-0"
                     }`} />
                   </div>
@@ -571,8 +571,8 @@ export function CreateTab({
           
           {/* Категории */}
           <div className="space-y-3">
-            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-              <Layers className="size-3.5 text-primary" />
+            <h2 className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+              <Layers className="size-3.5 text-zinc-400" />
               Выберите тип инстанса
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -598,10 +598,10 @@ export function CreateTab({
                           setIsChangingCategory(false)
                         }, 120)
                       }}
-                      className={`relative rounded-2xl border p-4 text-left overflow-hidden transition-all duration-300 group ${
+                      className={`relative rounded-3xl border p-5 text-left overflow-hidden transition-all duration-300 group cursor-pointer ${
                         isSelected 
-                          ? `border-primary/50 bg-gradient-to-br ${glowColor} via-card/70 to-card/40 ring-1 ring-primary/30 shadow-xl shadow-primary/5` 
-                          : "border-border/60 bg-card/30 hover:border-border hover:bg-card/50"
+                          ? `border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-xl shadow-black/40` 
+                          : "border-white/[0.08] bg-[#07090e]/95 hover:border-white/20 hover:bg-[#0a0d16]"
                       }`}
                     >
                       {imageSrc && (
@@ -609,29 +609,29 @@ export function CreateTab({
                           src={imageSrc} 
                           alt="" 
                           className={`absolute -right-5 -bottom-6 h-28 w-auto -rotate-12 pointer-events-none drop-shadow-xl transition-all duration-500 ${
-                            isSelected ? "opacity-100 scale-105 translate-y-0" : "opacity-35 scale-95 translate-y-2 group-hover:opacity-50"
+                            isSelected ? "opacity-100 scale-105 translate-y-0" : "opacity-30 scale-95 translate-y-2 group-hover:opacity-50"
                           }`} 
                         />
                       )}
                       
-                      <div className="relative z-10 flex items-start justify-between mb-3">
-                        <div className={`size-10 rounded-xl flex items-center justify-center transition-all ${
-                          isSelected ? "bg-foreground text-background shadow-md" : "bg-muted/60 text-muted-foreground group-hover:text-foreground"
+                      <div className="relative z-10 flex items-start justify-between mb-4">
+                        <div className={`size-10 rounded-2xl flex items-center justify-center transition-all ${
+                          isSelected ? "bg-white text-black shadow-md" : "bg-white/[0.04] border border-white/[0.08] text-zinc-300 group-hover:text-white"
                         }`}>
                           <IconComponent className="size-5" />
                         </div>
                         {isSelected && (
-                          <span className="size-5 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-md">
+                          <span className="size-5 rounded-full bg-white flex items-center justify-center text-black shadow-md">
                             <Check className="size-3" />
                           </span>
                         )}
                       </div>
 
                       <div className="relative z-10">
-                        <h3 className={`font-heading text-base font-bold transition-colors ${isSelected ? "text-foreground" : "text-foreground/90"}`}>
+                        <h3 className={`font-heading text-base font-bold transition-colors ${isSelected ? "text-white" : "text-zinc-200"}`}>
                           {cat.name}
                         </h3>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-xs text-zinc-400 mt-0.5 font-mono">
                           {badgeText}
                         </p>
                       </div>
@@ -643,9 +643,9 @@ export function CreateTab({
 
           {/* VDS Подкатегории и Локации */}
           {selectedCategory === "VDS" && (
-            <div className="space-y-4 rounded-2xl border border-border/60 bg-card/30 backdrop-blur-md p-4 sm:p-5">
+            <div className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-5 sm:p-6 shadow-xl">
               <div>
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2.5">
+                <h3 className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider mb-2.5">
                   Линейка VDS
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -659,21 +659,21 @@ export function CreateTab({
                         setIsChangingCategory(false)
                       }, 120)
                     }}
-                    className={`relative rounded-xl border p-3.5 text-left overflow-hidden transition-all duration-200 ${
+                    className={`relative rounded-2xl border p-4 text-left overflow-hidden transition-all duration-200 cursor-pointer ${
                       vdsSubCategory === "PROMO" 
-                        ? "border-amber-500/50 bg-gradient-to-br from-amber-500/15 via-card/70 to-card/40 ring-1 ring-amber-500/30" 
-                        : "border-border/50 bg-card/30 hover:border-border"
+                        ? "border-amber-500/50 bg-amber-500/10 ring-1 ring-amber-500/30" 
+                        : "border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]"
                     }`}
                   >
-                    <img src="/client/crystalvdspromo.png" alt="" className={`absolute -right-4 -bottom-6 h-20 w-auto -rotate-12 pointer-events-none transition-all ${vdsSubCategory === "PROMO" ? "opacity-100 scale-105" : "opacity-40"}`} />
-                    <div className="flex items-center gap-2 mb-1">
+                    <img src="/client/crystalvdspromo.png" alt="" className={`absolute -right-4 -bottom-6 h-20 w-auto -rotate-12 pointer-events-none transition-all ${vdsSubCategory === "PROMO" ? "opacity-100 scale-105" : "opacity-30"}`} />
+                    <div className="flex items-center gap-2 mb-1.5">
                       <div className="size-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
                         <Zap className="size-3.5" />
                       </div>
-                      <span className="font-heading font-bold text-sm text-foreground">PROMO VDS</span>
-                      <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">Германия</span>
+                      <span className="font-heading font-bold text-sm text-white">PROMO VDS</span>
+                      <span className="text-[10px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">Германия</span>
                     </div>
-                    <p className="text-xs text-muted-foreground max-w-[200px]">Бюджетный старт на мощных процессорах в ЕС</p>
+                    <p className="text-xs text-zinc-400 max-w-[200px]">Бюджетный старт на мощных процессорах в ЕС</p>
                   </button>
 
                   <button
@@ -685,39 +685,39 @@ export function CreateTab({
                         setIsChangingCategory(false)
                       }, 120)
                     }}
-                    className={`relative rounded-xl border p-3.5 text-left overflow-hidden transition-all duration-200 ${
+                    className={`relative rounded-2xl border p-4 text-left overflow-hidden transition-all duration-200 cursor-pointer ${
                       vdsSubCategory === "STANDARD" 
-                        ? "border-blue-500/50 bg-gradient-to-br from-blue-500/15 via-card/70 to-card/40 ring-1 ring-blue-500/30" 
-                        : "border-border/50 bg-card/30 hover:border-border"
+                        ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20" 
+                        : "border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]"
                     }`}
                   >
-                    <img src="/client/crystalvds.png" alt="" className={`absolute -right-4 -bottom-6 h-20 w-auto -rotate-12 pointer-events-none transition-all ${vdsSubCategory === "STANDARD" ? "opacity-100 scale-105" : "opacity-40"}`} />
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="size-7 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center">
+                    <img src="/client/crystalvds.png" alt="" className={`absolute -right-4 -bottom-6 h-20 w-auto -rotate-12 pointer-events-none transition-all ${vdsSubCategory === "STANDARD" ? "opacity-100 scale-105" : "opacity-30"}`} />
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <div className="size-7 rounded-lg bg-white/[0.08] text-white flex items-center justify-center">
                         <Cloud className="size-3.5" />
                       </div>
-                      <span className="font-heading font-bold text-sm text-foreground">STANDARD VDS</span>
-                      <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">DE / RU</span>
+                      <span className="font-heading font-bold text-sm text-white">STANDARD VDS</span>
+                      <span className="text-[10px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.12]">DE / RU</span>
                     </div>
-                    <p className="text-xs text-muted-foreground max-w-[200px]">Высокая производительность с выбором локации</p>
+                    <p className="text-xs text-zinc-400 max-w-[200px]">Высокая производительность с выбором локации</p>
                   </button>
                 </div>
               </div>
 
               {/* Выбор локации для STANDARD */}
               {vdsSubCategory === "STANDARD" && (
-                <div className="pt-2 border-t border-border/40">
-                  <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2.5">
+                <div className="pt-3 border-t border-white/[0.08]">
+                  <h3 className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider mb-2.5">
                     Локация дата-центра
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => { setVdsLocation("DE"); setSelectedPlan(null) }}
-                      className={`flex items-center justify-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-all ${
+                      className={`flex items-center justify-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold transition-all cursor-pointer font-mono ${
                         vdsLocation === "DE" 
-                          ? "border-foreground bg-foreground text-background shadow-md scale-[1.01]" 
-                          : "border-border/50 bg-card/40 text-muted-foreground hover:text-foreground hover:border-border"
+                          ? "border-white bg-white text-black shadow-md font-bold scale-[1.01]" 
+                          : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white hover:border-white/20"
                       }`}
                     >
                       <img src="/de.png" alt="Germany" className="size-4 rounded-sm" />
@@ -726,10 +726,10 @@ export function CreateTab({
                     <button
                       type="button"
                       onClick={() => { setVdsLocation("RU"); setSelectedPlan(null) }}
-                      className={`flex items-center justify-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-all ${
+                      className={`flex items-center justify-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold transition-all cursor-pointer font-mono ${
                         vdsLocation === "RU" 
-                          ? "border-foreground bg-foreground text-background shadow-md scale-[1.01]" 
-                          : "border-border/50 bg-card/40 text-muted-foreground hover:text-foreground hover:border-border"
+                          ? "border-white bg-white text-black shadow-md font-bold scale-[1.01]" 
+                          : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white hover:border-white/20"
                       }`}
                     >
                       <img src="/ru.png" alt="Russia" className="size-4 rounded-sm" />
@@ -744,13 +744,13 @@ export function CreateTab({
           {/* Сетка тарифов */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                <Cpu className="size-3.5 text-primary" />
+              <h2 className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+                <Cpu className="size-3.5 text-zinc-400" />
                 Доступные тарифные планы
               </h2>
               {selectedPlan && (
-                <span className="text-xs text-primary font-medium flex items-center gap-1">
-                  <CheckCircle2 className="size-3" />
+                <span className="text-xs text-white font-mono font-medium flex items-center gap-1.5">
+                  <CheckCircle2 className="size-3.5 text-emerald-400" />
                   Тариф выбран
                 </span>
               )}
@@ -774,10 +774,10 @@ export function CreateTab({
 
                   if (filteredVdsPlans.length === 0) {
                     return (
-                      <div className="rounded-2xl border border-dashed border-border/60 bg-card/20 p-10 text-center">
-                        <Lock className="size-8 mx-auto text-muted-foreground mb-2" />
-                        <h3 className="font-heading font-semibold text-foreground text-sm">Тарифы временно распроданы</h3>
-                        <p className="text-xs text-muted-foreground mt-1">В этой локации нет свободных слотов, попробуйте другую подкатегорию.</p>
+                      <div className="rounded-3xl border border-dashed border-white/[0.08] bg-[#07090e]/60 p-10 text-center font-mono">
+                        <Lock className="size-8 mx-auto text-zinc-500 mb-2" />
+                        <h3 className="font-heading font-semibold text-white text-sm">Тарифы временно распроданы</h3>
+                        <p className="text-xs text-zinc-500 mt-1">В этой локации нет свободных слотов, попробуйте другую подкатегорию.</p>
                       </div>
                     )
                   }
@@ -793,70 +793,70 @@ export function CreateTab({
                           <div
                             key={plan.id}
                             onClick={() => setSelectedPlan(plan.id)}
-                            className={`relative rounded-2xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
+                            className={`relative rounded-3xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
                               isSelected 
-                                ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-xl shadow-primary/5 -translate-y-0.5" 
-                                : "border-white/[0.06] bg-[#07090e]/90 hover:border-white/15 hover:bg-[#0a0d16]"
+                                ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-xl shadow-black/40 -translate-y-0.5" 
+                                : "border-white/[0.08] bg-[#07090e]/95 hover:border-white/20 hover:bg-[#0a0d16]"
                             }`}
                           >
                             <div>
                               <div className="flex items-start justify-between gap-3 mb-3">
                                 <div className="flex items-center gap-2.5">
-                                  <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                    isSelected ? "bg-primary text-primary-foreground shadow-md" : "bg-muted/60 text-muted-foreground"
+                                  <div className={`size-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                                    isSelected ? "bg-white text-black shadow-md" : "bg-white/[0.04] border border-white/[0.08] text-zinc-300"
                                   }`}>
                                     {plan.customIcon ? <img src={plan.customIcon} alt="" className="size-6 rounded" /> : <Cloud className="size-5" />}
                                   </div>
                                   <div>
-                                    <h3 className="font-heading font-bold text-foreground text-sm leading-tight">{plan.name}</h3>
+                                    <h3 className="font-heading font-bold text-white text-sm leading-tight">{plan.name}</h3>
                                     {(plan as any).cpuModel && (
-                                      <p className="text-[10px] text-muted-foreground font-mono truncate max-w-[140px]">
+                                      <p className="text-[10px] text-zinc-500 font-mono truncate max-w-[140px]">
                                         {(plan as any).cpuModel}
                                       </p>
                                     )}
                                   </div>
                                 </div>
                                 {isSelected ? (
-                                  <span className="size-5 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
+                                  <span className="size-5 rounded-full bg-white flex items-center justify-center text-black shadow-sm">
                                     <Check className="size-3" />
                                   </span>
                                 ) : (
-                                  <span className="size-5 rounded-full border border-border/60 group-hover:border-foreground/40 transition-colors" />
+                                  <span className="size-5 rounded-full border border-white/20 group-hover:border-white/40 transition-colors" />
                                 )}
                               </div>
 
                               {/* Спецификации */}
-                              <div className="grid grid-cols-2 gap-1.5 my-3.5">
-                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                              <div className="grid grid-cols-2 gap-1.5 my-3.5 font-mono">
+                                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
                                   <Cpu className="size-3.5 text-zinc-400 shrink-0" />
-                                  <span className="font-medium text-foreground">{plan.cpu} vCPU</span>
+                                  <span className="font-medium text-zinc-200">{plan.cpu} vCPU</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
                                   <MemoryStick className="size-3.5 text-zinc-400 shrink-0" />
-                                  <span className="font-medium text-foreground">{Math.round(plan.ram / 1024)} GB RAM</span>
+                                  <span className="font-medium text-zinc-200">{Math.round(plan.ram / 1024)} GB RAM</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
                                   <HardDrive className="size-3.5 text-zinc-400 shrink-0" />
-                                  <span className="font-medium text-foreground">{Math.round(plan.disk / 1024)} GB NVMe</span>
+                                  <span className="font-medium text-zinc-200">{Math.round(plan.disk / 1024)} GB NVMe</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
                                   <Wifi className="size-3.5 text-zinc-400 shrink-0" />
-                                  <span className="font-medium text-foreground">{(plan as any).bandwidth || "1 Гбит/с"}</span>
+                                  <span className="font-medium text-zinc-200">{(plan as any).bandwidth || "1 Гбит/с"}</span>
                                 </div>
                               </div>
                             </div>
 
                             {/* Цена */}
-                            <div className="pt-3 border-t border-border/40 flex items-center justify-between">
+                            <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between font-mono">
                               <div>
                                 <div className="flex items-baseline gap-1.5">
-                                  <span className="text-xl font-heading font-bold text-foreground">
+                                  <span className="text-xl font-heading font-bold text-white">
                                     {formatPrice(discountedPrice, currency)}
                                   </span>
-                                  <span className="text-xs text-muted-foreground">/ мес</span>
+                                  <span className="text-xs text-zinc-500">/ мес</span>
                                 </div>
                                 {pDisc > 0 && (
-                                  <span className="text-[10px] text-muted-foreground line-through block">
+                                  <span className="text-[10px] text-zinc-500 line-through block">
                                     {formatPrice(plan.price, currency)}
                                   </span>
                                 )}
@@ -878,10 +878,10 @@ export function CreateTab({
                   const filteredPlans = plans.filter(p => p.category === selectedCategory)
                   if (filteredPlans.length === 0) {
                     return (
-                      <div className="rounded-2xl border border-dashed border-border/60 bg-card/20 p-10 text-center">
-                        <Lock className="size-8 mx-auto text-muted-foreground mb-2" />
-                        <h3 className="font-heading font-semibold text-foreground text-sm">Тарифы временно недоступны</h3>
-                        <p className="text-xs text-muted-foreground mt-1">Скоро мы добавим новые слоты в этой категории.</p>
+                      <div className="rounded-3xl border border-dashed border-white/[0.08] bg-[#07090e]/60 p-10 text-center font-mono">
+                        <Lock className="size-8 mx-auto text-zinc-500 mb-2" />
+                        <h3 className="font-heading font-semibold text-white text-sm">Тарифы временно недоступны</h3>
+                        <p className="text-xs text-zinc-500 mt-1">Скоро мы добавим новые слоты в этой категории.</p>
                       </div>
                     )
                   }
@@ -917,17 +917,17 @@ export function CreateTab({
                                 setSelectedEggId(null)
                               }
                             }}
-                            className={`relative rounded-2xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
+                            className={`relative rounded-3xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
                               isSelected 
-                                ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-xl shadow-primary/5 -translate-y-0.5" 
-                                : "border-white/[0.06] bg-[#07090e]/90 hover:border-white/15 hover:bg-[#0a0d16]"
+                                ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-xl shadow-black/40 -translate-y-0.5" 
+                                : "border-white/[0.08] bg-[#07090e]/95 hover:border-white/20 hover:bg-[#0a0d16]"
                             }`}
                           >
                             <div>
                               <div className="flex items-start justify-between gap-3 mb-3">
                                 <div className="flex items-center gap-2.5">
-                                  <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                    isSelected ? "bg-primary text-primary-foreground shadow-md" : "bg-muted/60 text-muted-foreground"
+                                  <div className={`size-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                                    isSelected ? "bg-white text-black shadow-md" : "bg-white/[0.04] border border-white/[0.08] text-zinc-300"
                                   }`}>
                                     {plan.customIcon ? (
                                       <img src={plan.customIcon} alt="" className="size-6 rounded" />
@@ -940,53 +940,53 @@ export function CreateTab({
                                     )}
                                   </div>
                                   <div>
-                                    <h3 className="font-heading font-bold text-foreground text-sm leading-tight">{plan.name}</h3>
-                                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                                    <h3 className="font-heading font-bold text-white text-sm leading-tight">{plan.name}</h3>
+                                    <p className="text-[10px] text-zinc-500 mt-0.5 font-mono">
                                       {plan.isFree ? "Бесплатный тариф" : isCoding ? "Coding Node" : "Minecraft Server"}
                                     </p>
                                   </div>
                                 </div>
                                 {isSelected ? (
-                                  <span className="size-5 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
+                                  <span className="size-5 rounded-full bg-white flex items-center justify-center text-black shadow-sm">
                                     <Check className="size-3" />
                                   </span>
                                 ) : (
-                                  <span className="size-5 rounded-full border border-border/60 group-hover:border-foreground/40 transition-colors" />
+                                  <span className="size-5 rounded-full border border-white/20 group-hover:border-white/40 transition-colors" />
                                 )}
                               </div>
 
                               {/* Спецификации */}
-                              <div className="grid grid-cols-2 gap-1.5 my-3.5">
-                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                              <div className="grid grid-cols-2 gap-1.5 my-3.5 font-mono">
+                                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
                                   <MemoryStick className="size-3.5 text-zinc-400 shrink-0" />
-                                  <span className="font-medium text-foreground">{formatBytes(plan.ram)} RAM</span>
+                                  <span className="font-medium text-zinc-200">{formatBytes(plan.ram)} RAM</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
                                   <Cpu className="size-3.5 text-zinc-400 shrink-0" />
-                                  <span className="font-medium text-foreground">{plan.cpu}% CPU</span>
+                                  <span className="font-medium text-zinc-200">{plan.cpu}% CPU</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
+                                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
                                   <HardDrive className="size-3.5 text-zinc-400 shrink-0" />
-                                  <span className="font-medium text-foreground">{formatBytes(plan.disk)} NVMe</span>
+                                  <span className="font-medium text-zinc-200">{formatBytes(plan.disk)} NVMe</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-background/50 border border-border/40 text-xs">
-                                  <Database className="size-3.5 text-amber-400 shrink-0" />
-                                  <span className="font-medium text-foreground">{plan.databases ?? 1} БД • {plan.backups ?? 3} бэк.</span>
+                                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
+                                  <Database className="size-3.5 text-zinc-400 shrink-0" />
+                                  <span className="font-medium text-zinc-200">{plan.databases ?? 1} БД • {plan.backups ?? 3} бэк.</span>
                                 </div>
                               </div>
                             </div>
 
                             {/* Цена */}
-                            <div className="pt-3 border-t border-border/40 flex items-center justify-between">
+                            <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between font-mono">
                               <div>
                                 <div className="flex items-baseline gap-1.5">
-                                  <span className="text-xl font-heading font-bold text-foreground">
+                                  <span className="text-xl font-heading font-bold text-white">
                                     {plan.isFree ? "Бесплатно" : formatPrice(discountedPrice, currency)}
                                   </span>
-                                  {!plan.isFree && <span className="text-xs text-muted-foreground">/ мес</span>}
+                                  {!plan.isFree && <span className="text-xs text-zinc-500">/ мес</span>}
                                 </div>
                                 {!plan.isFree && pDisc > 0 && (
-                                  <span className="text-[10px] text-muted-foreground line-through block">
+                                  <span className="text-[10px] text-zinc-500 line-through block">
                                     {formatPrice(plan.price, currency)}
                                   </span>
                                 )}
@@ -1008,10 +1008,10 @@ export function CreateTab({
           </div>
 
           {/* Навигация шага */}
-          <div className="flex items-center justify-between pt-4 border-t border-border/40">
-            <div className="text-xs text-muted-foreground">
+          <div className="flex items-center justify-between pt-4 border-t border-white/[0.06] font-mono">
+            <div className="text-xs text-zinc-400">
               {selectedPlanData ? (
-                <span>Выбран тариф: <strong className="text-foreground">{selectedPlanData.name}</strong></span>
+                <span>Выбран тариф: <strong className="text-white font-semibold">{selectedPlanData.name}</strong></span>
               ) : (
                 <span>Выберите тариф для перехода к следующему шагу</span>
               )}
@@ -1020,7 +1020,7 @@ export function CreateTab({
               type="button"
               onClick={() => setStep(2)}
               disabled={!canStep2}
-              className="inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-xs font-semibold text-background hover:bg-foreground/90 disabled:opacity-40 transition-all shadow-md cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 active:scale-[0.98] disabled:opacity-40 transition-all shadow-md cursor-pointer disabled:cursor-not-allowed"
             >
               <span>Далее к настройке</span>
               <ChevronRight className="size-4" />
@@ -1036,17 +1036,17 @@ export function CreateTab({
           <div className="grid gap-6 md:grid-cols-2">
             
             {/* Имя сервера */}
-            <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-3">
+            <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
-                  <Terminal className="size-3.5 text-primary" />
+                <label className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+                  <Terminal className="size-3.5 text-zinc-400" />
                   Имя сервера
                 </label>
                 <button
                   type="button"
                   onClick={generateAnimatedName}
                   disabled={isGeneratingName}
-                  className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white font-mono transition-colors cursor-pointer"
                 >
                   <RefreshCw className={`size-3 ${isGeneratingName ? 'animate-spin' : ''}`} />
                   Сгенерировать
@@ -1060,23 +1060,23 @@ export function CreateTab({
                   onChange={e => setServerName(e.target.value)}
                   placeholder={selectedCategory === "VDS" ? "my-vds-server" : "Survival World"}
                   maxLength={selectedCategory === "VDS" ? 16 : 32}
-                  className="w-full rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
+                  className="w-full rounded-2xl border border-white/[0.08] bg-[#0b0f17] px-4 py-3 text-sm font-mono font-medium text-white placeholder:text-zinc-600 focus:border-white/25 focus:outline-none transition-all"
                 />
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[11px] text-zinc-500 font-mono">
                 Отображается в панели управления и списке ваших активных серверов.
               </p>
             </div>
 
             {/* Локация сервера (из единого каталога локаций для всех категорий) */}
-            <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-3">
+            <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
-                  <Globe className="size-3.5 text-primary" />
+                <label className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+                  <Globe className="size-3.5 text-zinc-400" />
                   Локация сервера
                 </label>
                 {selectedLocationData && (
-                  <span className="text-[10px] font-medium text-emerald-400">
+                  <span className="text-[10px] font-mono font-medium text-emerald-400">
                     {selectedLocationData.city || selectedLocationData.name}
                   </span>
                 )}
@@ -1096,21 +1096,21 @@ export function CreateTab({
                             setSelectedNode(loc.nodes[0].id)
                           }
                         }}
-                        className={`w-full flex items-center justify-between rounded-xl border p-3 text-xs transition-all cursor-pointer ${
+                        className={`w-full flex items-center justify-between rounded-2xl border p-3.5 text-xs transition-all cursor-pointer font-mono ${
                           isSelected 
-                            ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/20" 
-                            : "border-border/50 bg-background/40 text-muted-foreground hover:border-border hover:text-foreground"
+                            ? "border-white/30 bg-[#0a0d16] text-white ring-1 ring-white/20 shadow-md" 
+                            : "border-white/[0.08] bg-white/[0.02] text-zinc-400 hover:border-white/20 hover:text-white"
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
                           {loc.flag ? (
                             <img src={loc.flag} alt="" className="size-4.5 rounded-sm object-cover" onError={(e) => { (e.target as any).style.display = 'none' }} />
                           ) : (
-                            <Globe className="size-4 text-muted-foreground" />
+                            <Globe className="size-4 text-zinc-400" />
                           )}
                           <div className="text-left">
-                            <p className="font-semibold text-foreground">{loc.name}</p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="font-semibold text-white">{loc.name}</p>
+                            <p className="text-[10px] text-zinc-500">
                               {loc.city ? `${loc.city} • ` : ""}{loc.datacenter || "Дата-центр"}
                             </p>
                           </div>
@@ -1128,14 +1128,14 @@ export function CreateTab({
                               </span>
                             )}
                           </div>
-                          {isSelected && <Check className="size-4 text-primary" />}
+                          {isSelected && <Check className="size-4 text-emerald-400" />}
                         </div>
                       </button>
                     )
                   })}
                 </div>
               ) : availableNodes.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
+                <div className="rounded-2xl border border-dashed border-white/[0.08] p-4 text-center text-xs text-zinc-500 font-mono">
                   Нет доступных локаций для этого тарифа
                 </div>
               ) : (
@@ -1148,33 +1148,33 @@ export function CreateTab({
                         key={node.id}
                         type="button"
                         onClick={() => setSelectedNode(node.id)}
-                        className={`w-full flex items-center justify-between rounded-xl border p-3 text-xs transition-all cursor-pointer ${
+                        className={`w-full flex items-center justify-between rounded-2xl border p-3.5 text-xs transition-all cursor-pointer font-mono ${
                           isSelected 
-                            ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/20" 
-                            : "border-border/50 bg-background/40 text-muted-foreground hover:border-border hover:text-foreground"
+                            ? "border-white/30 bg-[#0a0d16] text-white ring-1 ring-white/20 shadow-md" 
+                            : "border-white/[0.08] bg-white/[0.02] text-zinc-400 hover:border-white/20 hover:text-white"
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
                           {node.countryCode && locationFlags[node.countryCode] ? (
                             <img src={locationFlags[node.countryCode]} alt="" className="size-4 rounded-sm" />
                           ) : (
-                            <Globe className="size-4 text-muted-foreground" />
+                            <Globe className="size-4 text-zinc-400" />
                           )}
                           <div className="text-left">
-                            <p className="font-semibold text-foreground">{node.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{node.locationName || "Стандартная зона"}</p>
+                            <p className="font-semibold text-white">{node.name}</p>
+                            <p className="text-[10px] text-zinc-500">{node.locationName || "Стандартная зона"}</p>
                           </div>
                         </div>
                         
                         <div className="flex items-center gap-2">
                           <div className="text-right">
-                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                               load > 80 ? "bg-red-500/15 text-red-400" : load > 60 ? "bg-amber-500/15 text-amber-400" : "bg-emerald-500/15 text-emerald-400"
                             }`}>
                               {load}% нагр.
                             </span>
                           </div>
-                          {isSelected && <Check className="size-4 text-primary" />}
+                          {isSelected && <Check className="size-4 text-emerald-400" />}
                         </div>
                       </button>
                     )
@@ -1189,13 +1189,13 @@ export function CreateTab({
             <div className="space-y-6">
               
               {/* Пароль root */}
-              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-3">
+              <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 shadow-xl space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
-                    <Shield className="size-3.5 text-primary" />
+                  <label className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+                    <Shield className="size-3.5 text-zinc-400" />
                     Пароль Root доступа
                   </label>
-                  <span className={`text-[11px] font-medium ${rootPassword.length >= 8 ? "text-emerald-400" : "text-amber-400"}`}>
+                  <span className={`text-[11px] font-mono font-medium ${rootPassword.length >= 8 ? "text-emerald-400" : "text-amber-400"}`}>
                     {rootPassword.length >= 8 ? "✓ Пароль надёжен" : "Минимум 8 символов"}
                   </span>
                 </div>
@@ -1207,12 +1207,12 @@ export function CreateTab({
                       value={rootPassword}
                       onChange={e => setRootPassword(e.target.value)}
                       placeholder="Пароль администратора (root)"
-                      className="w-full rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 pr-10 font-mono text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+                      className="w-full rounded-2xl border border-white/[0.08] bg-[#0b0f17] px-4 py-3 pr-10 font-mono text-xs text-white placeholder:text-zinc-600 focus:border-white/25 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>
@@ -1224,7 +1224,7 @@ export function CreateTab({
                       navigator.clipboard.writeText(rootPassword)
                       notify.success("Пароль скопирован в буфер!")
                     }}
-                    className="size-10 rounded-xl border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
+                    className="size-11 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
                     title="Скопировать пароль"
                   >
                     <Copy className="size-4" />
@@ -1234,7 +1234,7 @@ export function CreateTab({
                     type="button"
                     onClick={generateAnimatedPassword}
                     disabled={isGeneratingPassword}
-                    className="size-10 rounded-xl border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
+                    className="size-11 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
                     title="Сгенерировать новый пароль"
                   >
                     <RefreshCw className={`size-4 ${isGeneratingPassword ? 'animate-spin' : ''}`} />
@@ -1243,19 +1243,19 @@ export function CreateTab({
               </div>
 
               {/* Операционная система */}
-              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-4">
-                <label className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
-                  <Monitor className="size-3.5 text-primary" />
+              <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 shadow-xl space-y-4">
+                <label className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+                  <Monitor className="size-3.5 text-zinc-400" />
                   Операционная система
                 </label>
 
                 {loadingOs ? (
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground py-4">
-                    <Loader2 className="size-4 animate-spin text-primary" />
+                  <div className="flex items-center gap-2 text-xs text-zinc-400 py-4 font-mono">
+                    <Loader2 className="size-4 animate-spin text-white" />
                     Загрузка доступных образов ОС...
                   </div>
                 ) : vdsOsImages.length === 0 ? (
-                  <p className="text-xs text-muted-foreground py-2">Образы ОС временно недоступны</p>
+                  <p className="text-xs text-zinc-500 py-2 font-mono">Образы ОС временно недоступны</p>
                 ) : (
                   <div ref={dropdownRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {(() => {
@@ -1286,23 +1286,23 @@ export function CreateTab({
                         return (
                           <div
                             key={groupName}
-                            className={`relative rounded-xl border p-3.5 transition-all duration-200 ${
+                            className={`relative rounded-2xl border p-4 transition-all duration-200 ${
                               isSelected 
-                                ? "border-primary/60 bg-primary/10 ring-1 ring-primary/30 shadow-md" 
-                                : "border-border/50 bg-background/40 hover:border-border"
+                                ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-md" 
+                                : "border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]"
                             }`}
                           >
-                            <div className="flex items-center justify-between mb-2.5">
+                            <div className="flex items-center justify-between mb-3">
                               <div className="flex items-center gap-2.5">
-                                <div className="size-8 rounded-lg bg-card flex items-center justify-center border border-border/40 shrink-0">
-                                  {logo ? <img src={logo} alt="" className="size-5 object-contain" /> : <Monitor className="size-4 text-muted-foreground" />}
+                                <div className="size-8 rounded-xl bg-white/[0.04] flex items-center justify-center border border-white/[0.08] shrink-0">
+                                  {logo ? <img src={logo} alt="" className="size-5 object-contain" /> : <Monitor className="size-4 text-zinc-400" />}
                                 </div>
                                 <div>
-                                  <h4 className="font-semibold text-xs text-foreground">{groupName}</h4>
-                                  <p className="text-[10px] text-muted-foreground">{versions.length} версий</p>
+                                  <h4 className="font-semibold text-xs text-white">{groupName}</h4>
+                                  <p className="text-[10px] text-zinc-500 font-mono">{versions.length} версий</p>
                                 </div>
                               </div>
-                              {isSelected && <Check className="size-4 text-primary" />}
+                              {isSelected && <Check className="size-4 text-emerald-400" />}
                             </div>
 
                             {/* Выпадающий список версий */}
@@ -1310,18 +1310,18 @@ export function CreateTab({
                               <button
                                 type="button"
                                 onClick={() => setOpenOsDropdown(isOpen ? null : groupName)}
-                                className="w-full flex items-center justify-between rounded-lg border border-border/50 bg-background/60 px-2.5 py-1.5 text-xs font-medium text-foreground hover:border-border cursor-pointer"
+                                className="w-full flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0b0f17] px-3 py-2 text-xs font-mono font-medium text-white hover:border-white/25 cursor-pointer"
                               >
                                 <span className="truncate">
                                   {selectedVersion 
                                     ? selectedVersion.name.replace(new RegExp(groupName, 'gi'), '').trim() || selectedVersion.name
                                     : "Выбрать версию"}
                                 </span>
-                                <ChevronDown className={`size-3.5 text-muted-foreground ml-1 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`size-3.5 text-zinc-400 ml-1 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                               </button>
 
                               {isOpen && (
-                                <div className="absolute z-50 w-full mt-1 rounded-xl border border-border bg-card shadow-xl overflow-hidden py-1">
+                                <div className="absolute z-50 w-full mt-1.5 rounded-2xl border border-white/[0.1] bg-[#07090e] shadow-2xl overflow-hidden py-1">
                                   <div className="max-h-36 overflow-y-auto">
                                     {versions.map(v => {
                                       const isVerActive = v.vmManagerId === selectedOsId
@@ -1333,12 +1333,12 @@ export function CreateTab({
                                             setSelectedOsId(v.vmManagerId)
                                             setOpenOsDropdown(null)
                                           }}
-                                          className={`w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-                                            isVerActive ? "bg-primary/20 text-primary font-medium" : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                                          className={`w-full flex items-center justify-between px-3.5 py-2 text-xs font-mono transition-colors cursor-pointer ${
+                                            isVerActive ? "bg-white/[0.08] text-white font-medium" : "text-zinc-400 hover:bg-white/[0.04] hover:text-white"
                                           }`}
                                         >
                                           <span>{v.name}</span>
-                                          {isVerActive && <Check className="size-3 text-primary" />}
+                                          {isVerActive && <Check className="size-3 text-emerald-400" />}
                                         </button>
                                       )
                                     })}
@@ -1357,11 +1357,11 @@ export function CreateTab({
           )}
 
           {/* Навигация шага */}
-          <div className="flex items-center justify-between pt-4 border-t border-border/40">
+          <div className="flex items-center justify-between pt-4 border-t border-white/[0.06] font-mono">
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="inline-flex items-center gap-2 rounded-xl border border-border/60 px-5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
             >
               <ChevronLeft className="size-4" />
               <span>Назад</span>
@@ -1370,7 +1370,7 @@ export function CreateTab({
               type="button"
               onClick={() => setStep(selectedCategory === "VDS" ? 4 : 3)}
               disabled={!canStep3}
-              className="inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-xs font-semibold text-background hover:bg-foreground/90 disabled:opacity-40 transition-all shadow-md cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 active:scale-[0.98] disabled:opacity-40 transition-all shadow-md cursor-pointer disabled:cursor-not-allowed"
             >
               <span>{selectedCategory === "VDS" ? "Далее к оплате" : "Далее к выбору ядра"}</span>
               <ChevronRight className="size-4" />
@@ -1382,13 +1382,13 @@ export function CreateTab({
       {/* ШАГ 3: ВЫБОР ЯДРА / ПО (ДЛЯ ИГРОВЫХ И CODING) */}
       {step === 3 && selectedCategory !== "VDS" && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-4">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 shadow-xl space-y-4">
             <div>
-              <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                <Code className="size-3.5 text-primary" />
+              <h2 className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+                <Code className="size-3.5 text-zinc-400" />
                 Выберите ядро или язык программирования
               </h2>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-zinc-500 mt-1 font-mono">
                 Вы можете изменить ядро или переустановить сервер в любой момент в панели управления.
               </p>
             </div>
@@ -1409,38 +1409,38 @@ export function CreateTab({
                           setSelectedLanguage(info.langKey)
                         }
                       }}
-                      className={`flex items-start justify-between gap-3 p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`flex items-start justify-between gap-3 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                         isSelected 
-                          ? "border-primary bg-primary/10 ring-1 ring-primary/30 shadow-md scale-[1.01]" 
-                          : "border-border/50 bg-background/40 hover:border-border hover:bg-card/60"
+                          ? "border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-md scale-[1.01]" 
+                          : "border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]"
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
                         <span className="text-xl leading-none mt-0.5">{info.badge}</span>
                         <div>
-                          <p className="font-heading font-bold text-sm text-foreground">{egg.name}</p>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">{info.desc || "Готовое окружение"}</p>
+                          <p className="font-heading font-bold text-sm text-white">{egg.name}</p>
+                          <p className="text-[11px] text-zinc-500 font-mono mt-0.5">{info.desc || "Готовое окружение"}</p>
                         </div>
                       </div>
-                      {isSelected && <Check className="size-4 text-primary shrink-0 mt-0.5" />}
+                      {isSelected && <Check className="size-4 text-emerald-400 shrink-0 mt-0.5" />}
                     </button>
                   )
                 })}
               </div>
             ) : (
-              <div className="rounded-xl border border-border/50 bg-background/40 p-4 text-xs text-muted-foreground flex items-center gap-2">
-                <Server className="size-4 text-primary" />
-                <span>Будет установлено стандартное ядро: {selectedGamePlanData?.egg?.name || "Стандартное ядро тарифа"}</span>
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 text-xs text-zinc-400 font-mono flex items-center gap-2">
+                <Server className="size-4 text-zinc-400" />
+                <span>Будет установлено стандартное ядро: <strong className="text-white">{selectedGamePlanData?.egg?.name || "Стандартное ядро тарифа"}</strong></span>
               </div>
             )}
           </div>
 
           {/* Навигация шага */}
-          <div className="flex items-center justify-between pt-4 border-t border-border/40">
+          <div className="flex items-center justify-between pt-4 border-t border-white/[0.06] font-mono">
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="inline-flex items-center gap-2 rounded-xl border border-border/60 px-5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
             >
               <ChevronLeft className="size-4" />
               <span>Назад</span>
@@ -1448,7 +1448,7 @@ export function CreateTab({
             <button
               type="button"
               onClick={() => setStep(4)}
-              className="inline-flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 text-xs font-semibold text-background hover:bg-foreground/90 transition-all shadow-md cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 active:scale-[0.98] transition-all shadow-md cursor-pointer"
             >
               <span>К оплате и запуску</span>
               <ChevronRight className="size-4" />
@@ -1465,75 +1465,75 @@ export function CreateTab({
             {/* Левая колонка: Детали заказа */}
             <div className="lg:col-span-3 space-y-4">
               
-              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 space-y-4">
-                <h3 className="font-heading text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-primary" />
+              <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 shadow-xl space-y-4">
+                <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <CheckCircle2 className="size-4 text-emerald-400" />
                   Спецификация инстанса
                 </h3>
 
-                <div className="flex items-start gap-4 p-4 rounded-xl bg-background/50 border border-border/40">
-                  <div className="size-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+                  <div className="size-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-white flex items-center justify-center shrink-0">
                     {selectedCategory === "VDS" ? <Cloud className="size-6" /> : selectedCategory === "CODING" ? <Code className="size-6" /> : <Server className="size-6" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <h4 className="font-heading font-bold text-base text-foreground truncate">{selectedPlanData?.name}</h4>
-                      <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20">
+                      <h4 className="font-heading font-bold text-base text-white truncate">{selectedPlanData?.name}</h4>
+                      <span className="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded-full bg-white/[0.04] text-zinc-300 border border-white/[0.08]">
                         {selectedCategory}
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Имя сервера: <strong className="text-foreground">{serverName || "Без названия"}</strong>
+                    <p className="text-xs text-zinc-400 mt-1 font-mono">
+                      Имя сервера: <strong className="text-white">{serverName || "Без названия"}</strong>
                     </p>
                   </div>
                 </div>
 
                 {/* Таблица параметров */}
-                <div className="divide-y divide-border/40 text-xs">
+                <div className="divide-y divide-white/[0.06] text-xs font-mono">
                   {selectedCategory === "VDS" && selectedVdsPlanData ? (
                     <>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Ресурсы</span><span className="font-semibold text-foreground">{selectedVdsPlanData.cpu} vCPU • {Math.round(selectedVdsPlanData.ram / 1024)} GB RAM • {Math.round(selectedVdsPlanData.disk / 1024)} GB NVMe</span></div>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Локация</span><span className="font-semibold text-foreground">{selectedLocationData ? `${selectedLocationData.name} (${selectedLocationData.countryCode.toUpperCase()})` : (vdsLocation === "DE" ? "🇩🇪 Германия" : "🇷🇺 Россия")}</span></div>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">ОС</span><span className="font-semibold text-foreground">{vdsOsImages.find(o => o.vmManagerId === selectedOsId)?.name || "Выбранная ОС"}</span></div>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Порт сети</span><span className="font-semibold text-emerald-400">1 Гбит/с Unmetered</span></div>
+                      <div className="flex justify-between py-2.5"><span className="text-zinc-500">Ресурсы</span><span className="font-semibold text-white">{selectedVdsPlanData.cpu} vCPU • {Math.round(selectedVdsPlanData.ram / 1024)} GB RAM • {Math.round(selectedVdsPlanData.disk / 1024)} GB NVMe</span></div>
+                      <div className="flex justify-between py-2.5"><span className="text-zinc-500">Локация</span><span className="font-semibold text-white">{selectedLocationData ? `${selectedLocationData.name} (${selectedLocationData.countryCode.toUpperCase()})` : (vdsLocation === "DE" ? "🇩🇪 Германия" : "🇷🇺 Россия")}</span></div>
+                      <div className="flex justify-between py-2.5"><span className="text-zinc-500">ОС</span><span className="font-semibold text-white">{vdsOsImages.find(o => o.vmManagerId === selectedOsId)?.name || "Выбранная ОС"}</span></div>
+                      <div className="flex justify-between py-2.5"><span className="text-zinc-500">Порт сети</span><span className="font-semibold text-emerald-400">1 Гбит/с Unmetered</span></div>
                     </>
                   ) : selectedPlanData ? (
                     <>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Ресурсы</span><span className="font-semibold text-foreground">{formatBytes(selectedPlanData.ram)} RAM • {selectedPlanData.cpu}% CPU • {formatBytes(selectedPlanData.disk)} NVMe</span></div>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Локация</span><span className="font-semibold text-foreground">{selectedLocationData ? `${selectedLocationData.name} (${selectedLocationData.countryCode.toUpperCase()})` : (selectedNodeData ? `${selectedNodeData.name} (${selectedNodeData.countryCode})` : "Стандартная")}</span></div>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Ядро</span><span className="font-semibold text-foreground">{availableEggsForPlan.find(e => e.id === selectedEggId)?.name || selectedGamePlanData?.egg?.name || "Стандарт"}</span></div>
-                      <div className="flex justify-between py-2"><span className="text-muted-foreground">Базы & Бэкапы</span><span className="font-semibold text-foreground">{selectedGamePlanData?.databases ?? 1} БД • {selectedGamePlanData?.backups ?? 3} бэкап.</span></div>
+                      <div className="flex justify-between py-2.5"><span className="text-zinc-500">Ресурсы</span><span className="font-semibold text-white">{formatBytes(selectedPlanData.ram)} RAM • {selectedPlanData.cpu}% CPU • {formatBytes(selectedPlanData.disk)} NVMe</span></div>
+                      <div className="flex justify-between py-2.5"><span className="text-zinc-500">Локация</span><span className="font-semibold text-white">{selectedLocationData ? `${selectedLocationData.name} (${selectedLocationData.countryCode.toUpperCase()})` : (selectedNodeData ? `${selectedNodeData.name} (${selectedNodeData.countryCode})` : "Стандартная")}</span></div>
+                      <div className="flex justify-between py-2.5"><span className="text-zinc-500">Ядро</span><span className="font-semibold text-white">{availableEggsForPlan.find(e => e.id === selectedEggId)?.name || selectedGamePlanData?.egg?.name || "Стандарт"}</span></div>
+                      <div className="flex justify-between py-2.5"><span className="text-zinc-500">Базы & Бэкапы</span><span className="font-semibold text-white">{selectedGamePlanData?.databases ?? 1} БД • {selectedGamePlanData?.backups ?? 3} бэкап.</span></div>
                     </>
                   ) : null}
-                  <div className="flex justify-between py-2"><span className="text-muted-foreground">Защита от DDoS</span><span className="font-semibold text-emerald-400">Включена (Game L3-L7)</span></div>
-                  <div className="flex justify-between py-2"><span className="text-muted-foreground">Срок оплаты</span><span className="font-semibold text-primary">{planDurationText}</span></div>
+                  <div className="flex justify-between py-2.5"><span className="text-zinc-500">Защита от DDoS</span><span className="font-semibold text-emerald-400">Включена (Game L3-L7)</span></div>
+                  <div className="flex justify-between py-2.5"><span className="text-zinc-500">Срок оплаты</span><span className="font-semibold text-white">{planDurationText}</span></div>
                 </div>
               </div>
 
               {/* Промокод */}
-              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-4 space-y-2">
-                <label className="text-xs font-semibold text-foreground uppercase tracking-wider block">
+              <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-5 space-y-2.5">
+                <label className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider block">
                   Промокод на скидку
                 </label>
-                <div className="flex gap-2">
+                <div className="flex gap-2 font-mono">
                   <input
                     type="text"
                     value={promoCode}
                     onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null) }}
                     placeholder="ВВЕДИТЕ ПРОМОКОД"
-                    className="flex-1 rounded-xl border border-border/60 bg-background/50 px-3 py-2 text-xs font-mono font-bold uppercase text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                    className="flex-1 rounded-xl border border-white/[0.08] bg-[#0b0f17] px-3.5 py-2.5 text-xs font-mono font-bold uppercase text-white placeholder:text-zinc-600 focus:border-white/25 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={checkPromo}
                     disabled={promoLoading || !promoCode.trim()}
-                    className="px-4 py-2 rounded-xl bg-foreground text-background text-xs font-semibold hover:bg-foreground/90 disabled:opacity-40 transition-colors cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:bg-zinc-200 disabled:opacity-40 transition-colors cursor-pointer"
                   >
                     {promoLoading ? <Loader2 className="size-3.5 animate-spin" /> : "Применить"}
                   </button>
                 </div>
                 {promoResult && (
-                  <p className={`text-xs font-medium mt-1.5 ${promoResult.valid ? "text-emerald-400" : "text-red-400"}`}>
+                  <p className={`text-xs font-mono font-medium mt-1.5 ${promoResult.valid ? "text-emerald-400" : "text-red-400"}`}>
                     {promoResult.message}
                   </p>
                 )}
@@ -1542,16 +1542,16 @@ export function CreateTab({
 
             {/* Правая колонка: Калькулятор и Оплата */}
             <div className="lg:col-span-2 space-y-4">
-              <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-md p-5 sticky top-24 space-y-4 shadow-xl">
-                <h3 className="font-heading text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-                  <Wallet className="size-4 text-primary" />
+              <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 sticky top-24 space-y-5 shadow-xl">
+                <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <Wallet className="size-4 text-zinc-400" />
                   Расчет стоимости
                 </h3>
 
-                <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between text-muted-foreground">
+                <div className="space-y-2 text-xs font-mono">
+                  <div className="flex items-center justify-between text-zinc-400">
                     <span>Базовая цена:</span>
-                    <span className="text-foreground font-medium">{formatPrice(basePrice, currency)}</span>
+                    <span className="text-zinc-200 font-medium">{formatPrice(basePrice, currency)}</span>
                   </div>
 
                   {discount > 0 && (
@@ -1561,42 +1561,42 @@ export function CreateTab({
                     </div>
                   )}
 
-                  <div className="pt-2 border-t border-border/40 flex items-baseline justify-between">
-                    <span className="font-heading font-bold text-foreground text-sm">Итого:</span>
-                    <span className="font-heading font-bold text-2xl text-foreground">
+                  <div className="pt-3 border-t border-white/[0.06] flex items-baseline justify-between">
+                    <span className="font-heading font-bold text-zinc-400 text-sm">Итого:</span>
+                    <span className="font-heading font-extrabold text-2xl text-white">
                       {formatPrice(totalPrice, currency)}
                     </span>
                   </div>
                 </div>
 
                 {/* Баланс пользователя */}
-                <div className={`p-3 rounded-xl border text-xs ${
+                <div className={`p-4 rounded-2xl border text-xs font-mono ${
                   user.balance >= totalPrice 
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" 
-                    : "border-red-500/30 bg-red-500/10 text-red-400"
+                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400" 
+                    : "border-red-500/20 bg-red-500/10 text-red-400"
                 }`}>
                   <div className="flex items-center justify-between">
                     <span>Ваш баланс:</span>
-                    <span className="font-bold text-foreground">{formatPrice(user.balance, currency)}</span>
+                    <span className="font-bold text-white">{formatPrice(user.balance, currency)}</span>
                   </div>
                   {user.balance < totalPrice ? (
-                    <div className="mt-2 pt-2 border-t border-red-500/20 flex items-center justify-between gap-2">
+                    <div className="mt-2.5 pt-2.5 border-t border-red-500/20 flex items-center justify-between gap-2">
                       <span className="text-[11px]">Не хватает: {formatPrice(totalPrice - user.balance, currency)}</span>
                       <Link 
                         href="/client/billing" 
-                        className="px-2.5 py-1 rounded-lg bg-red-500 text-white font-semibold text-[10px] hover:bg-red-600 transition-colors"
+                        className="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-colors"
                       >
                         Пополнить
                       </Link>
                     </div>
                   ) : (
-                    <p className="text-[10px] text-emerald-400 mt-1">✓ Средств на балансе достаточно</p>
+                    <p className="text-[10px] text-emerald-400 mt-1.5">✓ Средств на балансе достаточно</p>
                   )}
                 </div>
 
                 {/* Ошибки создания */}
                 {(createError || vdsError) && (
-                  <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs flex items-start gap-2">
+                  <div className="p-3.5 rounded-2xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs font-mono flex items-start gap-2">
                     <AlertCircle className="size-4 shrink-0 mt-0.5" />
                     <span>{createError || vdsError}</span>
                   </div>
@@ -1612,7 +1612,7 @@ export function CreateTab({
                     user.balance < totalPrice || 
                     (selectedCategory === "VDS" ? !canStep3 : (!selectedNode || !serverName.trim()))
                   }
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-3 text-xs font-bold text-background hover:bg-foreground/90 disabled:opacity-40 transition-all shadow-lg cursor-pointer disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-white text-black font-bold text-xs hover:bg-zinc-200 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xl cursor-pointer font-heading"
                 >
                   {(creating || vdsCreating) ? (
                     <>
@@ -1621,13 +1621,13 @@ export function CreateTab({
                     </>
                   ) : (
                     <>
-                      <Zap className="size-4 text-primary fill-primary" />
+                      <Zap className="size-4 fill-current" />
                       <span>Оплатить и создать сервер</span>
                     </>
                   )}
                 </button>
 
-                <p className="text-[10px] text-muted-foreground/70 text-center">
+                <p className="text-[10px] text-zinc-500 text-center font-mono">
                   Нажимая кнопку, вы подтверждаете согласие с условиями оферты и правилами хостинга.
                 </p>
               </div>
@@ -1635,11 +1635,11 @@ export function CreateTab({
           </div>
 
           {/* Назад */}
-          <div className="pt-2">
+          <div className="pt-2 font-mono">
             <button
               type="button"
               onClick={() => setStep(selectedCategory === "VDS" ? 2 : 3)}
-              className="inline-flex items-center gap-2 rounded-xl border border-border/60 px-5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/40 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
             >
               <ChevronLeft className="size-4" />
               <span>Назад к параметрам</span>
