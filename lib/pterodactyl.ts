@@ -162,8 +162,27 @@ export async function getNode(nodeId: number): Promise<PterodactylNode> {
 }
 
 export async function getNodeAllocations(nodeId: number): Promise<PterodactylAllocation[]> {
-  const response = await pterodactylFetch<PterodactylListResponse<PterodactylAllocation>>(`/nodes/${nodeId}/allocations`)
-  return response.data.map(item => item.attributes)
+  let allAllocations: PterodactylAllocation[] = []
+  let page = 1
+  let totalPages = 1
+
+  do {
+    const response = await pterodactylFetch<PterodactylListResponse<PterodactylAllocation>>(
+      `/nodes/${nodeId}/allocations?page=${page}&per_page=100`
+    )
+    if (response?.data && Array.isArray(response.data)) {
+      allAllocations.push(...response.data.map(item => item.attributes))
+    }
+    totalPages = response?.meta?.pagination?.total_pages || 1
+    page++
+  } while (page <= totalPages)
+
+  return allAllocations
+}
+
+export async function getFreeAllocations(nodeId: number): Promise<PterodactylAllocation[]> {
+  const allocations = await getNodeAllocations(nodeId)
+  return allocations.filter(a => !a.assigned)
 }
 
 export async function getLocations(): Promise<PterodactylLocation[]> {

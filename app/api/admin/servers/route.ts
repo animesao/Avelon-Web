@@ -6,7 +6,8 @@ import {
   deleteServer as deletePterodactylServer,
   getPterodactylServerStatus,
   getPterodactylServer,
-  transferServer
+  transferServer,
+  getFreeAllocations
 } from '@/lib/pterodactyl'
 import { requireAdminAuth, verifyAdminAuth } from '@/lib/auth-admin'
 import { adminLogger } from '@/lib/admin-logger'
@@ -194,10 +195,18 @@ export async function POST(request: NextRequest) {
         ? await prisma.serverLocation.findFirst({ where: { countryCode: targetNode.countryCode } })
         : null
 
+      // Предварительно получаем все свободные порты (аллокации) целевой ноды
+      const freeAllocations = await getFreeAllocations(targetNode.pterodactylId)
+      let allocIndex = 0
+
       for (const s of serversToMigrate) {
         if (s.nodeId === targetNode.id) continue
         try {
-          await transferServer(s.pterodactylId!, targetNode.pterodactylId)
+          if (allocIndex >= freeAllocations.length) {
+            throw new Error(`На целевой ноде (ID: ${targetNode.pterodactylId}) закончились свободные порты. Свободно было: ${freeAllocations.length}. Добавьте еще портов в панели Pterodactyl.`)
+          }
+          const chosenAlloc = freeAllocations[allocIndex++]
+          await transferServer(s.pterodactylId!, targetNode.pterodactylId, chosenAlloc.id)
           await prisma.server.update({
             where: { id: s.id },
             data: {
