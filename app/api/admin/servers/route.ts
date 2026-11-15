@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
 
     // Массовый перенос серверов между нодами
     if (action === 'bulk_transfer') {
-      const { targetNodeId, serverIds, fromNodeId } = body
+      const { targetNodeId, serverIds, fromNodeId, statusFilter } = body
       if (!targetNodeId) {
         return NextResponse.json({ error: 'Не указана целевая нода для переноса' }, { status: 400 })
       }
@@ -157,18 +157,26 @@ export async function POST(request: NextRequest) {
           include: { node: true }
         })
       } else if (fromNodeId) {
+        const whereClause: any = {
+          status: { not: 'DELETED' },
+          pterodactylId: { not: null },
+        }
+        if (fromNodeId !== 'all') {
+          whereClause.nodeId = fromNodeId
+        }
+        if (statusFilter === 'active') {
+          whereClause.status = 'ACTIVE'
+        } else if (statusFilter === 'inactive') {
+          whereClause.status = { notIn: ['ACTIVE', 'DELETED'] }
+        }
         serversToMigrate = await prisma.server.findMany({
-          where: {
-            nodeId: fromNodeId,
-            status: { not: 'DELETED' },
-            pterodactylId: { not: null },
-          },
+          where: whereClause,
           include: { node: true }
         })
       }
 
       if (serversToMigrate.length === 0) {
-        return NextResponse.json({ error: 'Не выбрано ни одного активного сервера для переноса' }, { status: 400 })
+        return NextResponse.json({ error: 'Не выбрано ни одного сервера для переноса' }, { status: 400 })
       }
 
       const results = []

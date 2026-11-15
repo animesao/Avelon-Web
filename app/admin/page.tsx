@@ -236,7 +236,9 @@ export default function AdminPage() {
 
   // Bulk transfer states
   const [bulkTransferModalOpen, setBulkTransferModalOpen] = useState<boolean>(false)
-  const [bulkFromNodeId, setBulkFromNodeId] = useState<string>('')
+  const [bulkStatusFilter, setBulkStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  const [bulkSearchQuery, setBulkSearchQuery] = useState<string>('')
+  const [bulkFromNodeId, setBulkFromNodeId] = useState<string>('all')
   const [bulkTargetNodeId, setBulkTargetNodeId] = useState<string>('')
   const [bulkSelectedServerIds, setBulkSelectedServerIds] = useState<string[]>([])
   const [bulkTransferLoading, setBulkTransferLoading] = useState<boolean>(false)
@@ -975,14 +977,16 @@ export default function AdminPage() {
 
   const handleBulkTransfer = async () => {
     if (!bulkTargetNodeId) {
-      notify.error('Выберите целевую ноду')
+      notify.error('Выберите целевую ноду для переноса')
       return
     }
     if (bulkSelectedServerIds.length === 0) {
       notify.error('Выберите хотя бы один сервер для переноса')
       return
     }
-    if (!confirm(`Запустить перенос ${bulkSelectedServerIds.length} серверов на выбранную ноду?`)) {
+    const targetNodeObj = nodes.find(n => n.id === bulkTargetNodeId)
+    const targetName = targetNodeObj?.name || 'целевую ноду'
+    if (!confirm(`Запустить перенос ${bulkSelectedServerIds.length} серверов на ноду "${targetName}"?`)) {
       return
     }
     setBulkTransferLoading(true)
@@ -998,10 +1002,8 @@ export default function AdminPage() {
       })
       const d = await r.json()
       if (r.ok) {
-        notify.success(d.message || `Перенесено ${d.migrated || 0} серверов`)
+        notify.success(d.message || `Успешно перенесено ${d.migrated || 0} серверов на ноду "${targetName}"`)
         setBulkTransferModalOpen(false)
-        setBulkFromNodeId('')
-        setBulkTargetNodeId('')
         setBulkSelectedServerIds([])
         loadServers()
       } else {
@@ -1506,7 +1508,9 @@ export default function AdminPage() {
               <div className="flex items-center gap-2">
                 <button 
                   onClick={() => {
-                    const firstNode = nodes[0]?.id || ''
+                    setBulkStatusFilter('all')
+                    setBulkSearchQuery('')
+                    const firstNode = nodes[0]?.id || 'all'
                     const secondNode = nodes.find(n => n.id !== firstNode)?.id || ''
                     setBulkFromNodeId(firstNode)
                     setBulkTargetNodeId(secondNode)
@@ -4011,163 +4015,411 @@ export default function AdminPage() {
 
       {/* Модальное окно массовой миграции серверов */}
       {mounted && bulkTransferModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-2 border-b border-border">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                  <ArrowRightLeft className="size-4" />
-                </div>
-                <div>
-                  <h3 className="font-heading text-base font-bold text-foreground">Массовая миграция серверов</h3>
-                  <p className="text-xs text-muted-foreground">Перенос группы серверов с одной ноды на другую</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => setBulkTransferModalOpen(false)}
-                className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
+        (() => {
+          // Вычисляем базовый список не удаленных серверов с Pterodactyl ID
+          const allEligibleNonDeleted = servers.filter(s => s.status !== 'DELETED' && s.pterodactylId)
+          const totalActiveCount = allEligibleNonDeleted.filter(s => s.status === 'ACTIVE').length
+          const totalInactiveCount = allEligibleNonDeleted.filter(s => s.status !== 'ACTIVE').length
 
-            <div className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">
-                    Исходная нода:
-                  </label>
-                  <CustomSelect
-                    value={bulkFromNodeId}
-                    onChange={(val) => {
-                      setBulkFromNodeId(val)
-                      setBulkSelectedServerIds([])
-                    }}
-                    options={nodes.map(n => ({
-                      value: n.id,
-                      label: `${n.name} (${servers.filter(s => s.node?.id === n.id && s.status !== 'DELETED').length} серв.)`
-                    }))}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">
-                    Целевая нода:
-                  </label>
-                  <CustomSelect
-                    value={bulkTargetNodeId}
-                    onChange={(val) => setBulkTargetNodeId(val)}
-                    options={nodes
-                      .filter(n => n.id !== bulkFromNodeId)
-                      .map(n => ({
-                        value: n.id,
-                        label: `${n.name} (ID: ${n.pterodactylId})`
-                      }))}
-                    placeholder="Выберите ноду"
-                  />
-                </div>
-              </div>
+          // Фильтруем серверы по выбранным параметрам
+          const bulkFilteredServers = allEligibleNonDeleted.filter(server => {
+            // Фильтр активности
+            if (bulkStatusFilter === 'active' && server.status !== 'ACTIVE') return false
+            if (bulkStatusFilter === 'inactive' && server.status === 'ACTIVE') return false
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-medium text-foreground">
-                    Выберите серверы для переноса:
-                  </label>
-                  {servers.filter(s => s.node?.id === bulkFromNodeId && s.status !== 'DELETED').length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const available = servers
-                          .filter(s => s.node?.id === bulkFromNodeId && s.status !== 'DELETED')
-                          .map(s => s.id)
-                        if (bulkSelectedServerIds.length === available.length) {
+            // Фильтр по исходной ноде
+            if (bulkFromNodeId && bulkFromNodeId !== 'all' && server.node?.id !== bulkFromNodeId) return false
+
+            // Поисковый запрос
+            if (bulkSearchQuery.trim()) {
+              const q = bulkSearchQuery.toLowerCase()
+              const matchesName = server.name?.toLowerCase().includes(q)
+              const matchesEmail = server.user?.email?.toLowerCase().includes(q)
+              const matchesNode = server.node?.name?.toLowerCase().includes(q)
+              if (!matchesName && !matchesEmail && !matchesNode) return false
+            }
+
+            return true
+          })
+
+          // Серверы, готовые к переносу (не находящиеся уже на целевой ноде)
+          const bulkCanMigrateServers = bulkFilteredServers.filter(s => !bulkTargetNodeId || s.node?.id !== bulkTargetNodeId)
+
+          const handleSwapNodes = () => {
+            if (bulkFromNodeId !== 'all' && bulkTargetNodeId) {
+              const prevFrom = bulkFromNodeId
+              const prevTarget = bulkTargetNodeId
+              setBulkFromNodeId(prevTarget)
+              setBulkTargetNodeId(prevFrom)
+              setBulkSelectedServerIds([])
+            } else if (bulkTargetNodeId) {
+              const prevTarget = bulkTargetNodeId
+              const other = nodes.find(n => n.id !== prevTarget)
+              setBulkFromNodeId(prevTarget)
+              setBulkTargetNodeId(other?.id || '')
+              setBulkSelectedServerIds([])
+            }
+          }
+
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+              <div className="w-full max-w-xl rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+                {/* Заголовок */}
+                <div className="flex items-center justify-between pb-2 border-b border-border">
+                  <div className="flex items-center gap-2.5">
+                    <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                      <ArrowRightLeft className="size-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-heading text-base font-bold text-foreground">Массовый перенос серверов</h3>
+                      <p className="text-xs text-muted-foreground">Перенос группы серверов между нодами Pterodactyl</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setBulkTransferModalOpen(false)}
+                    className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-3.5 text-xs">
+                  {/* Выборка по активности: Все / Активные / Неактивные */}
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1.5">
+                      Выборка серверов по активности:
+                    </label>
+                    <div className="grid grid-cols-3 gap-1.5 p-1 bg-accent/30 rounded-xl border border-border/50">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBulkStatusFilter('all')
                           setBulkSelectedServerIds([])
-                        } else {
-                          setBulkSelectedServerIds(available)
-                        }
-                      }}
-                      className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
-                    >
-                      {bulkSelectedServerIds.length === servers.filter(s => s.node?.id === bulkFromNodeId && s.status !== 'DELETED').length
-                        ? 'Снять выбор'
-                        : 'Выбрать все'}
-                    </button>
+                        }}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                          bulkStatusFilter === 'all'
+                            ? 'bg-card text-foreground shadow-sm border border-border'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <span>Все серверы</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-muted-foreground font-mono">
+                          {allEligibleNonDeleted.length}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBulkStatusFilter('active')
+                          setBulkSelectedServerIds([])
+                        }}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                          bulkStatusFilter === 'active'
+                            ? 'bg-card text-emerald-500 shadow-sm border border-border'
+                            : 'text-muted-foreground hover:text-emerald-500'
+                        }`}
+                      >
+                        <span className="size-1.5 rounded-full bg-emerald-500" />
+                        <span>Активные</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 font-mono">
+                          {totalActiveCount}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBulkStatusFilter('inactive')
+                          setBulkSelectedServerIds([])
+                        }}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                          bulkStatusFilter === 'inactive'
+                            ? 'bg-card text-amber-500 shadow-sm border border-border'
+                            : 'text-muted-foreground hover:text-amber-500'
+                        }`}
+                      >
+                        <span className="size-1.5 rounded-full bg-amber-500" />
+                        <span>Неактивные</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-500 font-mono">
+                          {totalInactiveCount}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Исходная нода + Кнопка Swap (Наоборот) + Целевая нода */}
+                  <div className="grid grid-cols-[1fr,auto,1fr] items-end gap-2">
+                    <div>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        Исходная нода (откуда):
+                      </label>
+                      <CustomSelect
+                        value={bulkFromNodeId}
+                        onChange={(val) => {
+                          setBulkFromNodeId(val)
+                          setBulkSelectedServerIds([])
+                        }}
+                        options={[
+                          {
+                            value: 'all',
+                            label: `Все ноды (${
+                              bulkStatusFilter === 'active' 
+                                ? `${totalActiveCount} акт.` 
+                                : bulkStatusFilter === 'inactive' 
+                                ? `${totalInactiveCount} неакт.` 
+                                : `${allEligibleNonDeleted.length} всего`
+                            })`,
+                            sublabel: 'Перенос со всех нод'
+                          },
+                          ...nodes.map(n => {
+                            const nodeCount = allEligibleNonDeleted.filter(s => {
+                              if (s.node?.id !== n.id) return false
+                              if (bulkStatusFilter === 'active') return s.status === 'ACTIVE'
+                              if (bulkStatusFilter === 'inactive') return s.status !== 'ACTIVE'
+                              return true
+                            }).length
+                            return {
+                              value: n.id,
+                              label: `${n.name} (${nodeCount} ${bulkStatusFilter === 'inactive' ? 'неакт.' : bulkStatusFilter === 'active' ? 'акт.' : 'серв.'})`,
+                              sublabel: `ID: ${n.pterodactylId}`
+                            }
+                          })
+                        ]}
+                      />
+                    </div>
+
+                    {/* Кнопка смены мест (Наоборот S2 ⇄ S3) */}
+                    <div className="pb-0.5">
+                      <button
+                        type="button"
+                        onClick={handleSwapNodes}
+                        className="size-9 rounded-xl border border-border bg-accent/40 hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-all cursor-pointer hover:scale-105 active:scale-95 shadow-sm"
+                        title="Поменять ноды местами (например, с S2 на S3 или наоборот)"
+                      >
+                        <ArrowRightLeft className="size-4" />
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        Целевая нода (куда):
+                      </label>
+                      <CustomSelect
+                        value={bulkTargetNodeId}
+                        onChange={(val) => {
+                          setBulkTargetNodeId(val)
+                          setBulkSelectedServerIds(prev => prev.filter(id => {
+                            const s = servers.find(x => x.id === id)
+                            return s && s.node?.id !== val
+                          }))
+                        }}
+                        options={nodes
+                          .filter(n => bulkFromNodeId === 'all' || n.id !== bulkFromNodeId)
+                          .map(n => ({
+                            value: n.id,
+                            label: `${n.name} (ID: ${n.pterodactylId})`
+                          }))}
+                        placeholder="Выберите целевую ноду"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Подсказка при выборе неактивных серверов */}
+                  {bulkStatusFilter === 'inactive' && (
+                    <div className="text-[11px] text-amber-500/90 bg-amber-500/10 border border-amber-500/20 px-3 py-2 rounded-xl flex items-center gap-2">
+                      <AlertCircle className="size-3.5 shrink-0" />
+                      <span>
+                        Выбран режим неактивных серверов (выключенные и приостановленные). Вы можете выбрать конкретную ноду (например, S2) и целевую ноду (S3), либо нажать кнопку стрелок для смены направления.
+                      </span>
+                    </div>
                   )}
+
+                  {/* Список серверов и поиск */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <label className="font-semibold text-foreground">
+                          Серверы для переноса:
+                        </label>
+                        {bulkCanMigrateServers.length > 0 && (
+                          <span className="text-[11px] text-muted-foreground">
+                            (выбрано <span className="font-bold text-primary">{bulkSelectedServerIds.length}</span> из {bulkCanMigrateServers.length})
+                          </span>
+                        )}
+                      </div>
+
+                      {bulkCanMigrateServers.length > 0 && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const canMigrateIds = bulkCanMigrateServers.map(s => s.id)
+                              if (bulkSelectedServerIds.length === canMigrateIds.length) {
+                                setBulkSelectedServerIds([])
+                              } else {
+                                setBulkSelectedServerIds(canMigrateIds)
+                              }
+                            }}
+                            className="text-[11px] text-primary hover:underline font-semibold cursor-pointer"
+                          >
+                            {bulkSelectedServerIds.length === bulkCanMigrateServers.length
+                              ? 'Снять выбор'
+                              : `Выбрать все (${bulkCanMigrateServers.length})`}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Поиск если серверов больше 4 */}
+                    {bulkFilteredServers.length > 4 && (
+                      <div className="relative">
+                        <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          type="text"
+                          value={bulkSearchQuery}
+                          onChange={(e) => setBulkSearchQuery(e.target.value)}
+                          placeholder="Поиск по названию сервера, владельцу или ноде..."
+                          className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-border bg-accent/20 focus:outline-none focus:border-primary placeholder:text-muted-foreground/60 transition-colors"
+                        />
+                        {bulkSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setBulkSearchQuery('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Контейнер со списком */}
+                    <div className="max-h-60 overflow-y-auto space-y-1 rounded-xl border border-border bg-accent/20 p-2 divide-y divide-border/30">
+                      {bulkFilteredServers.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground text-xs space-y-1">
+                          <p className="font-medium">Серверы по выбранным фильтрам не найдены</p>
+                          <p className="text-[11px] text-muted-foreground/60">
+                            {bulkStatusFilter === 'active' && 'На выбранной ноде нет активных (онлайн) серверов'}
+                            {bulkStatusFilter === 'inactive' && 'На выбранной ноде нет неактивных серверов'}
+                            {bulkStatusFilter === 'all' && 'На этой ноде нет серверов'}
+                          </p>
+                        </div>
+                      ) : (
+                        bulkFilteredServers.map(server => {
+                          const isAlreadyOnTarget = Boolean(bulkTargetNodeId && server.node?.id === bulkTargetNodeId)
+                          const isChecked = bulkSelectedServerIds.includes(server.id)
+
+                          return (
+                            <label
+                              key={server.id}
+                              className={`flex items-center justify-between p-2 rounded-xl transition-all ${
+                                isAlreadyOnTarget
+                                  ? 'opacity-40 bg-accent/10 cursor-not-allowed'
+                                  : isChecked
+                                  ? 'bg-primary/10 border border-primary/20 cursor-pointer'
+                                  : 'hover:bg-accent/40 cursor-pointer'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  disabled={isAlreadyOnTarget}
+                                  onChange={(e) => {
+                                    if (isAlreadyOnTarget) return
+                                    if (e.target.checked) {
+                                      setBulkSelectedServerIds(prev => [...prev, server.id])
+                                    } else {
+                                      setBulkSelectedServerIds(prev => prev.filter(id => id !== server.id))
+                                    }
+                                  }}
+                                  className="rounded border-border text-primary focus:ring-0 size-4 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2">
+                                    <p className="font-medium text-foreground truncate">{server.name}</p>
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-accent text-muted-foreground font-mono shrink-0">
+                                      {server.node?.name || 'Без ноды'}
+                                    </span>
+                                  </div>
+                                  <p className="text-[10px] text-muted-foreground truncate">
+                                    {server.user?.email || 'Без владельца'} • {server.plan?.name || 'Тариф'}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                                {isAlreadyOnTarget ? (
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent text-muted-foreground italic">
+                                    уже на целевой ноде
+                                  </span>
+                                ) : (
+                                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                                    server.status === 'ACTIVE'
+                                      ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                      : server.status === 'SUSPENDED'
+                                      ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                                      : server.status === 'OFF'
+                                      ? 'bg-red-500/10 text-red-400 border border-red-500/20'
+                                      : 'bg-accent text-muted-foreground'
+                                  }`}>
+                                    {statusLabels[server.status] || server.status}
+                                  </span>
+                                )}
+                              </div>
+                            </label>
+                          )
+                        })
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                <div className="max-h-56 overflow-y-auto space-y-1 rounded-xl border border-border bg-accent/20 p-2 divide-y divide-border/30">
-                  {servers.filter(s => s.node?.id === bulkFromNodeId && s.status !== 'DELETED').length === 0 ? (
-                    <p className="text-center py-6 text-muted-foreground text-xs">
-                      На этой ноде нет активных серверов
-                    </p>
-                  ) : (
-                    servers
-                      .filter(s => s.node?.id === bulkFromNodeId && s.status !== 'DELETED')
-                      .map(server => {
-                        const isChecked = bulkSelectedServerIds.includes(server.id)
-                        return (
-                          <label
-                            key={server.id}
-                            className="flex items-center justify-between p-2 rounded-lg hover:bg-accent/40 cursor-pointer transition-colors"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setBulkSelectedServerIds(prev => [...prev, server.id])
-                                  } else {
-                                    setBulkSelectedServerIds(prev => prev.filter(id => id !== server.id))
-                                  }
-                                }}
-                                className="rounded border-border text-primary focus:ring-0 size-4 cursor-pointer"
-                              />
-                              <div className="min-w-0">
-                                <p className="font-medium text-foreground truncate">{server.name}</p>
-                                <p className="text-[10px] text-muted-foreground truncate">{server.user.email} • {server.plan.name}</p>
-                              </div>
-                            </div>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent text-muted-foreground shrink-0 ml-2">
-                              {server.status}
-                            </span>
-                          </label>
-                        )
-                      })
-                  )}
+                {/* Нижняя панель с кнопками */}
+                <div className="flex items-center justify-between pt-2 border-t border-border gap-2">
+                  <div className="text-[11px] text-muted-foreground">
+                    {bulkSelectedServerIds.length > 0 ? (
+                      <span>
+                        К переносу: <strong className="text-foreground">{bulkSelectedServerIds.length}</strong> серв.
+                      </span>
+                    ) : (
+                      <span>Выберите серверы для запуска миграции</span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <button 
+                      type="button" 
+                      onClick={() => setBulkTransferModalOpen(false)} 
+                      disabled={bulkTransferLoading}
+                      className="px-4 py-2 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                    >
+                      Отмена
+                    </button>
+                    <button 
+                      type="button" 
+                      onClick={handleBulkTransfer}
+                      disabled={bulkTransferLoading || !bulkTargetNodeId || bulkSelectedServerIds.length === 0}
+                      className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 shadow-lg shadow-primary/20 cursor-pointer"
+                    >
+                      {bulkTransferLoading ? (
+                        <>
+                          <RefreshCw className="size-3.5 animate-spin" />
+                          <span>Перенос ({bulkSelectedServerIds.length})...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ArrowRightLeft className="size-3.5" />
+                          <span>Перенести ({bulkSelectedServerIds.length})</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-
-            <div className="flex gap-2 pt-2">
-              <button 
-                type="button" 
-                onClick={() => setBulkTransferModalOpen(false)} 
-                disabled={bulkTransferLoading}
-                className="flex-1 px-4 py-2.5 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-              >
-                Отмена
-              </button>
-              <button 
-                type="button" 
-                onClick={handleBulkTransfer}
-                disabled={bulkTransferLoading || !bulkTargetNodeId || bulkSelectedServerIds.length === 0}
-                className="flex-1 px-4 py-2.5 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 shadow-lg shadow-primary/20 cursor-pointer"
-              >
-                {bulkTransferLoading ? (
-                  <>
-                    <RefreshCw className="size-3.5 animate-spin" />
-                    <span>Перенос ({bulkSelectedServerIds.length})...</span>
-                  </>
-                ) : (
-                  <>
-                    <ArrowRightLeft className="size-3.5" />
-                    <span>Перенести выбранные ({bulkSelectedServerIds.length})</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>,
+          )
+        })(),
         document.body
       )}
 
