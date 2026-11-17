@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
-import { verifyPlategaWebhook } from "@/lib/platega"
+import { verifyPlategaWebhook, verifyPlategaWebhookHeaders } from "@/lib/platega"
 import { sendDiscordLog } from "@/lib/discord"
 
 export async function POST(request: NextRequest) {
@@ -13,31 +13,39 @@ export async function POST(request: NextRequest) {
       body = Object.fromEntries(formData.entries())
     }
 
-    console.log("[Platega Webhook] Received:", body)
+    console.log("[Platega Webhook] Received:", JSON.stringify(body))
 
-    const orderId = body.orderId || body.order_id || body.custom_id
-    const amount = parseFloat(body.amount || body.sum || 0)
+    const orderId = body.payload || body.orderId || body.order_id || body.custom_id
+    const amount = parseFloat(body.amount ?? body.paymentDetails?.amount ?? body.sum ?? 0)
     const status = (body.status || "").toUpperCase()
     const signature = body.signature || body.sign
 
     if (!orderId) {
-      return NextResponse.json({ error: "Missing orderId" }, { status: 400 })
+      return NextResponse.json({ error: "Missing orderId/payload" }, { status: 400 })
     }
 
-    const isValid = verifyPlategaWebhook({
+    const headersValid = verifyPlategaWebhookHeaders(request.headers)
+    const signValid = verifyPlategaWebhook({
       orderId,
       amount,
       status,
       signature,
     })
 
-    if (!isValid) {
-      console.error("[Platega Webhook] Invalid signature for order:", orderId)
-      return NextResponse.json({ error: "Invalid signature" }, { status: 403 })
+    if (!headersValid && !signValid) {
+      console.error("[Platega Webhook] Authentication failed for order:", orderId)
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
     }
 
-    // Если статус не успешный (например REJECTED/EXPIRED)
-    if (status !== "PAID" && status !== "SUCCESS" && status !== "COMPLETED") {
+    // Если статус не успешный (например REJECTED/EXPIRED/PENDING/CANCELED)
+    const isSuccessful =
+      status === "CONFIRMED" ||
+      status === "PAID" ||
+      status === "SUCCESS" ||
+      status === "COMPLETED"
+
+    if (!isSuccessful) {
+      console.log(`[Platega Webhook] Order ${orderId} status acknowledged: ${status}`)
       return NextResponse.json({ message: "Status acknowledged", status })
     }
 

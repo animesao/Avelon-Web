@@ -41,7 +41,9 @@ function PaymentsContent() {
 
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [selectedMethod, setSelectedMethod] = useState<"freekassa_sbp" | "freekassa_card" | "freekassa_qiwi" | "platega_sbp" | "platega_crypto">("freekassa_sbp")
+  const [selectedMethod, setSelectedMethod] = useState<
+    "platega_sbp" | "platega_card" | "platega_crypto" | "freekassa_sbp" | "freekassa_card" | "freekassa_qiwi"
+  >("platega_sbp")
   const [promoCode, setPromoCode] = useState("")
   const [promoLoading, setPromoLoading] = useState(false)
   const [promoResult, setPromoResult] = useState<{ valid: boolean; bonus?: number; message?: string } | null>(null)
@@ -101,19 +103,39 @@ function PaymentsContent() {
       return
     }
 
-    if (selectedMethod.startsWith("freekassa") && amountNumber > 100000) {
-      notify.error("Максимальная сумма разового пополнения KASSA — 100 000 ₽")
-      return
-    }
-
-    if (!selectedMethod.startsWith("freekassa") && amountNumber > 10000) {
-      notify.error("Максимальная сумма разового пополнения Platega — 10 000 ₽ (лимит провайдера)")
+    if (amountNumber > 100000) {
+      notify.error("Максимальная сумма разового пополнения — 100 000 ₽")
       return
     }
 
     setProcessing(true)
     try {
-      if (selectedMethod.startsWith("freekassa")) {
+      if (selectedMethod.startsWith("platega")) {
+        let paymentMethod: "sbp" | "card" | "crypto" = "sbp"
+        if (selectedMethod === "platega_card") {
+          paymentMethod = "card"
+        } else if (selectedMethod === "platega_crypto") {
+          paymentMethod = "crypto"
+        }
+
+        const res = await fetch("/api/platega/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: amountNumber,
+            promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
+            paymentMethod,
+          }),
+        })
+
+        const data = await res.json()
+
+        if (res.ok && data.paymentUrl) {
+          window.location.href = data.paymentUrl
+        } else {
+          notify.error(data.error || "Ошибка создания платежа Platega")
+        }
+      } else {
         let methodId = 44
         if (selectedMethod === "freekassa_card") {
           methodId = 36
@@ -139,24 +161,6 @@ function PaymentsContent() {
           window.location.href = data.paymentUrl
         } else {
           notify.error(data.error || "Ошибка создания платежа KASSA")
-        }
-      } else {
-        const res = await fetch("/api/platega/create", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amount: amountNumber,
-            promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
-            paymentMethod: selectedMethod === "platega_crypto" ? "crypto" : "sbp",
-          }),
-        })
-
-        const data = await res.json()
-
-        if (res.ok && data.paymentUrl) {
-          window.location.href = data.paymentUrl
-        } else {
-          notify.error(data.error || "Ошибка создания платежа Platega")
         }
       }
     } catch {
@@ -221,54 +225,64 @@ function PaymentsContent() {
 
   const methods = [
     {
-      id: "freekassa_sbp" as const,
-      name: "СБП (KASSA)",
+      id: "platega_sbp" as const,
+      name: "СБП (Platega)",
       subtitle: "Оплата по QR-коду и по ссылке в приложении любого банка РФ",
-      badges: ["По умолчанию", "СБП QR", "Мгновенно"],
+      badges: ["Основной", "СБП QR", "Мгновенно"],
       popular: true,
       customIcon: "/sbp-icon.svg",
       Icon: QrCode,
       color: "text-emerald-400",
     },
     {
-      id: "freekassa_card" as const,
-      name: "Visa / MasterCard / МИР (KASSA)",
+      id: "platega_card" as const,
+      name: "Visa / MasterCard / МИР (Platega)",
       subtitle: "Банковские карты любых российских банков",
-      badges: ["Карты РФ", "МИР / Visa / MC", "0%"],
+      badges: ["Карты РФ", "МИР / Visa / MC", "Мгновенно"],
       popular: false,
       customIcon: undefined,
       Icon: CreditCard,
       color: "text-sky-400",
     },
     {
+      id: "platega_crypto" as const,
+      name: "Криптовалюта (Platega)",
+      subtitle: "Прямая оплата: USDT (TRC-20, TON, BEP-20), TON, BTC",
+      badges: ["Крипто", "USDT / TON / BTC"],
+      popular: false,
+      customIcon: undefined,
+      Icon: Bitcoin,
+      color: "text-purple-400",
+    },
+    {
+      id: "freekassa_sbp" as const,
+      name: "СБП (KASSA)",
+      subtitle: "Резервный шлюз оплаты по СБП",
+      badges: ["KASSA", "Резерв"],
+      popular: false,
+      customIcon: "/sbp-icon.svg",
+      Icon: QrCode,
+      color: "text-zinc-400",
+    },
+    {
+      id: "freekassa_card" as const,
+      name: "Карты РФ (KASSA)",
+      subtitle: "Резервный шлюз оплаты картами РФ",
+      badges: ["KASSA", "Резерв"],
+      popular: false,
+      customIcon: undefined,
+      Icon: CreditCard,
+      color: "text-zinc-400",
+    },
+    {
       id: "freekassa_qiwi" as const,
       name: "QIWI Кошелек (KASSA)",
       subtitle: "Оплата с баланса электронного кошелька QIWI",
-      badges: ["QIWI", "KASSA", "Мгновенно"],
+      badges: ["QIWI", "KASSA"],
       popular: false,
       customIcon: undefined,
       Icon: Wallet,
       color: "text-amber-400",
-    },
-    {
-      id: "platega_sbp" as const,
-      name: "СБП НСПК (Platega)",
-      subtitle: "Оплата по QR-коду и по ссылке из любого банковского приложения РФ (НСПК)",
-      badges: ["СБП НСПК", "8.5%", "Резерв"],
-      popular: false,
-      customIcon: undefined,
-      Icon: QrCode,
-      color: "text-zinc-300",
-    },
-    {
-      id: "platega_crypto" as const,
-      name: "Криптоплатежи (Platega)",
-      subtitle: "Прямая оплата в криптовалюте: USDT (TRC-20, TON, BEP-20), TON, BTC",
-      badges: ["Криптоплатежи", "5%", "USDT / TON"],
-      popular: false,
-      customIcon: undefined,
-      Icon: Bitcoin,
-      color: "text-zinc-300",
     },
   ]
 
@@ -290,11 +304,11 @@ function PaymentsContent() {
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-muted-foreground">Платёжный процессинг:</span>
             <span className="font-mono font-bold text-foreground bg-background/60 px-2 py-0.5 rounded-md border border-white/10">
-              {selectedMethod.startsWith("freekassa") ? "KASSA" : "Platega"}
+              {selectedMethod.startsWith("platega") ? "Platega" : "KASSA"}
             </span>
           </div>
           <span className="text-[11px] text-muted-foreground font-medium">
-            Лимит: {selectedMethod.startsWith("freekassa") ? "100 000 ₽" : "10 000 ₽"}
+            Лимит: 100 000 ₽
           </span>
         </div>
 
@@ -317,14 +331,9 @@ function PaymentsContent() {
                   <span className="text-xl font-normal text-muted-foreground">₽</span>
                 </h1>
                 <span className="text-xs font-mono text-zinc-400 bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-full">
-                  {selectedMethod.startsWith("freekassa") ? "Шлюз: KASSA" : "Шлюз: Platega"}
+                  {selectedMethod.startsWith("platega") ? "Шлюз: Platega" : "Шлюз: KASSA"}
                 </span>
               </div>
-              {!selectedMethod.startsWith("freekassa") && amountNumber > 10000 && (
-                <p className="text-xs text-rose-400 mt-2 font-medium">
-                  ⚠️ Сумма превышает лимит шлюза Platega (макс. 10 000 ₽). Выберите KASSA для сумм до 100 000 ₽.
-                </p>
-              )}
             </div>
 
             {/* Выбор метода оплаты */}
@@ -469,18 +478,18 @@ function PaymentsContent() {
             {/* Кнопка оплаты */}
             <button
               onClick={handlePayment}
-              disabled={processing || amountNumber < 10 || (!selectedMethod.startsWith("freekassa") && amountNumber > 10000) || amountNumber > 100000}
+              disabled={processing || amountNumber < 10 || amountNumber > 100000}
               className="w-full flex items-center justify-center gap-2 py-4 bg-foreground text-background rounded-2xl text-sm font-bold hover:bg-foreground/90 disabled:opacity-50 transition-all hover:scale-[1.01] active:scale-[0.99] shadow-xl cursor-pointer font-heading"
             >
               {processing ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Переход к оплате {selectedMethod.startsWith("freekassa") ? "KASSA" : "Platega"}...
+                  Переход к оплате {selectedMethod.startsWith("platega") ? "Platega" : "KASSA"}...
                 </>
               ) : (
                 <>
                   <Zap className="size-4 fill-current" />
-                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через {selectedMethod.startsWith("freekassa") ? "KASSA" : "Platega"}
+                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через {selectedMethod.startsWith("platega") ? "Platega" : "KASSA"}
                 </>
               )}
             </button>

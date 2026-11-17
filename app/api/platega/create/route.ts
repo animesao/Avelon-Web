@@ -27,10 +27,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Минимальная сумма пополнения: 10 ₽" }, { status: 400 })
     }
 
-    // Лимит эквайринга Platega: максимум 10 000 ₽ на 1 транзакцию
-    if (amount > 10000) {
+    // Лимит эквайринга Platega: максимум 100 000 ₽ на 1 транзакцию
+    if (amount > 100000) {
       return NextResponse.json({ 
-        error: "Максимальная сумма разового пополнения — 10 000 ₽ (лимит платёжного шлюза)" 
+        error: "Максимальная сумма разового пополнения — 100 000 ₽" 
       }, { status: 400 })
     }
 
@@ -75,13 +75,18 @@ export async function POST(request: NextRequest) {
 
     const orderId = `plt_${userId.slice(-6)}_${Date.now()}_${promoId || "none"}`
 
-    // Создаем платёж с обязательной передачей email пользователя
+    let pm: "sbp" | "card" | "crypto" | undefined = undefined
+    if (paymentMethod === "sbp") pm = "sbp"
+    else if (paymentMethod === "card") pm = "card"
+    else if (paymentMethod === "crypto") pm = "crypto"
+
     const payment = await createPlategaPayment({
       amount,
       orderId,
-      email: user.email, // ОБЯЗАТЕЛЬНО!
-      paymentMethod: paymentMethod === "crypto" ? "crypto" : "sbp",
-      description: `Пополнение счёта AyeroNode (${paymentMethod === "crypto" ? "Криптовалюта" : "СБП НСПК"})`,
+      email: user.email,
+      userId: user.id,
+      paymentMethod: pm,
+      description: `Пополнение счёта AyeroNode: ${orderId}`,
     })
 
     // Сохраняем транзакцию в БД
@@ -90,7 +95,7 @@ export async function POST(request: NextRequest) {
         userId,
         type: "DEPOSIT",
         amount: 0,
-        description: `Platega (${paymentMethod === "crypto" ? "Crypto" : "СБП"}): ${orderId}`,
+        description: `Platega (${pm ? pm.toUpperCase() : "Online"}): ${orderId}`,
         status: "PENDING",
         externalId: orderId,
       },
