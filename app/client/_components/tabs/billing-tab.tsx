@@ -212,27 +212,27 @@ export function BillingTab({ user, servers }: BillingTabProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
                   <div className="size-9 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
-                    <CreditCard className="size-4.5" />
+                    <QrCode className="size-4.5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-white">KASSA</p>
-                      <span className="text-[10px] font-mono text-zinc-400">Основной</span>
+                      <p className="text-xs font-bold text-white">СБП (Platega)</p>
+                      <span className="text-[10px] font-mono text-emerald-400">0%</span>
                     </div>
-                    <p className="text-[10px] text-zinc-400 truncate font-mono">Карты РФ, СБП, QIWI, ЮMoney</p>
+                    <p className="text-[10px] text-zinc-400 truncate font-mono">Мгновенно по QR-коду и приложению банка</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
                   <div className="size-9 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
-                    <QrCode className="size-4.5" />
+                    <CreditCard className="size-4.5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-white">Platega</p>
-                      <span className="text-[10px] font-mono text-zinc-400">Резервный</span>
+                      <p className="text-xs font-bold text-white">Карты и Криптовалюта</p>
+                      <span className="text-[10px] font-mono text-zinc-400">Platega</span>
                     </div>
-                    <p className="text-[10px] text-zinc-400 truncate font-mono">СБП QR-код и криптовалюты</p>
+                    <p className="text-[10px] text-zinc-400 truncate font-mono">МИР, Visa, MC, USDT, TON, BTC</p>
                   </div>
                 </div>
               </div>
@@ -249,7 +249,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                   </Link>
                 </div>
                 <div className="text-[10px] font-mono text-zinc-400">
-                  Процессинг: <strong className="text-zinc-200">platega / kassa</strong>
+                  Процессинг: <strong className="text-zinc-200">platega.io</strong>
                 </div>
               </div>
             </div>

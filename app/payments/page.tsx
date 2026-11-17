@@ -41,9 +41,7 @@ function PaymentsContent() {
 
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [selectedMethod, setSelectedMethod] = useState<
-    "platega_sbp" | "platega_card" | "platega_crypto" | "freekassa_sbp" | "freekassa_card" | "freekassa_qiwi"
-  >("platega_sbp")
+  const [selectedMethod, setSelectedMethod] = useState<"platega_sbp" | "platega_card" | "platega_crypto">("platega_sbp")
   const [promoCode, setPromoCode] = useState("")
   const [promoLoading, setPromoLoading] = useState(false)
   const [promoResult, setPromoResult] = useState<{ valid: boolean; bonus?: number; message?: string } | null>(null)
@@ -110,58 +108,29 @@ function PaymentsContent() {
 
     setProcessing(true)
     try {
-      if (selectedMethod.startsWith("platega")) {
-        let paymentMethod: "sbp" | "card" | "crypto" = "sbp"
-        if (selectedMethod === "platega_card") {
-          paymentMethod = "card"
-        } else if (selectedMethod === "platega_crypto") {
-          paymentMethod = "crypto"
-        }
+      let paymentMethod: "sbp" | "card" | "crypto" = "sbp"
+      if (selectedMethod === "platega_card") {
+        paymentMethod = "card"
+      } else if (selectedMethod === "platega_crypto") {
+        paymentMethod = "crypto"
+      }
 
-        const res = await fetch("/api/platega/create", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amount: amountNumber,
-            promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
-            paymentMethod,
-          }),
-        })
+      const res = await fetch("/api/platega/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: amountNumber,
+          promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
+          paymentMethod,
+        }),
+      })
 
-        const data = await res.json()
+      const data = await res.json()
 
-        if (res.ok && data.paymentUrl) {
-          window.location.href = data.paymentUrl
-        } else {
-          notify.error(data.error || "Ошибка создания платежа Platega")
-        }
+      if (res.ok && data.paymentUrl) {
+        window.location.href = data.paymentUrl
       } else {
-        let methodId = 44
-        if (selectedMethod === "freekassa_card") {
-          methodId = 36
-        } else if (selectedMethod === "freekassa_qiwi") {
-          methodId = 35
-        } else if (selectedMethod === "freekassa_sbp") {
-          methodId = 44
-        }
-
-        const res = await fetch("/api/freekassa/create", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amount: amountNumber,
-            promoCode: promoResult?.valid ? promoCode.trim().toUpperCase() : null,
-            methodId,
-          }),
-        })
-
-        const data = await res.json()
-
-        if (res.ok && data.paymentUrl) {
-          window.location.href = data.paymentUrl
-        } else {
-          notify.error(data.error || "Ошибка создания платежа KASSA")
-        }
+        notify.error(data.error || "Ошибка создания платежа Platega")
       }
     } catch {
       notify.error("Ошибка сети при создании платежа")
@@ -226,9 +195,9 @@ function PaymentsContent() {
   const methods = [
     {
       id: "platega_sbp" as const,
-      name: "СБП (Platega)",
+      name: "СБП (Система быстрых платежей)",
       subtitle: "Оплата по QR-коду и по ссылке в приложении любого банка РФ",
-      badges: ["Основной", "СБП QR", "Мгновенно"],
+      badges: ["Рекомендуем", "СБП QR", "Мгновенно"],
       popular: true,
       customIcon: "/sbp-icon.svg",
       Icon: QrCode,
@@ -236,8 +205,8 @@ function PaymentsContent() {
     },
     {
       id: "platega_card" as const,
-      name: "Visa / MasterCard / МИР (Platega)",
-      subtitle: "Банковские карты любых российских банков",
+      name: "Банковские карты РФ",
+      subtitle: "МИР, Visa, MasterCard любых российских банков",
       badges: ["Карты РФ", "МИР / Visa / MC", "Мгновенно"],
       popular: false,
       customIcon: undefined,
@@ -246,43 +215,13 @@ function PaymentsContent() {
     },
     {
       id: "platega_crypto" as const,
-      name: "Криптовалюта (Platega)",
+      name: "Криптовалюта",
       subtitle: "Прямая оплата: USDT (TRC-20, TON, BEP-20), TON, BTC",
       badges: ["Крипто", "USDT / TON / BTC"],
       popular: false,
       customIcon: undefined,
       Icon: Bitcoin,
       color: "text-purple-400",
-    },
-    {
-      id: "freekassa_sbp" as const,
-      name: "СБП (KASSA)",
-      subtitle: "Резервный шлюз оплаты по СБП",
-      badges: ["KASSA", "Резерв"],
-      popular: false,
-      customIcon: "/sbp-icon.svg",
-      Icon: QrCode,
-      color: "text-zinc-400",
-    },
-    {
-      id: "freekassa_card" as const,
-      name: "Карты РФ (KASSA)",
-      subtitle: "Резервный шлюз оплаты картами РФ",
-      badges: ["KASSA", "Резерв"],
-      popular: false,
-      customIcon: undefined,
-      Icon: CreditCard,
-      color: "text-zinc-400",
-    },
-    {
-      id: "freekassa_qiwi" as const,
-      name: "QIWI Кошелек (KASSA)",
-      subtitle: "Оплата с баланса электронного кошелька QIWI",
-      badges: ["QIWI", "KASSA"],
-      popular: false,
-      customIcon: undefined,
-      Icon: Wallet,
-      color: "text-amber-400",
     },
   ]
 
@@ -304,7 +243,7 @@ function PaymentsContent() {
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-muted-foreground">Платёжный процессинг:</span>
             <span className="font-mono font-bold text-foreground bg-background/60 px-2 py-0.5 rounded-md border border-white/10">
-              {selectedMethod.startsWith("platega") ? "Platega" : "KASSA"}
+              Platega
             </span>
           </div>
           <span className="text-[11px] text-muted-foreground font-medium">
@@ -331,7 +270,7 @@ function PaymentsContent() {
                   <span className="text-xl font-normal text-muted-foreground">₽</span>
                 </h1>
                 <span className="text-xs font-mono text-zinc-400 bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-full">
-                  {selectedMethod.startsWith("platega") ? "Шлюз: Platega" : "Шлюз: KASSA"}
+                  Шлюз: Platega
                 </span>
               </div>
             </div>
@@ -484,12 +423,12 @@ function PaymentsContent() {
               {processing ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Переход к оплате {selectedMethod.startsWith("platega") ? "Platega" : "KASSA"}...
+                  Переход к оплате Platega...
                 </>
               ) : (
                 <>
                   <Zap className="size-4 fill-current" />
-                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через {selectedMethod.startsWith("platega") ? "Platega" : "KASSA"}
+                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через Platega
                 </>
               )}
             </button>
