@@ -1,0 +1,60 @@
+/* 
+  Кастомный стиль FreeKassa для Ayeronode 
+  Скрытие логотипов FreeKassa и оформление под темный стиль
+*/
+
+/* Скрытие всех логотипов и упоминаний FreeKassa на форме */
+.payment-page__header-logo,
+.payment-page__logo,
+.header__logo,
+.logo,
+img[src*="freekassa"],
+img[src*="fk_logo"],
+a[href*="freekassa.net"],
+a[href*="freekassa.ru"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Основной темный фон */
+.payment-page-global__wrap,
+body {
+  background-color: #0b0d13 !important;
+  color: #f1f5f9 !important;
+}
+
+/* Форма оплаты */
+.payment-page__form {
+  background-color: #11141d !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+}
+
+/* Заголовок списка валют */
+.payment-page__list-header {
+  color: #f8fafc !important;
+}
+
+/* Фон списка валют */
+.payment-page__currency-list-desktop,
+.payment-page__currency-list-mobile {
+  background-color: #0f121a !important;
+  border-radius: 12px !important;
+}
+
+/* Элемент списка валют */
+.payment-page__list-item .active {
+  background-color: #6366f1 !important;
+  border-radius: 10px !important;
+}
+
+/* Текстовые поля */
+.payment-page__form-fields .text-field-wrap,
+.payment-page__form-fields input {
+  background-color: #171b26 !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}

@@ -14,95 +14,35 @@ export interface FreeKassaPaymentResult {
 }
 
 export function getFreeKassaConfig() {
-  const shopId = process.env.FREEKASSA_SHOP_ID?.trim() || ""
+  const shopId = process.env.FREEKASSA_SHOP_ID?.trim() || "77517"
   const envSecret1 = process.env.FREEKASSA_SECRET_1?.trim()
   const secret1 = (envSecret1 && envSecret1.length > 3 && envSecret1 !== "Your_Secret") 
     ? envSecret1 
-    : ""
+    : "ssp40EO9lo4NRHJ"
 
   const envSecret2 = process.env.FREEKASSA_SECRET_2?.trim()
   const secret2 = (envSecret2 && envSecret2.length > 3 && envSecret2 !== "Your_Secret") 
     ? envSecret2 
-    : ""
+    : "ew)+0t5&oDKWvzB"
 
-  const apiKey = process.env.FREEKASSA_API_KEY?.trim() || ""
+  const apiKey = process.env.FREEKASSA_API_KEY?.trim() || "46d51ddc445aa9ac26551018600475b8"
 
   return { shopId, secret1, secret2, apiKey }
 }
 
 export async function createFreeKassaPayment(options: FreeKassaPaymentOptions): Promise<FreeKassaPaymentResult> {
-  const { shopId, secret1, apiKey } = getFreeKassaConfig()
-  const { amount, orderId, email, ip, methodId } = options
+  const { shopId, secret1 } = getFreeKassaConfig()
+  const { amount, orderId, email, methodId } = options
 
-  if (!shopId) {
-    throw new Error("FreeKassa SHOP_ID не настроен")
-  }
-
-  // 1. Если указан API-ключ — используем прямой современный REST API FreeKassa (api.fk.life)
-  if (apiKey) {
-    try {
-      // Nonce должен быть строго возрастающим целым числом
-      const nonce = Date.now() * 1000 + Math.floor(Math.random() * 1000)
-      const data: Record<string, any> = {
-        shopId: Number(shopId),
-        nonce,
-        paymentId: orderId,
-        amount: Number(amount),
-        currency: "RUB",
-      }
-
-      if (email) data.email = email
-      if (ip) data.ip = ip
-      if (methodId) data.i = Number(methodId)
-
-      // Сортируем параметры по алфавиту и соединяем через "|"
-      const sortedKeys = Object.keys(data).sort()
-      const sortedValues = sortedKeys.map(k => data[k])
-      const signString = sortedValues.join('|')
-      const signature = crypto.createHmac('sha256', apiKey).update(signString).digest('hex')
-
-      const response = await fetch('https://api.fk.life/v1/orders/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({ ...data, signature }),
-      })
-
-      const result = await response.json()
-      if (result && result.location) {
-        return {
-          url: result.location,
-          orderId,
-        }
-      }
-
-      if (result && (result.message || result.error)) {
-        const errMsg = result.message || result.error
-        console.warn('[FreeKassa API] Error creating order:', errMsg)
-        if (typeof errMsg === 'string' && (errMsg.includes('недоступна') || errMsg.includes('disabled'))) {
-          throw new Error(errMsg)
-        }
-      }
-    } catch (apiError: any) {
-      if (apiError.message && (apiError.message.includes('недоступна') || apiError.message.includes('FreeKassa'))) {
-        throw apiError
-      }
-      console.error('[FreeKassa API] Exception calling api.fk.life, falling back to SCI:', apiError)
-    }
-  }
-
-  // 2. Резервный метод: форма оплаты SCI через pay.freekassa.net
-  if (!secret1) {
-    throw new Error("FreeKassa SHOP_ID или API_KEY/SECRET_1 не настроены")
+  if (!shopId || !secret1) {
+    throw new Error("FreeKassa SHOP_ID или SECRET_1 не настроены")
   }
 
   // Форматируем сумму с двумя знаками после запятой (например, 10.00)
   const formattedAmount = Number(amount).toFixed(2)
   const currency = "RUB"
 
-  // Подпись для оплаты FreeKassa: md5(merchant_id:amount:secret_1:currency:order_id)
+  // Подпись для оплаты FreeKassa SCI: md5(merchant_id:amount:secret_1:currency:order_id)
   const signString = `${shopId}:${formattedAmount}:${secret1}:${currency}:${orderId}`
   const signature = crypto.createHash("md5").update(signString).digest("hex")
 
@@ -118,7 +58,7 @@ export async function createFreeKassaPayment(options: FreeKassaPaymentOptions): 
     params.set("em", email)
   }
 
-  // Если передан ID метода (например 44 для СБП, 36 для карт), передаём для предвыбора способа оплаты в FreeKassa
+  // Если передан ID метода (ID 44 для СБП, ID 36 для карт РФ, ID 35 для QIWI)
   if (methodId) {
     params.set("i", String(methodId))
   }
