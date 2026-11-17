@@ -14,7 +14,7 @@ const faqItems = [
     icon: CreditCard,
     color: "text-emerald-400",
     question: "Какие способы оплаты доступны?",
-    answer: "Мы поддерживаем банковские карты РФ (МИР, Visa, Mastercard), СБП (Система быстрых платежей с моментальным зачислением), ЮMoney, FreeKassa и популярные криптовалюты (USDT, TON, BTC)."
+    answer: "Мы поддерживаем банковские карты РФ (МИР, Visa, Mastercard), СБП (Система быстрых платежей с моментальным зачислением), QIWI, ЮMoney, эквайринг KASSA и популярные криптовалюты (USDT, TON, BTC)."
   },
   {
     icon: ShieldCheck,

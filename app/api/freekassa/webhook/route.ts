@@ -76,8 +76,8 @@ async function handleWebhook(data: {
 
   const totalCredit = paymentAmount + bonus
   const txDescription = bonus > 0 
-    ? `FreeKassa: +${paymentAmount} ₽ (+${bonus} ₽ бонус)`
-    : `FreeKassa: +${paymentAmount} ₽`
+    ? `KASSA: +${paymentAmount} ₽ (+${bonus} ₽ бонус)`
+    : `KASSA: +${paymentAmount} ₽`
 
   // Атомарный захват существующей транзакции
   let claimed = false
@@ -147,7 +147,7 @@ async function handleWebhook(data: {
       userId,
       userEmail: user.email,
       amount: totalCredit,
-      description: `FreeKassa пополнение: ${paymentAmount} ₽${bonus > 0 ? ` (+${bonus} ₽ бонус)` : ""}`,
+      description: `KASSA пополнение: ${paymentAmount} ₽${bonus > 0 ? ` (+${bonus} ₽ бонус)` : ""}`,
     })
   } catch (e) {
     console.error("[FreeKassa Webhook] Discord log failed:", e)

@@ -20,6 +20,7 @@ import {
   QrCode,
   Bitcoin,
   CreditCard,
+  Wallet,
 } from "lucide-react"
 import { notify } from "@/lib/notify"
 
@@ -40,7 +41,7 @@ function PaymentsContent() {
 
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [selectedMethod, setSelectedMethod] = useState<"freekassa" | "freekassa_sbp" | "freekassa_card" | "platega_sbp" | "platega_crypto">("freekassa_sbp")
+  const [selectedMethod, setSelectedMethod] = useState<"freekassa_sbp" | "freekassa_card" | "freekassa_qiwi" | "platega_sbp" | "platega_crypto">("freekassa_sbp")
   const [promoCode, setPromoCode] = useState("")
   const [promoLoading, setPromoLoading] = useState(false)
   const [promoResult, setPromoResult] = useState<{ valid: boolean; bonus?: number; message?: string } | null>(null)
@@ -101,7 +102,7 @@ function PaymentsContent() {
     }
 
     if (selectedMethod.startsWith("freekassa") && amountNumber > 100000) {
-      notify.error("Максимальная сумма разового пополнения FreeKassa — 100 000 ₽")
+      notify.error("Максимальная сумма разового пополнения KASSA — 100 000 ₽")
       return
     }
 
@@ -113,7 +114,15 @@ function PaymentsContent() {
     setProcessing(true)
     try {
       if (selectedMethod.startsWith("freekassa")) {
-        const methodId = selectedMethod === "freekassa_card" ? 36 : 44
+        let methodId = 44
+        if (selectedMethod === "freekassa_card") {
+          methodId = 36
+        } else if (selectedMethod === "freekassa_qiwi") {
+          methodId = 35
+        } else if (selectedMethod === "freekassa_sbp") {
+          methodId = 44
+        }
+
         const res = await fetch("/api/freekassa/create", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -129,7 +138,7 @@ function PaymentsContent() {
         if (res.ok && data.paymentUrl) {
           window.location.href = data.paymentUrl
         } else {
-          notify.error(data.error || "Ошибка создания платежа FreeKassa")
+          notify.error(data.error || "Ошибка создания платежа KASSA")
         }
       } else {
         const res = await fetch("/api/platega/create", {
@@ -213,21 +222,33 @@ function PaymentsContent() {
   const methods = [
     {
       id: "freekassa_sbp" as const,
-      name: "СБП QR-код (FreeKassa)",
+      name: "СБП (KASSA)",
       subtitle: "Оплата по QR-коду и по ссылке в приложении любого банка РФ",
       badges: ["По умолчанию", "СБП QR", "Мгновенно"],
       popular: true,
+      customIcon: "/sbp-icon.svg",
       Icon: QrCode,
-      color: "text-zinc-300",
+      color: "text-emerald-400",
     },
     {
       id: "freekassa_card" as const,
-      name: "Банковские карты РФ (FreeKassa)",
-      subtitle: "МИР, Visa, Mastercard любых российских банков",
-      badges: ["Карты РФ", "МИР / Visa / MC"],
+      name: "Visa / MasterCard / МИР (KASSA)",
+      subtitle: "Банковские карты любых российских банков",
+      badges: ["Карты РФ", "МИР / Visa / MC", "0%"],
       popular: false,
+      customIcon: undefined,
       Icon: CreditCard,
-      color: "text-zinc-300",
+      color: "text-sky-400",
+    },
+    {
+      id: "freekassa_qiwi" as const,
+      name: "QIWI Кошелек (KASSA)",
+      subtitle: "Оплата с баланса электронного кошелька QIWI",
+      badges: ["QIWI", "KASSA", "Мгновенно"],
+      popular: false,
+      customIcon: undefined,
+      Icon: Wallet,
+      color: "text-amber-400",
     },
     {
       id: "platega_sbp" as const,
@@ -235,6 +256,7 @@ function PaymentsContent() {
       subtitle: "Оплата по QR-коду и по ссылке из любого банковского приложения РФ (НСПК)",
       badges: ["СБП НСПК", "8.5%", "Резерв"],
       popular: false,
+      customIcon: undefined,
       Icon: QrCode,
       color: "text-zinc-300",
     },
@@ -244,6 +266,7 @@ function PaymentsContent() {
       subtitle: "Прямая оплата в криптовалюте: USDT (TRC-20, TON, BEP-20), TON, BTC",
       badges: ["Криптоплатежи", "5%", "USDT / TON"],
       popular: false,
+      customIcon: undefined,
       Icon: Bitcoin,
       color: "text-zinc-300",
     },
@@ -267,7 +290,7 @@ function PaymentsContent() {
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-muted-foreground">Платёжный процессинг:</span>
             <span className="font-mono font-bold text-foreground bg-background/60 px-2 py-0.5 rounded-md border border-white/10">
-              {selectedMethod.startsWith("freekassa") ? "FreeKassa" : "Platega"}
+              {selectedMethod.startsWith("freekassa") ? "KASSA" : "Platega"}
             </span>
           </div>
           <span className="text-[11px] text-muted-foreground font-medium">
@@ -294,12 +317,12 @@ function PaymentsContent() {
                   <span className="text-xl font-normal text-muted-foreground">₽</span>
                 </h1>
                 <span className="text-xs font-mono text-zinc-400 bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-full">
-                  {selectedMethod.startsWith("freekassa") ? "Шлюз: FreeKassa" : "Шлюз: Platega"}
+                  {selectedMethod.startsWith("freekassa") ? "Шлюз: KASSA" : "Шлюз: Platega"}
                 </span>
               </div>
               {!selectedMethod.startsWith("freekassa") && amountNumber > 10000 && (
                 <p className="text-xs text-rose-400 mt-2 font-medium">
-                  ⚠️ Сумма превышает лимит шлюза Platega (макс. 10 000 ₽). Выберите FreeKassa для сумм до 100 000 ₽.
+                  ⚠️ Сумма превышает лимит шлюза Platega (макс. 10 000 ₽). Выберите KASSA для сумм до 100 000 ₽.
                 </p>
               )}
             </div>
@@ -329,10 +352,8 @@ function PaymentsContent() {
                         <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border border-white/10 ${
                           isSelected ? "bg-primary/20" : "bg-muted/40"
                         }`}>
-                          {method.id.startsWith("freekassa") ? (
-                            <div className="relative size-6 flex items-center justify-center">
-                              <Image src="/freekassa.svg" alt="FreeKassa" width={24} height={24} className="size-6 object-contain" />
-                            </div>
+                          {method.customIcon ? (
+                            <Image src={method.customIcon} alt={method.name} width={22} height={22} className="size-5.5 object-contain" />
                           ) : (
                             <Icon className={`size-5.5 ${method.color}`} />
                           )}
@@ -454,12 +475,12 @@ function PaymentsContent() {
               {processing ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Переход к оплате {selectedMethod.startsWith("freekassa") ? "FreeKassa" : "Platega"}...
+                  Переход к оплате {selectedMethod.startsWith("freekassa") ? "KASSA" : "Platega"}...
                 </>
               ) : (
                 <>
                   <Zap className="size-4 fill-current" />
-                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через {selectedMethod.startsWith("freekassa") ? "FreeKassa" : "Platega"}
+                  Оплатить {amountNumber.toLocaleString("ru-RU")} ₽ через {selectedMethod.startsWith("freekassa") ? "KASSA" : "Platega"}
                 </>
               )}
             </button>

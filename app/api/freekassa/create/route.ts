@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
         userId,
         type: "DEPOSIT",
         amount: 0,
-        description: `FreeKassa платёж: ${orderId}`,
+        description: `KASSA платёж: ${orderId}`,
         status: "PENDING",
         externalId: orderId,
       },

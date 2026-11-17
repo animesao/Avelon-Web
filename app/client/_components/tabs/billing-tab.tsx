@@ -216,10 +216,10 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-white">FreeKassa</p>
+                      <p className="text-xs font-bold text-white">KASSA</p>
                       <span className="text-[10px] font-mono text-zinc-400">Основной</span>
                     </div>
-                    <p className="text-[10px] text-zinc-400 truncate font-mono">Карты РФ, СБП, ЮMoney, Крипта</p>
+                    <p className="text-[10px] text-zinc-400 truncate font-mono">Карты РФ, СБП, QIWI, ЮMoney</p>
                   </div>
                 </div>
 
@@ -249,7 +249,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
                   </Link>
                 </div>
                 <div className="text-[10px] font-mono text-zinc-400">
-                  Процессинг: <strong className="text-zinc-200">platega / freekassa</strong>
+                  Процессинг: <strong className="text-zinc-200">platega / kassa</strong>
                 </div>
               </div>
             </div>
