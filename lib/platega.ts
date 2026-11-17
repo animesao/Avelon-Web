@@ -20,7 +20,10 @@ export interface PlategaPaymentResult {
 export function getPlategaConfig() {
   const merchantId = process.env.PLATEGA_MERCHANT_ID?.trim() || "885bbcd3-bc93-45f5-945d-11d230ae3e34"
   const apiKey = process.env.PLATEGA_API_KEY?.trim() || "8cYRntk9MoKzv0AhMk3lMv668catD8mIb1izHJ8nLFBP1hLhR2hPSDhCDnzNh5hjaBhds9hBaH0SQLfyStlqxvZn4j62tFpfbdx1"
-  const apiUrl = process.env.PLATEGA_API_URL?.trim() || "https://app.platega.io/v2"
+  let apiUrl = process.env.PLATEGA_API_URL?.trim() || "https://app.platega.io/v2"
+  if (!apiUrl || apiUrl.includes("platega.com") || !apiUrl.includes("platega.io")) {
+    apiUrl = "https://app.platega.io/v2"
+  }
 
   return { merchantId, apiKey, apiUrl }
 }
