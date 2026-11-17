@@ -31,11 +31,71 @@ export function getFreeKassaConfig() {
 }
 
 export async function createFreeKassaPayment(options: FreeKassaPaymentOptions): Promise<FreeKassaPaymentResult> {
-  const { shopId, secret1 } = getFreeKassaConfig()
-  const { amount, orderId, email, methodId } = options
+  const { shopId, secret1, apiKey } = getFreeKassaConfig()
+  const { amount, orderId, email, ip, methodId } = options
 
-  if (!shopId || !secret1) {
-    throw new Error("FreeKassa SHOP_ID или SECRET_1 не настроены")
+  if (!shopId) {
+    throw new Error("FreeKassa SHOP_ID не настроен")
+  }
+
+  // 1. Если указан API-ключ — используем прямой современный REST API FreeKassa (api.fk.life)
+  if (apiKey) {
+    try {
+      // Nonce должен быть строго возрастающим целым числом
+      const nonce = Date.now() * 1000 + Math.floor(Math.random() * 1000)
+      const data: Record<string, any> = {
+        shopId: Number(shopId),
+        nonce,
+        paymentId: orderId,
+        amount: Number(amount),
+        currency: "RUB",
+      }
+
+      if (email) data.email = email
+      if (ip) data.ip = ip
+      if (methodId) data.i = Number(methodId)
+
+      // Сортируем параметры по алфавиту и соединяем через "|"
+      const sortedKeys = Object.keys(data).sort()
+      const sortedValues = sortedKeys.map(k => data[k])
+      const signString = sortedValues.join('|')
+      const signature = crypto.createHmac('sha256', apiKey).update(signString).digest('hex')
+
+      const response = await fetch('https://api.fk.life/v1/orders/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify({ ...data, signature }),
+      })
+
+      const result = await response.json()
+      if (result && result.location) {
+        return {
+          url: result.location,
+          orderId,
+        }
+      }
+
+      if (result && (result.message || result.error)) {
+        const errMsg = result.message || result.error
+        console.warn('[FreeKassa API] Error creating order:', errMsg)
+        if (typeof errMsg === 'string' && (errMsg.includes('недоступна') || errMsg.includes('disabled'))) {
+          throw new Error(errMsg)
+        }
+      }
+    } catch (apiError: any) {
+      if (apiError.message && (apiError.message.includes('недоступна') || apiError.message.includes('FreeKassa'))) {
+        throw apiError
+      }
+      console.error('[FreeKassa API] Exception calling api.fk.life, falling back to SCI:', apiError)
+    }
+  }
+
+  // 2. Резервный метод: форма оплаты SCI через pay.freekassa.net
+  if (!secret1) {
+    throw new Error("FreeKassa SHOP_ID или API_KEY/SECRET_1 не настроены")
   }
 
   // Форматируем сумму с двумя знаками после запятой (например, 10.00)
