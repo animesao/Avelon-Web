@@ -56,9 +56,9 @@ async function checkNodeStatus(
   const ports = [8443, 8080, 443]
   for (const port of ports) {
     const start = Date.now()
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 3500)
     try {
-      const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 3500)
 
       await fetch(`https://${fqdn}:${port}`, {
         method: "GET",
