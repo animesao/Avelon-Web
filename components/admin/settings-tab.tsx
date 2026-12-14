@@ -294,7 +294,7 @@ export function SettingsTab({
               onClick={() => saveSnowEnabled(!snow)}
               className={`relative w-12 h-6 rounded-full transition-colors ${snow ? 'bg-blue-500' : 'bg-muted'}`}
             >
-              <span className={`absolute top-1 size-4 rounded-full bg-white transition-transform shadow-sm ${snow ? 'left-7' : 'left-1'}`} />
+              <span className={`absolute top-1 size-4 rounded-full bg-primary transition-transform shadow-sm ${snow ? 'left-7' : 'left-1'}`} />
             </button>
           </div>
         </div>
@@ -314,7 +314,7 @@ export function SettingsTab({
                 onClick={() => saveMaintenanceMode(!maintenance)}
                 className={`relative w-12 h-6 rounded-full transition-colors ${maintenance ? 'bg-red-500' : 'bg-muted'}`}
               >
-                <span className={`absolute top-1 size-4 rounded-full bg-white transition-transform shadow-sm ${maintenance ? 'left-7' : 'left-1'}`} />
+                <span className={`absolute top-1 size-4 rounded-full bg-primary transition-transform shadow-sm ${maintenance ? 'left-7' : 'left-1'}`} />
               </button>
             </div>
 
@@ -327,7 +327,7 @@ export function SettingsTab({
                 onClick={() => saveServerCreationDisabled(!serverDisabled)}
                 className={`relative w-12 h-6 rounded-full transition-colors ${serverDisabled ? 'bg-amber-500' : 'bg-muted'}`}
               >
-                <span className={`absolute top-1 size-4 rounded-full bg-white transition-transform shadow-sm ${serverDisabled ? 'left-7' : 'left-1'}`} />
+                <span className={`absolute top-1 size-4 rounded-full bg-primary transition-transform shadow-sm ${serverDisabled ? 'left-7' : 'left-1'}`} />
               </button>
             </div>
           </div>
@@ -357,7 +357,7 @@ export function SettingsTab({
               onClick={() => saveLimitsEnabled(!limitsEnabled)}
               className={`relative w-12 h-6 rounded-full transition-colors ${limitsEnabled ? 'bg-primary' : 'bg-muted'}`}
             >
-              <span className={`absolute top-1 size-4 rounded-full bg-white transition-transform shadow-sm ${limitsEnabled ? 'left-7' : 'left-1'}`} />
+              <span className={`absolute top-1 size-4 rounded-full bg-primary transition-transform shadow-sm ${limitsEnabled ? 'left-7' : 'left-1'}`} />
             </button>
           </div>
 

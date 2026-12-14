@@ -108,23 +108,23 @@ export function TwoFactorSetupModal({
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-lg rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-lg rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 sm:p-7 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <button
           onClick={step === "backup" ? handleFinish : onClose}
-          className="absolute top-4 right-4 p-2 rounded-xl hover:bg-white/[0.06] text-zinc-400 hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-2 rounded-xl hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         >
           <X className="size-4.5" />
         </button>
 
         {step === "verify" ? (
           <div className="space-y-5">
-            <div className="flex items-center gap-3 pb-3 border-b border-white/[0.08]">
-              <div className="size-10 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-white shrink-0">
-                <Smartphone className="size-5 text-zinc-300" />
+            <div className="flex items-center gap-3 pb-3 border-b border-border">
+              <div className="size-10 rounded-2xl bg-muted border border-border flex items-center justify-center text-foreground shrink-0">
+                <Smartphone className="size-5 text-muted-foreground" />
               </div>
               <div>
-                <h2 className="font-heading font-bold text-lg text-white">Подключение 2FA</h2>
-                <p className="text-xs text-zinc-400">Сканируйте QR-код в приложении аутентификатора</p>
+                <h2 className="font-heading font-bold text-lg text-card-foreground">Подключение 2FA</h2>
+                <p className="text-xs text-muted-foreground">Сканируйте QR-код в приложении аутентификатора</p>
               </div>
             </div>
 
@@ -134,9 +134,9 @@ export function TwoFactorSetupModal({
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+            <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-muted border border-border">
               {/* QR Code */}
-              <div className="bg-white p-2.5 rounded-2xl shadow-md shrink-0">
+              <div className="bg-primary p-2.5 rounded-2xl shadow-md shrink-0">
                 <img 
                   src={initialData.qrCode} 
                   alt="2FA QR Code" 
@@ -146,20 +146,20 @@ export function TwoFactorSetupModal({
 
               {/* Instructions */}
               <div className="space-y-3 min-w-0 text-xs">
-                <p className="text-zinc-200 font-medium leading-relaxed">
+                <p className="text-foreground font-medium leading-relaxed">
                   1. Откройте приложение <strong>Google Authenticator</strong>, <strong>2FAS</strong> или <strong>Яндекс Ключ</strong>.
                 </p>
-                <p className="text-zinc-200 font-medium leading-relaxed">
+                <p className="text-foreground font-medium leading-relaxed">
                   2. Нажмите «+» и отсканируйте этот QR-код.
                 </p>
                 <div className="pt-1">
-                  <p className="text-zinc-500 text-[11px] mb-1">Или введите ключ вручную:</p>
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-[#0b0f17] border border-white/[0.08] font-mono text-[11px] text-white select-all">
+                  <p className="text-muted-foreground text-[11px] mb-1">Или введите ключ вручную:</p>
+                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-surface border border-border font-mono text-[11px] text-card-foreground select-all">
                     <span className="truncate flex-1">{initialData.secret}</span>
                     <button
                       type="button"
                       onClick={handleCopySecret}
-                      className="p-1 hover:text-white transition-colors cursor-pointer shrink-0 text-zinc-400"
+                      className="p-1 hover:text-foreground transition-colors cursor-pointer shrink-0 text-muted-foreground"
                       title="Скопировать"
                     >
                       {copiedSecret ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
@@ -171,7 +171,7 @@ export function TwoFactorSetupModal({
 
             {/* Verification code input */}
             <form onSubmit={handleVerify} className="space-y-3">
-              <label className="block text-xs font-semibold text-zinc-300">
+              <label className="block text-xs font-semibold text-muted-foreground">
                 3. Введите 6-значный код из приложения:
               </label>
               <div className="flex gap-2">
@@ -184,12 +184,12 @@ export function TwoFactorSetupModal({
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   autoFocus
                   disabled={loading}
-                  className="flex-1 text-center font-mono text-2xl tracking-[0.4em] font-bold py-2.5 rounded-xl border border-white/[0.08] bg-[#0b0f17] text-white placeholder:text-zinc-600 focus:border-white/25 focus:outline-none transition-all"
+                  className="flex-1 text-center font-mono text-2xl tracking-[0.4em] font-bold py-2.5 rounded-xl border border-border bg-surface text-card-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-all"
                 />
                 <button
                   type="submit"
                   disabled={loading || code.length < 6}
-                  className="px-6 rounded-xl bg-white text-black font-bold text-xs hover:bg-zinc-200 active:scale-[0.98] transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
+                  className="px-6 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
                 >
                   {loading ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
                   <span>Подтвердить</span>
@@ -200,13 +200,13 @@ export function TwoFactorSetupModal({
         ) : (
           /* Step 2: Backup Codes */
           <div className="space-y-5">
-            <div className="flex items-center gap-3 pb-3 border-b border-white/[0.08]">
+            <div className="flex items-center gap-3 pb-3 border-b border-border">
               <div className="size-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
                 <ShieldCheck className="size-5" />
               </div>
               <div>
-                <h2 className="font-heading font-bold text-lg text-white">Сохраните резервные коды</h2>
-                <p className="text-xs text-zinc-400">Они понадобятся, если вы потеряете доступ к телефону</p>
+                <h2 className="font-heading font-bold text-lg text-card-foreground">Сохраните резервные коды</h2>
+                <p className="text-xs text-muted-foreground">Они понадобятся, если вы потеряете доступ к телефону</p>
               </div>
             </div>
 
@@ -218,11 +218,11 @@ export function TwoFactorSetupModal({
             </div>
 
             {/* Grid of backup codes */}
-            <div className="grid grid-cols-2 gap-2 p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+            <div className="grid grid-cols-2 gap-2 p-3.5 rounded-2xl bg-muted border border-border">
               {backupCodes.map((c, i) => (
                 <div 
                   key={i} 
-                  className="px-3 py-2 rounded-xl bg-[#0b0f17] border border-white/[0.08] text-center font-mono text-xs font-bold text-white tracking-wider select-all"
+                  className="px-3 py-2 rounded-xl bg-surface border border-border text-center font-mono text-xs font-bold text-card-foreground tracking-wider select-all"
                 >
                   {c}
                 </div>
@@ -234,7 +234,7 @@ export function TwoFactorSetupModal({
               <button
                 type="button"
                 onClick={handleCopyBackupCodes}
-                className="flex-1 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-semibold text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {copiedCodes ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
                 <span>{copiedCodes ? 'Скопировано!' : 'Скопировать все'}</span>
@@ -242,7 +242,7 @@ export function TwoFactorSetupModal({
               <button
                 type="button"
                 onClick={handleDownloadBackupCodes}
-                className="flex-1 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-semibold text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="size-3.5" />
                 <span>Скачать .txt</span>
@@ -252,7 +252,7 @@ export function TwoFactorSetupModal({
             <button
               type="button"
               onClick={handleFinish}
-              className="w-full py-3 rounded-2xl bg-white text-black font-bold text-xs hover:bg-zinc-200 active:scale-[0.98] transition-all cursor-pointer shadow-lg flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-2xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 active:scale-[0.98] transition-all cursor-pointer shadow-lg flex items-center justify-center gap-2"
             >
               <span>Я сохранил коды — завершить</span>
               <ArrowRight className="size-4" />
@@ -328,21 +328,21 @@ export function TwoFactorDisableModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 font-mono">
       <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={onClose} />
-      <div className="relative w-full max-w-md rounded-3xl border border-red-500/20 bg-[#07090e]/95 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl animate-in fade-in zoom-in-95 duration-200 space-y-5">
+      <div className="relative w-full max-w-md rounded-3xl border border-red-500/20 bg-card backdrop-blur-2xl p-6 sm:p-7 shadow-2xl animate-in fade-in zoom-in-95 duration-200 space-y-5">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-xl hover:bg-white/[0.06] text-zinc-400 hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-2 rounded-xl hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         >
           <X className="size-4.5" />
         </button>
 
-        <div className="flex items-center gap-3 pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-3 pb-3 border-b border-border">
           <div className="size-10 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0">
             <ShieldAlert className="size-5" />
           </div>
           <div>
-            <h2 className="font-heading font-bold text-lg text-white">Отключение 2FA</h2>
-            <p className="text-xs text-zinc-400">Это снизит уровень безопасности вашего аккаунта</p>
+            <h2 className="font-heading font-bold text-lg text-card-foreground">Отключение 2FA</h2>
+            <p className="text-xs text-muted-foreground">Это снизит уровень безопасности вашего аккаунта</p>
           </div>
         </div>
 
@@ -355,7 +355,7 @@ export function TwoFactorDisableModal({
         <form onSubmit={handleDisable} className="space-y-4">
           {!useCode ? (
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-muted-foreground">
                 Введите текущий пароль от аккаунта:
               </label>
               <input
@@ -365,12 +365,12 @@ export function TwoFactorDisableModal({
                 placeholder="Ваш пароль"
                 autoFocus
                 disabled={loading}
-                className="w-full px-4 py-2.5 rounded-2xl border border-white/[0.08] bg-[#0b0f17] text-white text-xs placeholder:text-zinc-600 focus:border-red-500/50 focus:outline-none transition-all"
+                className="w-full px-4 py-2.5 rounded-2xl border border-border bg-surface text-card-foreground text-xs placeholder:text-muted-foreground focus:border-red-500/50 focus:outline-none transition-all"
               />
             </div>
           ) : (
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-muted-foreground">
                 Введите 6-значный код из Google Authenticator:
               </label>
               <input
@@ -382,7 +382,7 @@ export function TwoFactorDisableModal({
                 placeholder="000000"
                 autoFocus
                 disabled={loading}
-                className="w-full text-center font-mono text-2xl tracking-[0.4em] font-bold py-2.5 rounded-2xl border border-white/[0.08] bg-[#0b0f17] text-white placeholder:text-zinc-600 focus:border-red-500/50 focus:outline-none transition-all"
+                className="w-full text-center font-mono text-2xl tracking-[0.4em] font-bold py-2.5 rounded-2xl border border-border bg-surface text-card-foreground placeholder:text-muted-foreground focus:border-red-500/50 focus:outline-none transition-all"
               />
             </div>
           )}
@@ -394,7 +394,7 @@ export function TwoFactorDisableModal({
                 setUseCode(!useCode)
                 setError(null)
               }}
-              className="text-zinc-400 hover:text-white underline underline-offset-2 font-medium cursor-pointer"
+              className="text-muted-foreground hover:text-foreground underline underline-offset-2 font-medium cursor-pointer"
             >
               {useCode ? 'Подтвердить через пароль' : 'Подтвердить через код 2FA'}
             </button>
@@ -405,7 +405,7 @@ export function TwoFactorDisableModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="flex-1 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer"
+              className="flex-1 py-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
             >
               Отмена
             </button>

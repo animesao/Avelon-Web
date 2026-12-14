@@ -19,6 +19,7 @@ export default function NodesStatusPage() {
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
+  const [loads, setLoads] = useState<any[]>([])
 
   useEffect(() => {
     loadStatus()
@@ -35,6 +36,11 @@ export default function NodesStatusPage() {
       } else {
         setError(json.error || 'Ошибка загрузки')
       }
+      // нагрузка нод (RAM/Disk/число серверов)
+      try {
+        const lres = await fetch('/api/admin/nodes-load')
+        if (lres.ok) setLoads(await lres.json())
+      } catch {}
     } catch (e) {
       setError('Ошибка сети')
     }
@@ -83,6 +89,17 @@ export default function NodesStatusPage() {
                 <div>
                   <h3 className="font-medium">{node.name}</h3>
                   <p className="text-xs text-muted-foreground">ID: {node.id} | FQDN: {node.fqdn}</p>
+                  {(() => {
+                    const l = loads.find((x: any) => x.id === node.id || x.name === node.name)
+                    if (!l) return null
+                    return (
+                      <p className="text-xs mt-1">
+                        <span className="text-muted-foreground">Нагрузка ноды: </span>
+                        <span className="font-medium">{l.summary}</span>
+                        {l.memLoadPct != null && <span className={l.memLoadPct >= 90 ? ' text-red-500' : l.memLoadPct >= 70 ? ' text-amber-500' : ' text-emerald-500'}> · RAM {l.memLoadPct}%</span>}
+                      </p>
+                    )
+                  })()}
                 </div>
                 <div className="flex items-center gap-2">
                   {node.wingsStatus === 'online' && (

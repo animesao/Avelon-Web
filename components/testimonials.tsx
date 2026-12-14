@@ -41,7 +41,7 @@ export function Testimonials() {
         {/* Заголовок */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-zinc-300 mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-muted border border-border text-xs font-mono text-muted-foreground mb-3">
               <Star className="size-3 fill-amber-400 text-amber-400" />
               <span>Реальные отзывы игроков и владельцев проектов</span>
             </div>
@@ -71,15 +71,15 @@ export function Testimonials() {
           {testimonials.map((t, index) => (
             <div
               key={t.id}
-              className="group relative rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 hover:border-primary/40 hover:bg-card/70 hover:shadow-2xl hover:-translate-y-1 overflow-hidden"
+              className="group relative rounded-3xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 hover:border-primary/40 hover:bg-card/70 hover:shadow-2xl hover:-translate-y-1 overflow-hidden"
             >
               {/* Цитата иконка на фоне */}
-              <Quote className="absolute -bottom-2 -right-2 size-24 text-white/5 pointer-events-none group-hover:text-primary/10 transition-colors" />
+              <Quote className="absolute -bottom-2 -right-2 size-24 text-muted-foreground pointer-events-none group-hover:text-primary/10 transition-colors" />
 
               <div>
                 {/* Автор отзыва */}
                 <div className="flex items-center gap-3.5 mb-4">
-                  <div className="relative size-12 rounded-2xl overflow-hidden bg-muted/50 border border-white/10 shrink-0 shadow-md">
+                  <div className="relative size-12 rounded-2xl overflow-hidden bg-muted/50 border border-border shrink-0 shadow-md">
                     <Image
                       src={t.avatar}
                       alt={t.name}
@@ -122,7 +122,7 @@ export function Testimonials() {
                 </p>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-muted-foreground">
+              <div className="mt-5 pt-3 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
                 <span className="text-emerald-400 font-medium">✓ Проверенная покупка</span>
                 <span className="font-medium text-foreground">Активен</span>
               </div>

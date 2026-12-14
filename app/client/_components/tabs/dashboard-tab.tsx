@@ -41,15 +41,15 @@ const serverStatusConfig: Record<string, { label: string; badgeClass: string; do
   },
   OFF: {
     label: 'Выключен',
-    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
+    badgeClass: 'bg-muted text-muted-foreground border border-border',
     dotClass: 'bg-zinc-500',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+    iconClass: 'bg-muted border-border text-muted-foreground',
   },
   STOPPED: {
     label: 'Выключен',
-    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
+    badgeClass: 'bg-muted text-muted-foreground border border-border',
     dotClass: 'bg-zinc-500',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+    iconClass: 'bg-muted border-border text-muted-foreground',
   },
   INSTALLING: {
     label: 'Установка',
@@ -71,9 +71,9 @@ const serverStatusConfig: Record<string, { label: string; badgeClass: string; do
   },
   DELETED: {
     label: 'Удален',
-    badgeClass: 'bg-white/[0.03] text-zinc-500 border border-white/[0.06]',
+    badgeClass: 'bg-muted text-muted-foreground border border-border',
     dotClass: 'bg-zinc-600',
-    iconClass: 'bg-white/[0.03] border-white/[0.06] text-zinc-500',
+    iconClass: 'bg-muted border-border text-muted-foreground',
   },
 }
 
@@ -92,9 +92,9 @@ const vdsStatusConfig: Record<string, { label: string; badgeClass: string; dotCl
   },
   stopped: {
     label: 'Остановлен',
-    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
+    badgeClass: 'bg-muted text-muted-foreground border border-border',
     dotClass: 'bg-zinc-500',
-    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+    iconClass: 'bg-muted border-border text-muted-foreground',
   },
   suspended: {
     label: 'Приостановлен',
@@ -297,32 +297,32 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
     <div className="space-y-6">
       
       {/* 1. Инженерная статусная панель (Command Status Bar) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border-b border-white/[0.06] pb-4">
-        <div className="flex flex-wrap items-center gap-2.5 font-mono text-zinc-400">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border-b border-border pb-4">
+        <div className="flex flex-wrap items-center gap-2.5 font-mono text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
             <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
             99.98% SLA • Инфраструктура активна
           </span>
-          <span className="text-zinc-600">/</span>
-          <span className="text-zinc-400 flex items-center gap-1">
-            <Activity className="size-3.5 text-zinc-400" />
-            Пинг: <strong className="text-zinc-200">~14 ms</strong>
+          <span className="text-muted-foreground">/</span>
+          <span className="text-muted-foreground flex items-center gap-1">
+            <Activity className="size-3.5 text-muted-foreground" />
+            Пинг: <strong className="text-foreground">~14 ms</strong>
           </span>
-          <span className="text-zinc-600">/</span>
-          <span className="text-zinc-400">{getGreeting()}</span>
+          <span className="text-muted-foreground">/</span>
+          <span className="text-muted-foreground">{getGreeting()}</span>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto font-mono">
           <button
             onClick={handleCopyId}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer text-[11px]"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted hover:bg-accent border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer text-[11px]"
             title="Нажмите, чтобы скопировать ID аккаунта"
           >
             <span>ID: {user.id.slice(0, 8)}...</span>
             {copiedId ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
           </button>
           {user.role === 'ADMIN' && (
-            <span className="px-2 py-0.5 rounded-md bg-white/[0.08] text-white border border-white/20 font-bold text-[11px]">
+            <span className="px-2 py-0.5 rounded-md bg-muted text-foreground border border-border font-bold text-[11px]">
               ADMIN
             </span>
           )}
@@ -331,19 +331,19 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
 
       {/* Системное уведомление / Баннер */}
       {activeBanner && (
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07090e]/95 p-4 flex items-center justify-between gap-4 shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 flex items-center justify-between gap-4 shadow-xl">
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex size-2 rounded-full bg-emerald-400 shrink-0" />
             <div className="min-w-0 text-sm">
-              <span className="font-heading font-semibold text-white mr-2">{activeBanner.title}:</span>
-              <span className="text-zinc-400">{activeBanner.message}</span>
+              <span className="font-heading font-semibold text-card-foreground mr-2">{activeBanner.title}:</span>
+              <span className="text-muted-foreground">{activeBanner.message}</span>
             </div>
           </div>
           <div className="flex items-center gap-3 shrink-0 text-xs">
             {activeBanner.linkUrl && (
               <Link
                 href={activeBanner.linkUrl}
-                className="font-medium text-zinc-300 hover:text-white hover:underline flex items-center gap-1"
+                className="font-medium text-muted-foreground hover:text-foreground hover:underline flex items-center gap-1"
               >
                 <span>{activeBanner.linkText || "Подробнее"}</span>
                 <ExternalLink className="size-3" />
@@ -358,7 +358,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                   } catch {}
                   setActiveBanner(null)
                 }}
-                className="size-7 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+                className="size-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
                 title="Скрыть"
               >
                 <X className="size-4" />
@@ -369,26 +369,26 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
       )}
 
       {/* 2. Command Hub Hero Card — премиальный обсидиановый блок в стиле Hero сайта */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl shadow-black/40">
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-8 backdrop-blur-2xl shadow-2xl shadow-black/40">
         {/* Фоновые акценты и микросетка */}
-        <div className="absolute top-0 right-1/4 size-[350px] bg-white/[0.02] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-1/4 size-[350px] bg-muted rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-0 size-[250px] bg-emerald-500/[0.02] rounded-full blur-3xl pointer-events-none" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none opacity-50" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.08] bg-white/[0.03] text-xs font-mono text-zinc-300">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border bg-muted text-xs font-mono text-muted-foreground">
               <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>Личный кабинет</span>
-              <span className="text-zinc-600">•</span>
-              <span className="text-zinc-400">{user.email}</span>
+              <span className="text-muted-foreground">•</span>
+              <span className="text-muted-foreground">{user.email}</span>
             </div>
 
-            <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
+            <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-card-foreground tracking-tight">
               {user.name || user.email.split('@')[0]}
             </h1>
 
-            <p className="text-xs sm:text-sm text-zinc-400 max-w-xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
               Управление игровыми серверами, ботами, KVM VDS и облачной инфраструктурой с мгновенной активацией.
             </p>
           </div>
@@ -397,7 +397,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link 
               href="/client/create"
-              className="flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-zinc-200 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-md"
+              className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs sm:text-sm font-semibold text-primary-foreground hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-md"
             >
               <Zap className="size-4" />
               Развернуть сервер
@@ -405,9 +405,9 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
 
             <Link 
               href="/client/billing"
-              className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] px-5 py-2.5 text-xs sm:text-sm font-semibold text-zinc-200 hover:bg-white/[0.08] hover:text-white hover:scale-[1.02] active:scale-[0.98] transition-all font-mono"
+              className="flex items-center gap-2 rounded-xl bg-muted border border-border px-5 py-2.5 text-xs sm:text-sm font-semibold text-foreground hover:bg-accent hover:text-foreground hover:scale-[1.02] active:scale-[0.98] transition-all font-mono"
             >
-              <CreditCard className="size-4 text-zinc-400" />
+              <CreditCard className="size-4 text-muted-foreground" />
               Пополнить баланс
             </Link>
           </div>
@@ -418,31 +418,31 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* Карточка 1: Баланс счёта и финансовый запас */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-5 sm:p-6 hover:border-white/20 transition-all flex flex-col justify-between shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-zinc-400">Баланс счёта</span>
-              <div className="size-8 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+              <span className="text-xs font-mono text-muted-foreground">Баланс счёта</span>
+              <div className="size-8 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
                 <Wallet className="size-4" />
               </div>
             </div>
             <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-white tracking-tight flex items-baseline gap-1 font-heading">
-                {user.balance.toFixed(0)} <span className="text-base text-zinc-500 font-mono font-normal">₽</span>
+              <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-card-foreground tracking-tight flex items-baseline gap-1 font-heading">
+                {user.balance.toFixed(0)} <span className="text-base text-muted-foreground font-mono font-normal">₽</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/[0.06]">
+          <div className="mt-4 pt-3 border-t border-border">
             {daysRemaining !== null ? (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-zinc-500">Запас средств:</span>
+                  <span className="text-muted-foreground">Запас средств:</span>
                   <span className={daysRemaining <= 3 ? "text-rose-400 font-bold" : daysRemaining <= 7 ? "text-amber-400 font-semibold" : "text-emerald-400 font-semibold"}>
                     {daysRemaining} дн.
                   </span>
                 </div>
-                <div className="w-full bg-white/[0.04] h-1.5 rounded-full overflow-hidden">
+                <div className="w-full bg-muted h-1.5 rounded-full overflow-hidden">
                   <div 
                     className={`h-full rounded-full transition-all ${
                       daysRemaining <= 3 ? 'bg-rose-500' : daysRemaining <= 7 ? 'bg-amber-400' : 'bg-emerald-500'
@@ -452,7 +452,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                 </div>
               </div>
             ) : (
-              <span className="text-[11px] font-mono text-zinc-500 flex items-center gap-1.5">
+              <span className="text-[11px] font-mono text-muted-foreground flex items-center gap-1.5">
                 <Clock className="size-3" /> Нет регулярных списаний
               </span>
             )}
@@ -460,81 +460,81 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         </div>
 
         {/* Карточка 2: Запущенные ресурсы и вычислительная мощность */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-5 sm:p-6 hover:border-white/20 transition-all flex flex-col justify-between shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-zinc-400">Активные машины</span>
-              <div className="size-8 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+              <span className="text-xs font-mono text-muted-foreground">Активные машины</span>
+              <div className="size-8 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
                 <Layers className="size-4" />
               </div>
             </div>
             <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-white tracking-tight font-heading">
-                {totalActiveServers} <span className="text-sm font-mono text-zinc-500 font-normal">/ {totalServers} всего</span>
+              <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-card-foreground tracking-tight font-heading">
+                {totalActiveServers} <span className="text-sm font-mono text-muted-foreground font-normal">/ {totalServers} всего</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/[0.06] text-[11px] font-mono text-zinc-400 flex items-center justify-between">
+          <div className="mt-4 pt-3 border-t border-border text-[11px] font-mono text-muted-foreground flex items-center justify-between">
             <span className="flex items-center gap-1">
-              <Cpu className="size-3 text-zinc-400" /> {totalCores} vCPU
+              <Cpu className="size-3 text-muted-foreground" /> {totalCores} vCPU
             </span>
-            <span className="text-zinc-600">•</span>
+            <span className="text-muted-foreground">•</span>
             <span className="flex items-center gap-1">
-              <HardDrive className="size-3 text-zinc-400" /> {totalRamGB} GB RAM
+              <HardDrive className="size-3 text-muted-foreground" /> {totalRamGB} GB RAM
             </span>
           </div>
         </div>
 
         {/* Карточка 3: Расход и Burn Rate */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-5 sm:p-6 hover:border-white/20 transition-all flex flex-col justify-between shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-zinc-400">Текущий расход</span>
-              <div className="size-8 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+              <span className="text-xs font-mono text-muted-foreground">Текущий расход</span>
+              <div className="size-8 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
                 <Banknote className="size-4" />
               </div>
             </div>
             <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-white tracking-tight font-heading">
-                {monthlySpend} <span className="text-base text-zinc-500 font-mono font-normal">₽/мес</span>
+              <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-card-foreground tracking-tight font-heading">
+                {monthlySpend} <span className="text-base text-muted-foreground font-mono font-normal">₽/мес</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/[0.06] text-[11px] font-mono text-zinc-400 flex items-center justify-between">
+          <div className="mt-4 pt-3 border-t border-border text-[11px] font-mono text-muted-foreground flex items-center justify-between">
             <span>Расход в сутки:</span>
-            <span className="text-zinc-200 font-semibold">{dailySpend.toFixed(1)} ₽/день</span>
+            <span className="text-foreground font-semibold">{dailySpend.toFixed(1)} ₽/день</span>
           </div>
         </div>
 
         {/* Карточка 4: Быстрый запуск панелей управления */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-5 sm:p-6 hover:border-white/20 transition-all flex flex-col justify-between shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-zinc-400">Шлюз в панели</span>
-              <div className="size-8 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+              <span className="text-xs font-mono text-muted-foreground">Шлюз в панели</span>
+              <div className="size-8 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
                 <Terminal className="size-4" />
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-zinc-400 leading-relaxed font-mono">
+            <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed font-mono">
               Прямой беспарольный доступ в консоль управления Pterodactyl и облако VMmanager 6.
             </p>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center gap-2">
+          <div className="mt-4 pt-3 border-t border-border flex items-center gap-2">
             <a
               href={process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 text-center py-1.5 px-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-mono text-zinc-300 hover:text-white transition-all"
+              className="flex-1 text-center py-1.5 px-2 rounded-xl bg-muted hover:bg-accent border border-border text-xs font-mono text-muted-foreground hover:text-foreground transition-all"
             >
               Pterodactyl ↗
             </a>
             <button
               onClick={handleOpenVdsPanel}
               disabled={openingVdsPanel}
-              className="flex-1 text-center py-1.5 px-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-mono text-zinc-300 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+              className="flex-1 text-center py-1.5 px-2 rounded-xl bg-muted hover:bg-accent border border-border text-xs font-mono text-muted-foreground hover:text-foreground transition-all disabled:opacity-50 cursor-pointer"
             >
               {openingVdsPanel ? <Loader2 className="size-3.5 mx-auto animate-spin" /> : "VMmanager ↗"}
             </button>
@@ -552,15 +552,15 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
           {/* Заголовок хаба серверов */}
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2.5">
-              <h2 className="font-heading font-bold text-base sm:text-lg text-white">Мои серверы</h2>
-              <span className="text-xs font-mono text-zinc-400 px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08]">
+              <h2 className="font-heading font-bold text-base sm:text-lg text-card-foreground">Мои серверы</h2>
+              <span className="text-xs font-mono text-muted-foreground px-2.5 py-0.5 rounded-full bg-muted border border-border">
                 {totalServers}
               </span>
             </div>
 
             <Link
               href="/client/servers"
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-400 hover:text-white transition-colors py-1.5 px-3 rounded-xl hover:bg-white/[0.04] border border-transparent hover:border-white/[0.06]"
+              className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors py-1.5 px-3 rounded-xl hover:bg-accent border border-transparent hover:border-border"
             >
               <span>Все серверы</span>
               <ChevronRight className="size-3.5" />
@@ -570,19 +570,19 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
           {/* Список серверов */}
           {filteredItems.length === 0 ? (
             /* Empty State */
-            <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#07090e]/60 p-8 sm:p-12 text-center flex flex-col items-center justify-center">
-              <div className="size-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-400 mb-4">
+            <div className="rounded-2xl border border-dashed border-border bg-card p-8 sm:p-12 text-center flex flex-col items-center justify-center">
+              <div className="size-14 rounded-2xl bg-muted border border-border flex items-center justify-center text-muted-foreground mb-4">
                 <Cpu className="size-7" />
               </div>
-              <h3 className="font-heading font-semibold text-white text-base">
+              <h3 className="font-heading font-semibold text-card-foreground text-base">
                 У вас пока нет активных серверов
               </h3>
-              <p className="text-xs text-zinc-400 mt-1 max-w-sm">
+              <p className="text-xs text-muted-foreground mt-1 max-w-sm">
                 Создайте новый игровой сервер или виртуальную машину в пару кликов.
               </p>
               <Link
                 href="/client/create"
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition-all shadow-md"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-all shadow-md"
               >
                 <Plus className="size-4" />
                 Создать сервер
@@ -595,9 +595,9 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                   const server = item.data as ServerData
                   const status = serverStatusConfig[server.status] || {
                     label: server.status || 'Ожидание',
-                    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
+                    badgeClass: 'bg-muted text-muted-foreground border border-border',
                     dotClass: 'bg-zinc-500',
-                    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+                    iconClass: 'bg-muted border-border text-muted-foreground',
                   }
 
                   const categoryLabel = server.plan.category || 'Game'
@@ -605,7 +605,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                   return (
                     <div
                       key={`game-${server.id}`}
-                      className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#05070c] hover:bg-[#07090f] hover:border-white/15 transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="group relative overflow-hidden rounded-2xl border border-border bg-surface hover:bg-muted hover:border-border transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
@@ -613,8 +613,8 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="font-heading font-semibold text-sm text-white truncate">{server.name}</p>
-                            <span className="text-[10px] bg-white/[0.04] border border-white/[0.08] text-zinc-300 px-1.5 py-0.5 rounded font-mono font-medium">
+                            <p className="font-heading font-semibold text-sm text-card-foreground truncate">{server.name}</p>
+                            <span className="text-[10px] bg-muted border border-border text-muted-foreground px-1.5 py-0.5 rounded font-mono font-medium">
                               {categoryLabel}
                             </span>
                             <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full ${status.badgeClass}`}>
@@ -622,14 +622,14 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                               {status.label}
                             </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-zinc-400 font-mono">
-                            <span className="font-medium text-zinc-300">{server.plan.name}</span>
+                          <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground font-mono">
+                            <span className="font-medium text-muted-foreground">{server.plan.name}</span>
                             <span>•</span>
                             <span>{server.plan.price} ₽/мес</span>
                             {server.node && (
                               <>
                                 <span>•</span>
-                                <span className="text-zinc-500">{server.node.name}</span>
+                                <span className="text-muted-foreground">{server.node.name}</span>
                               </>
                             )}
                           </div>
@@ -642,15 +642,15 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                             href={`${process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}/server/${server.pterodactylIdentifier}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-1.5 text-xs font-mono text-zinc-300 hover:text-white transition-all"
+                            className="flex items-center gap-1.5 rounded-xl bg-muted hover:bg-accent border border-border px-3 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground transition-all"
                           >
                             <span>Консоль</span>
-                            <ExternalLink className="size-3 text-zinc-500" />
+                            <ExternalLink className="size-3 text-muted-foreground" />
                           </a>
                         )}
                         <Link
                           href="/client/servers"
-                          className="rounded-xl border border-white/[0.06] hover:bg-white/[0.06] p-2 text-zinc-400 hover:text-white transition-all"
+                          className="rounded-xl border border-border hover:bg-accent p-2 text-muted-foreground hover:text-foreground transition-all"
                           title="Управление сервером"
                         >
                           <ChevronRight className="size-4" />
@@ -662,15 +662,15 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                   const vds = item.data as VdsServer
                   const status = vdsStatusConfig[vds.status?.toLowerCase() || ''] || {
                     label: vds.status || 'Неизвестно',
-                    badgeClass: 'bg-white/[0.03] text-zinc-400 border border-white/[0.08]',
+                    badgeClass: 'bg-muted text-muted-foreground border border-border',
                     dotClass: 'bg-zinc-500',
-                    iconClass: 'bg-white/[0.03] border-white/[0.08] text-zinc-400',
+                    iconClass: 'bg-muted border-border text-muted-foreground',
                   }
 
                   return (
                     <div
                       key={`vds-${vds.id}`}
-                      className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#05070c] hover:bg-[#07090f] hover:border-white/15 transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="group relative overflow-hidden rounded-2xl border border-border bg-surface hover:bg-muted hover:border-border transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${status.iconClass}`}>
@@ -678,8 +678,8 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="font-heading font-semibold text-sm text-white truncate">{vds.name}</p>
-                            <span className="text-[10px] bg-white/[0.06] border border-white/[0.12] text-zinc-200 px-1.5 py-0.5 rounded font-mono font-bold">
+                            <p className="font-heading font-semibold text-sm text-card-foreground truncate">{vds.name}</p>
+                            <span className="text-[10px] bg-muted border border-border text-foreground px-1.5 py-0.5 rounded font-mono font-bold">
                               KVM VDS
                             </span>
                             <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full ${status.badgeClass}`}>
@@ -687,14 +687,14 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                               {status.label}
                             </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-zinc-400 font-mono">
-                            <span className="font-medium text-zinc-300">{vds.planName || 'VDS'}</span>
+                          <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground font-mono">
+                            <span className="font-medium text-muted-foreground">{vds.planName || 'VDS'}</span>
                             <span>•</span>
                             <span>{vds.price || 0} ₽/мес</span>
                             {(vds as any).ip && (
                               <>
                                 <span>•</span>
-                                <span className="text-zinc-500">{(vds as any).ip}</span>
+                                <span className="text-muted-foreground">{(vds as any).ip}</span>
                               </>
                             )}
                           </div>
@@ -704,14 +704,14 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                       <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                         <button
                           onClick={handleOpenVdsPanel}
-                          className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-1.5 text-xs font-mono text-zinc-300 hover:text-white transition-all cursor-pointer"
+                          className="flex items-center gap-1.5 rounded-xl bg-muted hover:bg-accent border border-border px-3 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground transition-all cursor-pointer"
                         >
                           <span>Панель</span>
-                          <ExternalLink className="size-3 text-zinc-500" />
+                          <ExternalLink className="size-3 text-muted-foreground" />
                         </button>
                         <Link
                           href="/client/servers"
-                          className="rounded-xl border border-white/[0.06] hover:bg-white/[0.06] p-2 text-zinc-400 hover:text-white transition-all"
+                          className="rounded-xl border border-border hover:bg-accent p-2 text-muted-foreground hover:text-foreground transition-all"
                           title="Управление VDS"
                         >
                           <ChevronRight className="size-4" />
@@ -725,20 +725,20 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                   return (
                     <div
                       key={`other-${item.kind}-${s.id}`}
-                      className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#05070c] hover:bg-[#07090f] hover:border-white/15 transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="group relative overflow-hidden rounded-2xl border border-border bg-surface hover:bg-muted hover:border-border transition-all p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="size-11 rounded-xl flex items-center justify-center shrink-0 border border-white/[0.08] bg-white/[0.03] text-zinc-300">
+                        <div className="size-11 rounded-xl flex items-center justify-center shrink-0 border border-border bg-muted text-muted-foreground">
                           {renderCategoryIcon(item.kind)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="font-heading font-semibold text-sm text-white truncate">{s.name}</p>
-                            <span className="text-[10px] bg-white/[0.04] border border-white/[0.08] text-zinc-300 px-1.5 py-0.5 rounded font-mono uppercase">
+                            <p className="font-heading font-semibold text-sm text-card-foreground truncate">{s.name}</p>
+                            <span className="text-[10px] bg-muted border border-border text-muted-foreground px-1.5 py-0.5 rounded font-mono uppercase">
                               {item.kind}
                             </span>
                           </div>
-                          <p className="text-xs text-zinc-400 font-mono mt-1">
+                          <p className="text-xs text-muted-foreground font-mono mt-1">
                             Статус: <span className="text-emerald-400">{s.status}</span>
                             {s.paidAmount ? ` • ${s.paidAmount} ₽` : ''}
                           </p>
@@ -747,7 +747,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
 
                       <Link
                         href="/client/servers"
-                        className="rounded-xl border border-white/[0.06] hover:bg-white/[0.06] p-2 text-zinc-400 hover:text-white transition-all self-end sm:self-center"
+                        className="rounded-xl border border-border hover:bg-accent p-2 text-muted-foreground hover:text-foreground transition-all self-end sm:self-center"
                       >
                         <ChevronRight className="size-4" />
                       </Link>
@@ -763,13 +763,13 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         <div className="space-y-5">
           
           {/* Виджет быстрого пополнения баланса */}
-          <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-6 space-y-4 shadow-xl backdrop-blur-2xl">
+          <div className="rounded-3xl border border-border bg-card p-6 space-y-4 shadow-xl backdrop-blur-2xl">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <CreditCard className="size-4 text-zinc-400" />
-                <h3 className="font-heading font-semibold text-sm text-white">Быстрое пополнение</h3>
+                <CreditCard className="size-4 text-muted-foreground" />
+                <h3 className="font-heading font-semibold text-sm text-card-foreground">Быстрое пополнение</h3>
               </div>
-              <Link href="/client/billing" className="text-xs text-zinc-400 hover:text-white hover:underline font-mono">
+              <Link href="/client/billing" className="text-xs text-muted-foreground hover:text-foreground hover:underline font-mono">
                 Все способы →
               </Link>
             </div>
@@ -780,32 +780,32 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                 <Link
                   key={amt}
                   href={`/payments?amount=${amt}`}
-                  className="flex items-center justify-center gap-1 py-2.5 px-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] hover:border-white/20 text-xs font-mono font-semibold text-zinc-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  className="flex items-center justify-center gap-1 py-2.5 px-3 rounded-xl bg-muted hover:bg-accent border border-border hover:border-border text-xs font-mono font-semibold text-foreground transition-all hover:scale-[1.02] active:scale-[0.98]"
                 >
                   <span>+{amt} ₽</span>
                 </Link>
               ))}
             </div>
 
-            <div className="pt-2 border-t border-white/[0.06] space-y-2">
+            <div className="pt-2 border-t border-border space-y-2">
               <Link
                 href="/client/billing"
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] py-2.5 text-xs font-mono font-semibold text-zinc-300 hover:text-white transition-all"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-muted hover:bg-accent border border-border py-2.5 text-xs font-mono font-semibold text-muted-foreground hover:text-foreground transition-all"
               >
                 <Plus className="size-3.5" />
                 Произвольная сумма / промокод
               </Link>
-              <p className="text-[11px] text-zinc-400 font-mono text-center">
+              <p className="text-[11px] text-muted-foreground font-mono text-center">
                 СБП без комиссии • МИР • USDT • YooMoney
               </p>
             </div>
           </div>
 
           {/* Инструменты безопасности и аккаунта */}
-          <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-6 space-y-4 shadow-xl backdrop-blur-2xl">
+          <div className="rounded-3xl border border-border bg-card p-6 space-y-4 shadow-xl backdrop-blur-2xl">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-zinc-400" />
-              <h3 className="font-heading font-semibold text-sm text-white">Безопасность и утилиты</h3>
+              <ShieldCheck className="size-4 text-muted-foreground" />
+              <h3 className="font-heading font-semibold text-sm text-card-foreground">Безопасность и утилиты</h3>
             </div>
 
             <div className="space-y-2">
@@ -813,21 +813,21 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
               <button
                 onClick={handleResetPterodactylPassword}
                 disabled={resettingPassword}
-                className="w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.06] text-left transition-all disabled:opacity-50 cursor-pointer"
+                className="w-full flex items-center justify-between p-3 rounded-xl bg-muted hover:bg-accent border border-border text-left transition-all disabled:opacity-50 cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
+                  <div className="size-8 rounded-lg bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0">
                     <KeyRound className="size-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white truncate">Сбросить пароль панели</p>
-                    <p className="text-[11px] text-zinc-400 truncate">Отправим новый пароль на email</p>
+                    <p className="text-xs font-semibold text-card-foreground truncate">Сбросить пароль панели</p>
+                    <p className="text-[11px] text-muted-foreground truncate">Отправим новый пароль на email</p>
                   </div>
                 </div>
                 {resettingPassword ? (
-                  <Loader2 className="size-4 animate-spin text-zinc-500 shrink-0" />
+                  <Loader2 className="size-4 animate-spin text-muted-foreground shrink-0" />
                 ) : (
-                  <ChevronRight className="size-4 text-zinc-500 shrink-0" />
+                  <ChevronRight className="size-4 text-muted-foreground shrink-0" />
                 )}
               </button>
 
@@ -835,21 +835,21 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
               <button
                 onClick={handleOpenVdsPanel}
                 disabled={openingVdsPanel}
-                className="w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.06] text-left transition-all disabled:opacity-50 cursor-pointer"
+                className="w-full flex items-center justify-between p-3 rounded-xl bg-muted hover:bg-accent border border-border text-left transition-all disabled:opacity-50 cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
+                  <div className="size-8 rounded-lg bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0">
                     <Monitor className="size-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white truncate">VMmanager Cloud</p>
-                    <p className="text-[11px] text-zinc-400 truncate">Беспарольный вход через SSO</p>
+                    <p className="text-xs font-semibold text-card-foreground truncate">VMmanager Cloud</p>
+                    <p className="text-[11px] text-muted-foreground truncate">Беспарольный вход через SSO</p>
                   </div>
                 </div>
                 {openingVdsPanel ? (
-                  <Loader2 className="size-4 animate-spin text-zinc-500 shrink-0" />
+                  <Loader2 className="size-4 animate-spin text-muted-foreground shrink-0" />
                 ) : (
-                  <ExternalLink className="size-4 text-zinc-500 shrink-0" />
+                  <ExternalLink className="size-4 text-muted-foreground shrink-0" />
                 )}
               </button>
 
@@ -858,18 +858,18 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
                 href="https://discord.gg/ayero"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.06] text-left transition-all"
+                className="w-full flex items-center justify-between p-3 rounded-xl bg-muted hover:bg-accent border border-border text-left transition-all"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="size-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
+                  <div className="size-8 rounded-lg bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0">
                     <MessageSquare className="size-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white truncate">Сообщество Discord</p>
-                    <p className="text-[11px] text-zinc-400 truncate">Поддержка, новости и комьюнити</p>
+                    <p className="text-xs font-semibold text-card-foreground truncate">Сообщество Discord</p>
+                    <p className="text-[11px] text-muted-foreground truncate">Поддержка, новости и комьюнити</p>
                   </div>
                 </div>
-                <ArrowUpRight className="size-4 text-zinc-500 shrink-0" />
+                <ArrowUpRight className="size-4 text-muted-foreground shrink-0" />
               </a>
             </div>
           </div>

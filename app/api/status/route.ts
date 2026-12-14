@@ -69,13 +69,14 @@ async function checkNodeStatus(
       const responseTime = Date.now() - start
       return { isOnline: true, responseTime }
     } catch (error: any) {
+      clearTimeout(timeout)
       const responseTime = Date.now() - start
       if (
         error?.cause?.code !== "ECONNREFUSED" &&
         error?.cause?.code !== "ENOTFOUND" &&
         error?.name !== "AbortError"
       ) {
-        return { isOnline: true, responseTime: Math.max(1, responseTime) }
+        return { isOnline: true, responseTime }
       }
     }
   }

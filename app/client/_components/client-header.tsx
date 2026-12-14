@@ -26,21 +26,21 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
 
   return (
     <nav className="fixed top-3 left-1/2 z-50 -translate-x-1/2 w-[calc(100%-1.25rem)] sm:w-auto max-w-fit mx-auto animate-in fade-in slide-in-from-top-3 duration-300">
-      <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-1.5 shadow-2xl shadow-black/60">
+      <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border bg-card backdrop-blur-2xl p-1.5 shadow-2xl shadow-black/60">
         
         {/* Логотип */}
         <Link
           href="/"
           className="flex items-center gap-2 pl-2 pr-1.5 py-1 hover:scale-105 transition-transform duration-200 shrink-0"
         >
-          <Logo className="size-6 text-white shrink-0" />
-          <span className="font-heading font-bold text-sm tracking-tight text-white hidden sm:block">
+          <Logo className="size-6 text-card-foreground shrink-0" />
+          <span className="font-heading font-bold text-sm tracking-tight text-card-foreground hidden sm:block">
             AyeroNode
           </span>
         </Link>
 
         {/* Разделитель (только на экранах md+) */}
-        <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0 hidden md:block" />
+        <div className="h-4 w-px bg-muted mx-0.5 shrink-0 hidden md:block" />
 
         {/* Навигационные вкладки (только для md+, на мобильных вынесены в ClientBottomNav) */}
         <div className="hidden md:flex items-center gap-1">
@@ -52,8 +52,8 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
                 href={item.href}
                 className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer ${
                   isActive
-                    ? "bg-white/[0.08] text-white font-semibold border border-white/[0.1] shadow-sm"
-                    : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
+                    ? "bg-muted text-foreground font-semibold border border-border shadow-sm"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
                 <item.icon className="size-3.5 shrink-0" />
@@ -64,24 +64,24 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         </div>
 
         {/* Разделитель */}
-        <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0" />
+        <div className="h-4 w-px bg-muted mx-0.5 shrink-0" />
 
         {/* Переключатель темы */}
         <ThemeToggle />
 
         {/* Разделитель перед колокольчиком */}
-        <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0" />
+        <div className="h-4 w-px bg-muted mx-0.5 shrink-0" />
 
         {/* Колокольчик уведомлений */}
         <NotificationsDropdown />
 
         {/* Разделитель перед балансом */}
-        <div className="h-4 w-px bg-white/[0.08] mx-0.5 shrink-0" />
+        <div className="h-4 w-px bg-muted mx-0.5 shrink-0" />
 
         {/* Баланс счёта */}
         <Link
           href="/client/billing"
-          className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-white/[0.03] border border-white/[0.08] text-white hover:bg-white/[0.06] hover:border-white/20 transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0 font-mono"
+          className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-muted border border-border text-foreground hover:bg-accent hover:border-border transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0 font-mono"
           title="Пополнить баланс"
         >
           <Wallet className="size-3.5 text-emerald-400 shrink-0" />
@@ -103,7 +103,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         {/* Кнопка На сайт */}
         <Link
           href="/"
-          className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold bg-white text-black hover:bg-zinc-200 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm shrink-0 font-heading"
+          className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm shrink-0 font-heading"
           title="Перейти на главную страницу сайта"
         >
           <Globe className="size-3.5 shrink-0" />
@@ -113,7 +113,7 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
         {/* Кнопка выхода */}
         <button
           onClick={onLogout}
-          className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+          className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-card-foreground hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
           title="Выйти из аккаунта"
         >
           <LogOut className="size-3.5" />

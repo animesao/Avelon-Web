@@ -36,3 +36,12 @@ next-env.d.ts
 # archives
 *.tar.gz
 *.zip
+
+# local backups & secrets (do not commit)
+.env.backup
+*.bak
+
+# temp/backup artifacts (do not commit)
+*.bak*
+*.backup*
+*_backup_temp.sql

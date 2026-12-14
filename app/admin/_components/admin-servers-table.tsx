@@ -31,7 +31,7 @@ const statusColors: Record<string, string> = {
   SUSPENDED: 'bg-amber-500/20 text-amber-500', 
   OFF: 'bg-red-500/20 text-red-500',
   RESTARTING: 'bg-blue-500/20 text-blue-500',
-  DELETED: 'bg-gray-500/20 text-gray-500' 
+  DELETED: 'bg-gray-500/20 text-muted-foreground' 
 }
 
 const statusLabels: Record<string, string> = {

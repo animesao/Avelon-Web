@@ -83,7 +83,7 @@ export default function MaintenancePage() {
             className={`p-2 rounded-lg transition-all ${
               mounted && theme === "light" 
                 ? "bg-amber-100 text-amber-600" 
-                : "text-slate-400 hover:text-slate-300 hover:bg-white/5"
+                : "text-muted-foreground hover:text-muted-foreground hover:bg-accent"
             }`}
             title="Светлая тема"
           >
@@ -94,7 +94,7 @@ export default function MaintenancePage() {
             className={`p-2 rounded-lg transition-all ${
               mounted && theme === "dark" 
                 ? "bg-slate-700 text-blue-300" 
-                : "text-slate-400 hover:text-slate-600 hover:bg-black/5"
+                : "text-muted-foreground hover:text-muted-foreground hover:bg-black/5"
             }`}
             title="Тёмная тема"
           >
@@ -110,7 +110,7 @@ export default function MaintenancePage() {
               key={color.value}
               onClick={() => setActiveColor(color.value)}
               className={`size-6 rounded-full ${color.bg} transition-all hover:scale-110 ${
-                activeColor === color.value ? `ring-2 ring-offset-2 ring-offset-background ring-white shadow-lg ${color.glow}` : ""
+                activeColor === color.value ? `ring-2 ring-offset-2 ring-offset-background ring-ring shadow-lg ${color.glow}` : ""
               }`}
               title={color.name}
             />

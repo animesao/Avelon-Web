@@ -119,6 +119,10 @@ export interface VdsPlan {
   durationUnit?: string | null
   renewalValue?: number | null
   renewalUnit?: string | null
+  // true — сервер выдаётся вручную со склада (VdsStock), без VMManager6
+  isManual?: boolean
+  // Для ручного тарифа: сколько готовых VDS доступно на складе
+  stockAvailable?: number | null
 }
 
 export interface Node {
@@ -166,6 +170,12 @@ export interface VdsServer {
   price?: number
   autoRenew?: boolean
   rentalStatus?: string
+  // Ручной VDS со склада: данные доступа выданы администратором
+  manual?: boolean
+  rootLogin?: string
+  rootPassword?: string | null
+  locationName?: string
+  cpuModel?: string | null
 }
 
 

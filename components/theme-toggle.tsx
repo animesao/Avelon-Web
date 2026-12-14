@@ -14,7 +14,7 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-zinc-500 shrink-0">
+      <div className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-muted-foreground shrink-0">
         <div className="size-4" />
       </div>
     )
@@ -25,7 +25,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-all cursor-pointer shrink-0"
+      className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-all cursor-pointer shrink-0"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       title="Переключить тему"
       aria-label="Переключить тему"

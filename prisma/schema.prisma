@@ -85,6 +85,7 @@ model Plan {
   eggOptions     PlanEggOption[]
   servers        Server[]
   vdsServers     VdsServer[]
+  vdsStock       VdsStock[]
   dedicatedServers DedicatedServer[]
   domains        Domain[]
   storageBoxes   StorageBox[]
@@ -509,6 +510,33 @@ model VdsServer {
   @@index([status])
   @@index([expiresAt])
   @@map("VdsServer")
+}
+
+// Готовые VDS, которые админ вручную добавляет на склад.
+// При покупке тарифа запись со статусом AVAILABLE выдаётся клиенту.
+model VdsStock {
+  id               String   @id @default(cuid())
+  planId           String
+  name             String?
+  ipAddress        String
+  rootLogin        String   @default("root")
+  rootPassword     String   @db.Text
+  osName           String?
+  location         String?
+  cpuModel         String?
+  cpuCores         Float?
+  notes            String?  @db.Text
+  status           String   @default("AVAILABLE")
+  assignedUserId   String?
+  assignedServerId String?  @unique
+  assignedAt       DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  plan             Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, status])
+  @@index([assignedUserId])
+  @@map("VdsStock")
 }
 
 model AdminLog {

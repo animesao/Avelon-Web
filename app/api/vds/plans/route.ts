@@ -21,6 +21,17 @@ export async function GET() {
       return NextResponse.json([])
     }
 
+    // Сколько готовых VDS в наличии для ручных тарифов (без пресета VMManager6)
+    const manualPlanIds = plans.filter(p => !p.vmPresetId).map(p => p.id)
+    const stockCounts = manualPlanIds.length
+      ? await prisma.vdsStock.groupBy({
+          by: ['planId'],
+          where: { planId: { in: manualPlanIds }, status: 'AVAILABLE' },
+          _count: { _all: true },
+        })
+      : []
+    const stockByPlan = new Map(stockCounts.map(s => [s.planId, s._count._all]))
+
     // Обрабатываем каждый план
     const vdsPlans = await Promise.all(plans.map(async (plan) => {
       console.log(`[VDS Plans API] Processing plan ${plan.name}:`, {
@@ -83,22 +94,43 @@ export async function GET() {
       })
 
       // Шаг 4: Формируем ответ
+      const isManual = !plan.vmPresetId
+      const nameUpper = plan.name.toUpperCase()
+      const rawType = String(customSpecs?.vdsType || '').toUpperCase()
+      const rawLocation = String(customSpecs?.vdsLocation || '').toUpperCase()
+
+      // Для ручных тарифов CPU в БД хранится в процентах (100% = 1 vCPU)
+      const displayCpu = isManual
+        ? Math.max(0.5, Math.round((plan.cpu / 100) * 10) / 10)
+        : cpu
+
+      // Классификация для вкладок PROMO / STANDARD.
+      // У ручных тарифов имя надёжнее старых customSpecs.
+      const vdsType = isManual
+        ? (nameUpper.includes('PROMO') ? 'PROMO' : 'STANDARD')
+        : (rawType === 'PROMO' ? 'PROMO' : 'STANDARD')
+      const vdsLocation = isManual
+        ? (nameUpper.includes('RU') ? 'RU' : 'DE')
+        : (rawLocation === 'RU' ? 'RU' : 'DE')
+
       return {
         id: plan.id,
         name: plan.name,
         slug: plan.slug,
         description: plan.description,
         price: plan.price,
-        // Характеристики (в MiB, конвертация в GB на фронтенде)
-        cpu,  // ядра
+        // Характеристики (RAM/диск в MiB, конвертация в GB на фронтенде)
+        cpu: displayCpu,  // ядра
         ram,  // MiB
         disk,  // MiB
         bandwidth,  // Mbit/s
         // Дополнительная информация из customSpecs
         cpuModel: customSpecs?.cpuModel || null,
-        location: customSpecs?.location || null,
-        vdsType: customSpecs?.vdsType || 'STANDARD',
-        vdsLocation: customSpecs?.vdsLocation || 'DE',
+        location: isManual
+          ? (vdsLocation === 'RU' ? 'Россия' : 'Германия')
+          : (customSpecs?.location || null),
+        vdsType,
+        vdsLocation,
         city: customSpecs?.city || null,
         country: customSpecs?.country || null,
         // VMManager6 IDs
@@ -109,7 +141,11 @@ export async function GET() {
         vmIpPoolId: plan.vmIpPoolId,
         customIcon: plan.customIcon,
         isActive: plan.isActive,
-        isCustom: !!customSpecs
+        isCustom: !!customSpecs,
+        // Тариф без пресета VMManager6 выдаётся вручную со склада VdsStock
+        isManual,
+        // null — тариф не ручной; число — сколько готовых VDS на складе
+        stockAvailable: isManual ? (stockByPlan.get(plan.id) || 0) : null,
       }
     }))
 

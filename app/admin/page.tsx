@@ -26,10 +26,11 @@ import { ServiceManager } from "./_components/service-manager"
 import { AdminPromosTab } from "./_components/admin-promos-tab"
 import { AdminLocationsTab } from "./_components/admin-locations-tab"
 import { AdminPlansTab } from "./_components/admin-plans-tab"
+import { AdminVdsStockTab } from "./_components/admin-vds-stock-tab"
 import { AdminSupportDesk } from "@/components/admin/admin-support-desk"
 import { DURATION_UNITS, formatDurationRu } from "@/lib/duration"
 
-type Tab = "dashboard" | "users" | "servers" | "plans" | "locations" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
+type Tab = "dashboard" | "users" | "servers" | "plans" | "vds-stock" | "locations" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
 
 interface User {
   id: string
@@ -184,6 +185,11 @@ export default function AdminPage() {
   
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [limitsUser, setLimitsUser] = useState<User | null>(null)
+  const [grantUser, setGrantUser] = useState<User | null>(null)
+  const [grantPlanId, setGrantPlanId] = useState("")
+  const [grantDays, setGrantDays] = useState("30")
+  const [grantName, setGrantName] = useState("")
+  const [grantLoading, setGrantLoading] = useState(false)
   const [editingUserForm, setEditingUserForm] = useState({ name: '', email: '', newPassword: '', balance: 0, role: 'USER' })
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null)
   const [showNewPlan, setShowNewPlan] = useState(false)
@@ -380,7 +386,25 @@ export default function AdminPage() {
 
   const loadUsers = async () => { try { const r = await fetch('/api/admin/users'); const d = await r.json(); if (Array.isArray(d)) { setUsers(d); return true } } catch {} return false }
   const loadPlans = async () => { try { const r = await fetch('/api/admin/plans'); const d = await r.json(); if (Array.isArray(d)) { setPlans(d.sort((a: Plan, b: Plan) => a.sortOrder - b.sortOrder)); return true } } catch {} return false }
-  const loadServers = async () => { try { const r = await fetch('/api/admin/servers'); const d = await r.json(); if (Array.isArray(d)) { setServers(d); return true } } catch {} return false }
+  const loadServers = async () => {
+    try {
+      const r = await fetch('/api/admin/servers', { cache: 'no-store' })
+      if (!r.ok) {
+        console.error('loadServers failed:', r.status)
+        try { notify.error('Не удалось обновить список серверов (' + r.status + ')') } catch {}
+        return false
+      }
+      const d = await r.json()
+      if (Array.isArray(d)) { setServers(d); return true }
+      console.error('loadServers: unexpected response shape', d)
+      try { notify.error('Не удалось обновить список серверов') } catch {}
+      return false
+    } catch (e) {
+      console.error('loadServers error:', e)
+      try { notify.error('Ошибка обновления списка серверов') } catch {}
+      return false
+    }
+  }
   const loadEggs = async () => { try { const r = await fetch('/api/admin/eggs'); const d = await r.json(); if (Array.isArray(d)) { setEggs(d); return true } } catch {} return false }
   const loadNodes = async () => { try { const r = await fetch('/api/admin/nodes'); const d = await r.json(); if (Array.isArray(d)) { setNodes(d); return true } } catch {} return false }
   const loadPromos = async () => { try { const r = await fetch('/api/admin/promos'); if (r.ok) { const d = await r.json(); setPromos(Array.isArray(d) ? d : []); return true } } catch {} return false }
@@ -918,6 +942,83 @@ export default function AdminPage() {
     try { const r = await fetch(`/api/admin/plans?id=${id}`, { method: 'DELETE' }); const d = await r.json(); if (r.ok) { loadPlans(); notify.success('План удалён') } else notify.error(d.error) } catch {}
   }
 
+  // Админ видит оставшиеся дни и может продлить сервер (добавить дни / задать дату).
+  const renewServer = async (serverId: string, name: string, currentExpiresAt: string | null) => {
+    const current = currentExpiresAt ? new Date(currentExpiresAt) : null
+    const hint = current && current.getTime() > Date.now()
+      ? `Сейчас истекает ${current.toISOString().slice(0, 10)} (осталось ${Math.ceil((current.getTime() - Date.now()) / 86400000)} дн.).`
+      : 'Сервер не активен / без даты.'
+    const answer = window.prompt(
+      `Продлить сервер "${name}".\n${hint}\n\nСколько дней добавить? (число; можно отрицательное; или введите дату ГГГГ-ММ-ДД)`,
+      '30'
+    )
+    if (answer === null) return
+    const trimmed = answer.trim()
+    let newExpiresAt: Date
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      newExpiresAt = new Date(trimmed + 'T23:59:59.000Z')
+      if (isNaN(newExpiresAt.getTime())) { try { notify.error('Неверная дата') } catch {}; return }
+    } else {
+      const addDays = parseInt(trimmed, 10)
+      if (isNaN(addDays)) { try { notify.error('Введите число дней или дату') } catch {}; return }
+      const base = current && current.getTime() > Date.now() ? current.getTime() : Date.now()
+      newExpiresAt = new Date(base + addDays * 86400000)
+    }
+    try {
+      const r = await fetch('/api/admin/servers', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: serverId, expiresAt: newExpiresAt.toISOString() })
+      })
+      if (r.ok) {
+        await loadServers()
+        try { notify.success(`Сервер "${name}" продлён до ${newExpiresAt.toISOString().slice(0, 10)}`) } catch {}
+      } else {
+        const d = await r.json().catch(() => ({}))
+        try { notify.error('Не удалось продлить: ' + (d.error || r.status)) } catch {}
+      }
+    } catch (e) {
+      console.error('renewServer error:', e)
+      try { notify.error('Ошибка продления сервера') } catch {}
+    }
+  }
+
+  // Выдать тариф пользователю без оплаты.
+  // VDS без пресета VMManager6 — берётся готовый сервер со склада.
+  const grantPlanToUser = async () => {
+    if (!grantUser || !grantPlanId) { notify.error('Выберите тариф'); return }
+    setGrantLoading(true)
+    try {
+      const r = await fetch('/api/admin/servers/grant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: grantUser.id,
+          planId: grantPlanId,
+          days: parseInt(grantDays, 10) || 30,
+          name: grantName.trim() || undefined,
+        }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (r.ok) {
+        notify.success(d.message || 'Тариф выдан')
+        setGrantUser(null)
+        setGrantPlanId('')
+        setGrantName('')
+        setGrantDays('30')
+        await loadServers()
+        await loadUsers()
+      } else {
+        notify.error(d.error || d.message || 'Не удалось выдать тариф')
+      }
+    } catch (e) {
+      console.error('grantPlanToUser error:', e)
+      notify.error('Ошибка сети')
+    } finally {
+      setGrantLoading(false)
+    }
+  }
+
   const serverAction = async (serverId: string, action: string, force: boolean = false) => {
     if (action === 'delete' && !confirm('Удалить сервер (пометить как удалённый и отключить)?')) return
     if (action === 'force_delete' && !confirm('Полностью и навсегда удалить этот сервер из базы данных биллинга?')) return
@@ -1093,7 +1194,7 @@ export default function AdminPage() {
     SUSPENDED: 'bg-amber-500/20 text-amber-500', 
     OFF: 'bg-red-500/20 text-red-500',
     RESTARTING: 'bg-blue-500/20 text-blue-500',
-    DELETED: 'bg-gray-500/20 text-gray-500' 
+    DELETED: 'bg-gray-500/20 text-muted-foreground' 
   }
   const statusLabels: Record<string, string> = {
     PENDING: 'Ожидание',
@@ -1468,15 +1569,27 @@ export default function AdminPage() {
                     >
                       <Sliders className="size-4" />
                     </button>
+                    <button
+                      onClick={() => {
+                        setGrantUser(user)
+                        setGrantPlanId('')
+                        setGrantDays('30')
+                        setGrantName('')
+                      }}
+                      className="size-8 rounded-lg hover:bg-emerald-500/20 flex items-center justify-center text-card-foreground hover:text-emerald-500 transition-all"
+                      title="Выдать тариф"
+                    >
+                      <Gift className="size-4" />
+                    </button>
                     <button onClick={() => handleEditUserOpen(user)} className="size-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-all" title="Редактировать">
                       <Edit className="size-4" />
                     </button>
                     {!user.emailVerified && (
-                      <button onClick={() => verifyUserEmail(user.id)} className="size-8 rounded-lg hover:bg-emerald-500/20 flex items-center justify-center text-muted-foreground hover:text-emerald-500 transition-all" title="Верифицировать email">
+                      <button onClick={() => verifyUserEmail(user.id)} className="size-8 rounded-lg hover:bg-emerald-500/20 flex items-center justify-center text-card-foreground hover:text-emerald-500 transition-all" title="Верифицировать email">
                         <Mail className="size-4" />
                       </button>
                     )}
-                    <button onClick={() => deleteUser(user.id)} className="size-8 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-muted-foreground hover:text-red-500 transition-all" title="Удалить">
+                    <button onClick={() => deleteUser(user.id)} className="size-8 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-card-foreground hover:text-red-500 transition-all" title="Удалить">
                       <Trash2 className="size-4" />
                     </button>
                   </div>
@@ -1534,7 +1647,7 @@ export default function AdminPage() {
                   </button>
                 )}
                 <button 
-                  onClick={loadServers} 
+                  onClick={() => { void loadServers() }} 
                   className="size-9 rounded-xl bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                   title="Обновить список серверов"
                 >
@@ -1552,6 +1665,7 @@ export default function AdminPage() {
                     <th className="px-5 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Тариф</th>
                     <th className="px-5 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Нода</th>
                     <th className="px-5 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Статус</th>
+                    <th className="px-5 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Дней</th>
                     <th className="px-5 py-3"></th>
                   </tr>
                 </thead>
@@ -1571,6 +1685,27 @@ export default function AdminPage() {
                       <td className="px-5 py-3 text-sm text-muted-foreground">{server.node?.name || '—'}</td>
                       <td className="px-5 py-3">
                         <span className={`text-xs px-2.5 py-1 rounded-full ${statusColors[server.status]}`}>{statusLabels[server.status] || server.status}</span>
+                      </td>
+                      <td className="px-5 py-3">
+                        {(() => {
+                          if (!server.expiresAt) return <span className="text-xs text-muted-foreground">—</span>
+                          const ms = new Date(server.expiresAt).getTime() - Date.now()
+                          const days = Math.ceil(ms / 86400000)
+                          const expired = days < 0
+                          const soon = days >= 0 && days <= 3
+                          return (
+                            <div className="flex items-center gap-2">
+                              <span className={`text-xs font-medium tabular-nums ${expired ? 'text-red-500' : soon ? 'text-amber-500' : 'text-emerald-500'}`}>
+                                {expired ? `истёк ${-days} дн.` : `${days} дн.`}
+                              </span>
+                              <button
+                                onClick={() => renewServer(server.id, server.name, server.expiresAt)}
+                                className="text-[11px] px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                                title="Продлить сервер (добавить дни)"
+                              >+дни</button>
+                            </div>
+                          )
+                        })()}
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
@@ -1631,6 +1766,9 @@ export default function AdminPage() {
 
         {activeTab === "plans" && (
           <AdminPlansTab />
+        )}
+        {activeTab === "vds-stock" && (
+          <AdminVdsStockTab />
         )}
         {activeTab === "locations" && (
           <AdminLocationsTab />
@@ -1717,14 +1855,14 @@ export default function AdminPage() {
                       <button 
                         onClick={() => toggleNodeActive(node)} 
                         title={node.isActive ? 'Скрыть узел/локацию' : 'Показать узел/локацию'}
-                        className={`size-8 rounded-lg flex items-center justify-center transition-colors ${node.isActive ? 'hover:bg-amber-500/20 text-muted-foreground hover:text-amber-500' : 'hover:bg-emerald-500/20 text-emerald-400'}`}
+                        className={`size-8 rounded-lg flex items-center justify-center transition-colors ${node.isActive ? 'hover:bg-amber-500/20 text-card-foreground hover:text-amber-500' : 'hover:bg-emerald-500/20 text-emerald-400'}`}
                       >
                         {node.isActive ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
                       <button onClick={() => { setEditingNode(node); setSelectedCountryCode(node.countryCode || ''); setSelectedNodeType(node.nodeType || 'MINECRAFT') }} className="size-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
                         <Edit className="size-4" />
                       </button>
-                      <button onClick={() => deleteNode(node.id)} className="size-8 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-muted-foreground hover:text-red-500 transition-colors" title="Удалить узел">
+                      <button onClick={() => deleteNode(node.id)} className="size-8 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-card-foreground hover:text-red-500 transition-colors" title="Удалить узел">
                         <Trash2 className="size-4" />
                       </button>
                     </div>
@@ -1903,7 +2041,7 @@ export default function AdminPage() {
                               host.status === 'suspended' || host.status === 'paused' ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30' :
                               host.status === 'installing' || host.status === 'creating' ? 'bg-blue-500/20 text-blue-500 border border-blue-500/30' :
                               host.status === 'error' || host.status === 'failed' ? 'bg-red-500/20 text-red-500 border border-red-500/30' :
-                              'bg-gray-500/20 text-gray-500 border border-gray-500/30'
+                              'bg-gray-500/20 text-muted-foreground border border-gray-500/30'
                             }`}>
                               <span className={`size-1.5 rounded-full ${
                                 host.status === 'running' || host.status === 'active' ? 'bg-emerald-500 animate-pulse' :
@@ -1934,35 +2072,35 @@ export default function AdminPage() {
                                 <>
                                   <button
                                     onClick={() => vmServerAction(host.id, 'start')}
-                                    className="p-1.5 rounded-lg hover:bg-emerald-500/20 text-muted-foreground hover:text-emerald-500 transition-colors"
+                                    className="p-1.5 rounded-lg hover:bg-emerald-500/20 text-card-foreground hover:text-emerald-500 transition-colors"
                                     title="Запустить"
                                   >
                                     <Zap className="size-4" />
                                   </button>
                                   <button
                                     onClick={() => vmServerAction(host.id, 'stop')}
-                                    className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-500 transition-colors"
+                                    className="p-1.5 rounded-lg hover:bg-red-500/20 text-card-foreground hover:text-red-500 transition-colors"
                                     title="Остановить"
                                   >
                                     <XCircle className="size-4" />
                                   </button>
                                   <button
                                     onClick={() => vmServerAction(host.id, 'restart')}
-                                    className="p-1.5 rounded-lg hover:bg-blue-500/20 text-muted-foreground hover:text-blue-500 transition-colors"
+                                    className="p-1.5 rounded-lg hover:bg-blue-500/20 text-card-foreground hover:text-blue-500 transition-colors"
                                     title="Перезапустить"
                                   >
                                     <RefreshCw className="size-4" />
                                   </button>
                                   <button
                                     onClick={() => vmServerAction(host.id, 'suspend')}
-                                    className="p-1.5 rounded-lg hover:bg-amber-500/20 text-muted-foreground hover:text-amber-500 transition-colors"
+                                    className="p-1.5 rounded-lg hover:bg-amber-500/20 text-card-foreground hover:text-amber-500 transition-colors"
                                     title="Приостановить"
                                   >
                                     <Shield className="size-4" />
                                   </button>
                                   <button
                                     onClick={() => vmServerAction(host.id, 'delete')}
-                                    className="p-1.5 rounded-lg hover:bg-red-500/20 text-muted-foreground hover:text-red-500 transition-colors"
+                                    className="p-1.5 rounded-lg hover:bg-red-500/20 text-card-foreground hover:text-red-500 transition-colors"
                                     title="Удалить"
                                   >
                                     <Trash2 className="size-4" />
@@ -2016,8 +2154,8 @@ export default function AdminPage() {
                               rental.status === 'active' ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30' :
                               rental.status === 'suspended' ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30' :
                               rental.status === 'banned' ? 'bg-red-500/20 text-red-500 border border-red-500/30' :
-                              rental.status === 'deleted' ? 'bg-gray-500/20 text-gray-500 border border-gray-500/30' :
-                              'bg-gray-500/20 text-gray-500 border border-gray-500/30'
+                              rental.status === 'deleted' ? 'bg-gray-500/20 text-muted-foreground border border-gray-500/30' :
+                              'bg-gray-500/20 text-muted-foreground border border-gray-500/30'
                             }`}>
                               <span className={`size-1.5 rounded-full ${
                                 rental.status === 'active' ? 'bg-emerald-500 animate-pulse' :
@@ -2438,8 +2576,8 @@ export default function AdminPage() {
                     <span className="text-sm font-medium text-foreground">
                       {status.node?.name || status.name}
                     </span>
-                    {status.responseTime && (
-                      <span className="text-xs text-muted-foreground">{status.responseTime}ms</span>
+                    {typeof status.responseTime === 'number' && !isNaN(status.responseTime) && (
+                      <span className="text-xs text-muted-foreground">{status.responseTime} мс</span>
                     )}
                     {status.isSystem && <span className="text-xs px-1.5 py-0.5 rounded bg-accent text-muted-foreground">sys</span>}
                   </div>
@@ -3777,7 +3915,7 @@ export default function AdminPage() {
                       const hiddenInput = document.querySelector('input[name="isFree"]') as HTMLInputElement
                       if (hiddenInput) hiddenInput.value = e.target.checked ? 'on' : ''
                     }}
-                    className="appearance-none size-4 rounded-full border border-border bg-muted/30 checked:bg-white checked:border-white transition-colors" 
+                    className="appearance-none size-4 rounded-full border border-border bg-muted/30 checked:bg-primary checked:border-border transition-colors" 
                   />
                   <svg className="absolute inset-0 size-4 text-foreground pointer-events-none hidden checked:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -3858,6 +3996,116 @@ export default function AdminPage() {
                 <button type="submit" className="flex-1 px-4 py-2 text-sm rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors">Сохранить</button>
               </div>
             </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Выдача тарифа пользователю */}
+      {mounted && grantUser && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                  <Gift className="size-4" />
+                </div>
+                <div>
+                  <h3 className="font-heading text-base font-bold text-foreground">Выдать тариф</h3>
+                  <p className="text-xs text-muted-foreground">Без списания с баланса</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setGrantUser(null)}
+                className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl bg-accent/40 border border-border/50 p-3 text-xs space-y-1">
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Пользователь</span>
+                <span className="text-foreground font-medium truncate">{grantUser.email}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Баланс</span>
+                <span className="text-foreground font-mono">{grantUser.balance.toFixed(2)} ₽</span>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Тариф</label>
+                <CustomSelect
+                  size="md"
+                  options={plans.filter(p => p.isActive).map(p => ({
+                    value: p.id,
+                    label: `${p.name} — ${p.category} — ${p.price} ₽`
+                  }))}
+                  value={grantPlanId}
+                  onChange={setGrantPlanId}
+                />
+                {grantPlanId && (() => {
+                  const p = plans.find(x => x.id === grantPlanId)
+                  if (!p) return null
+                  if (p.category === 'VDS') {
+                    return (
+                      <p className={`text-[11px] ${p.vmPresetId ? 'text-amber-500' : 'text-emerald-500'}`}>
+                        {p.vmPresetId
+                          ? 'У тарифа задан пресет VMManager6 — выдача недоступна. Создайте VDS-тариф без пресета.'
+                          : 'Ручной VDS: будет выдан готовый сервер со склада.'}
+                      </p>
+                    )
+                  }
+                  return (
+                    <p className="text-[11px] text-muted-foreground">
+                      Будет создан реальный сервер в Pterodactyl. Баланс не списывается.
+                    </p>
+                  )
+                })()}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Срок, дней</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={3650}
+                    value={grantDays}
+                    onChange={e => setGrantDays(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-accent/50 border border-border/50 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Имя сервера</label>
+                  <input
+                    value={grantName}
+                    onChange={e => setGrantName(e.target.value)}
+                    placeholder="Например, Promo-1"
+                    className="w-full px-3 py-2.5 rounded-xl bg-accent/50 border border-border/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                onClick={() => setGrantUser(null)}
+                className="flex-1 px-4 py-2.5 rounded-xl border border-border text-sm text-muted-foreground hover:bg-accent transition-colors"
+              >
+                Отмена
+              </button>
+              <button
+                onClick={() => void grantPlanToUser()}
+                disabled={grantLoading || !grantPlanId}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-500/90 disabled:opacity-50 transition-colors"
+              >
+                {grantLoading ? <RefreshCw className="size-4 animate-spin" /> : <Gift className="size-4" />}
+                {grantLoading ? 'Выдача...' : 'Выдать тариф'}
+              </button>
+            </div>
           </div>
         </div>,
         document.body

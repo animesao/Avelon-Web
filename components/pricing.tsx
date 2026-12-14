@@ -277,7 +277,7 @@ export function Pricing() {
         {/* Заголовок и переключатели */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-zinc-300 mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-muted border border-border text-xs font-mono text-muted-foreground mb-3">
               <Layers className="size-3.5" />
               <span>Прозрачные тарифы без скрытых платежей</span>
             </div>
@@ -298,7 +298,7 @@ export function Pricing() {
           {/* Панель фильтров: Категории и Валюта */}
           <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
             {/* Селектор категорий */}
-            <div className="flex items-center overflow-x-auto scrollbar-hidden rounded-2xl border border-white/10 bg-card/60 p-1.5 backdrop-blur-xl shadow-lg max-w-full">
+            <div className="flex items-center overflow-x-auto scrollbar-hidden rounded-2xl border border-border bg-card/60 p-1.5 backdrop-blur-xl shadow-lg max-w-full">
               {categories
                 .filter(cat => cat.visible)
                 .sort((a, b) => a.order - b.order)
@@ -311,7 +311,7 @@ export function Pricing() {
                       className={`relative flex items-center gap-2 rounded-xl px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer shrink-0 ${
                         isActive
                           ? "bg-foreground text-background shadow-md"
-                          : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                          : "text-muted-foreground hover:text-foreground hover:bg-accent"
                       }`}
                     >
                       {cat.key === 'MINECRAFT' ? (
@@ -330,7 +330,7 @@ export function Pricing() {
             </div>
 
             {/* Селектор валют */}
-            <div className="flex items-center rounded-2xl border border-white/10 bg-card/60 p-1.5 backdrop-blur-xl shadow-lg">
+            <div className="flex items-center rounded-2xl border border-border bg-card/60 p-1.5 backdrop-blur-xl shadow-lg">
               {(Object.keys(currencies) as Currency[]).map((cur) => {
                 const isActive = currency === cur
                 return (
@@ -340,7 +340,7 @@ export function Pricing() {
                     className={`flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
                       isActive
                         ? "bg-foreground text-background shadow-md"
-                        : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
                     }`}
                   >
                     <span>{cur}</span>
@@ -354,7 +354,7 @@ export function Pricing() {
         {/* Дополнительный под-селектор для VDS (PROMO vs STANDARD) */}
         {activeCategoryKey === "VDS" && (
           <div className="mb-8 flex items-center gap-3 overflow-x-auto scrollbar-hidden max-w-full">
-            <div className="flex items-center rounded-2xl border border-white/10 bg-card/50 p-1 backdrop-blur-xl">
+            <div className="flex items-center rounded-2xl border border-border bg-card/50 p-1 backdrop-blur-xl">
               <button
                 onClick={() => setVdsSubType("promo")}
                 className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
@@ -363,7 +363,7 @@ export function Pricing() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <Flame className="size-4 text-white" />
+                <Flame className="size-4 text-card-foreground" />
                 <span>VDS PROMO (ХИТ)</span>
               </button>
               <button
@@ -379,7 +379,7 @@ export function Pricing() {
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-white/10 bg-card/40 text-xs text-muted-foreground font-medium">
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-card/40 text-xs text-muted-foreground font-medium">
               <img src="/de.png" alt="DE" className="size-4 rounded-sm" />
               <span>Германия (Фалькенштайн / Франкфурт)</span>
             </div>
@@ -394,7 +394,7 @@ export function Pricing() {
               <span className="text-sm">Загружаем тарифы платформы...</span>
             </div>
           ) : plans.length === 0 ? (
-            <div className="col-span-full py-16 text-center rounded-3xl border border-white/10 bg-card/30 p-8 text-muted-foreground">
+            <div className="col-span-full py-16 text-center rounded-3xl border border-border bg-card/30 p-8 text-muted-foreground">
               В этой категории сейчас нет активных тарифов.
             </div>
           ) : (
@@ -406,17 +406,17 @@ export function Pricing() {
               return (
                 <div
                   key={plan.id || plan.name}
-                  className="group relative rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 transition-all duration-300 hover:border-white/20 hover:bg-[#0a0d15] hover:-translate-y-1 hover:shadow-2xl flex flex-col justify-between overflow-hidden"
+                  className="group relative rounded-3xl border border-border bg-card backdrop-blur-xl p-6 transition-all duration-300 hover:border-border hover:bg-muted hover:-translate-y-1 hover:shadow-2xl flex flex-col justify-between overflow-hidden"
                 >
                   {/* Фоновый легкий градиент карточки */}
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/[0.02] rounded-full blur-2xl transition-all duration-300 pointer-events-none" />
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-muted rounded-full blur-2xl transition-all duration-300 pointer-events-none" />
 
                   <div>
                     {/* Шапка карточки */}
                     <div className="flex items-start justify-between gap-3 mb-5">
                       <div className="flex items-center gap-3.5">
                         {activeCategoryKey === "MINECRAFT" && "mob" in plan ? (
-                          <div className="size-13 rounded-2xl bg-muted/50 border border-white/10 flex items-center justify-center p-1 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
+                          <div className="size-13 rounded-2xl bg-muted/50 border border-border flex items-center justify-center p-1 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
                             <img
                               src={(plan as any).customImg || `https://mc-heads.net/head/${(plan as any).mob}`}
                               alt={plan.name}
@@ -424,7 +424,7 @@ export function Pricing() {
                             />
                           </div>
                         ) : (plan as any).customImg ? (
-                          <div className="size-13 rounded-2xl bg-muted/50 border border-white/10 flex items-center justify-center p-1 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
+                          <div className="size-13 rounded-2xl bg-muted/50 border border-border flex items-center justify-center p-1 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
                             <img
                               src={(plan as any).customImg}
                               alt={plan.name}
@@ -459,14 +459,14 @@ export function Pricing() {
                           -{planDiscount}%
                         </span>
                       ) : (
-                        <span className="px-2.5 py-1 text-[11px] font-medium rounded-full bg-white/5 border border-white/10 text-muted-foreground">
+                        <span className="px-2.5 py-1 text-[11px] font-medium rounded-full bg-muted border border-border text-muted-foreground">
                           NVMe 4.0
                         </span>
                       )}
                     </div>
 
                     {/* Блок цены */}
-                    <div className="rounded-2xl border border-white/5 bg-background/50 p-4 mb-5">
+                    <div className="rounded-2xl border border-border bg-background/50 p-4 mb-5">
                       <div className="flex items-baseline gap-2">
                         <span className="font-heading text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                           {formatPrice(finalPrice)}
@@ -484,7 +484,7 @@ export function Pricing() {
                     <div className="space-y-2.5 text-xs mb-6">
                       {/* CPU Model for VDS */}
                       {"cpu" in plan && Boolean((plan as any).cpu) && (
-                        <div className="flex items-center justify-between py-1 border-b border-white/5">
+                        <div className="flex items-center justify-between py-1 border-b border-border">
                           <span className="text-muted-foreground flex items-center gap-1.5">
                             <Cpu className="size-3.5 text-blue-400" />
                             Процессор
@@ -496,7 +496,7 @@ export function Pricing() {
                       )}
 
                       {/* vCPU */}
-                      <div className="flex items-center justify-between py-1 border-b border-white/5">
+                      <div className="flex items-center justify-between py-1 border-b border-border">
                         <span className="text-muted-foreground flex items-center gap-1.5">
                           <Cpu className="size-3.5 text-blue-400" />
                           Вычислительные ядра
@@ -507,7 +507,7 @@ export function Pricing() {
                       </div>
 
                       {/* RAM */}
-                      <div className="flex items-center justify-between py-1 border-b border-white/5">
+                      <div className="flex items-center justify-between py-1 border-b border-border">
                         <span className="text-muted-foreground flex items-center gap-1.5">
                           <Zap className="size-3.5 text-purple-400" />
                           Оперативная память
@@ -518,7 +518,7 @@ export function Pricing() {
                       </div>
 
                       {/* Disk */}
-                      <div className="flex items-center justify-between py-1 border-b border-white/5">
+                      <div className="flex items-center justify-between py-1 border-b border-border">
                         <span className="text-muted-foreground flex items-center gap-1.5">
                           <HardDrive className="size-3.5 text-emerald-400" />
                           Накопитель {activeCategoryKey === "VDS" ? (plan as any).diskType : "NVMe SSD"}
@@ -530,7 +530,7 @@ export function Pricing() {
 
                       {/* Backups & DB for Game / Coding */}
                       {activeCategoryKey !== "VDS" && "backups" in plan && (
-                        <div className="flex items-center justify-between py-1 border-b border-white/5">
+                        <div className="flex items-center justify-between py-1 border-b border-border">
                           <span className="text-muted-foreground flex items-center gap-1.5">
                             <Archive className="size-3.5 text-amber-400" />
                             Резервные копии
@@ -542,7 +542,7 @@ export function Pricing() {
                       )}
 
                       {/* Network & Protection */}
-                      <div className="flex items-center justify-between py-1 border-b border-white/5">
+                      <div className="flex items-center justify-between py-1 border-b border-border">
                         <span className="text-muted-foreground flex items-center gap-1.5">
                           <Wifi className="size-3.5 text-cyan-400" />
                           Канал связи

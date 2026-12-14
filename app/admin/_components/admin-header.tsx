@@ -9,7 +9,7 @@ import {
   HardDrive, Globe, Box, X, Bell, Gift, Headphones, MapPin
 } from "lucide-react"
 
-export type Tab = "dashboard" | "users" | "servers" | "plans" | "locations" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
+export type Tab = "dashboard" | "users" | "servers" | "plans" | "vds-stock" | "locations" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
 
 interface NavItem {
   id: Tab
@@ -29,6 +29,7 @@ export const navItems: NavItem[] = [
   { id: "users", icon: Users, label: "Пользователи" },
   { id: "servers", icon: Server, label: "Серверы" },
   { id: "plans", icon: CreditCard, label: "Тарифы" },
+  { id: "vds-stock", icon: Cloud, label: "VDS склад" },
   { id: "locations", icon: MapPin, label: "Локации" },
   { id: "promos", icon: Gift, label: "Промокоды" },
   { id: "pterodactyl", icon: Database, label: "Pterodactyl" },

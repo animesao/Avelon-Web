@@ -195,30 +195,30 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl my-auto rounded-3xl border border-white/10 shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="w-full max-w-2xl my-auto rounded-3xl border border-border shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         style={{ backgroundColor: "#0d0f17", color: "#f4f4f5" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Шапка модального окна */}
-        <div className="flex items-center justify-between p-5 border-b border-white/10 bg-white/[0.02]">
+        <div className="flex items-center justify-between p-5 border-b border-border bg-muted">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-primary/10 border border-primary/20 text-primary">
               <Sliders className="size-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-card-foreground">
                   Лимиты аккаунта: {user.name || user.email}
                 </h3>
               </div>
-              <p className="text-xs text-zinc-400 font-mono mt-0.5">
+              <p className="text-xs text-muted-foreground font-mono mt-0.5">
                 {user.email} • UID: {user.id}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="size-8 rounded-xl flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="size-8 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
           >
             <X className="size-4" />
           </button>
@@ -227,39 +227,39 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
         {/* Тело модалки */}
         <div className="p-5 space-y-6 max-h-[75vh] overflow-y-auto [scrollbar-width:thin]">
           {loading ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-zinc-400">
+            <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-muted-foreground">
               <RefreshCw className="size-6 animate-spin text-primary" />
               <span className="text-xs">Загрузка лимитов...</span>
             </div>
           ) : !data ? (
-            <div className="py-8 text-center text-zinc-400 text-xs">
+            <div className="py-8 text-center text-muted-foreground text-xs">
               Не удалось загрузить данные
             </div>
           ) : (
             <>
               {/* Сводка использования */}
               <div className="grid grid-cols-2 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-                  <div className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <div className="p-3.5 rounded-2xl bg-muted border border-border space-y-1">
+                  <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                     <Server className="size-3.5 text-blue-400" />
                     Всего серверов
                   </div>
-                  <div className="text-lg font-bold text-white flex items-baseline gap-1.5">
+                  <div className="text-lg font-bold text-card-foreground flex items-baseline gap-1.5">
                     {data.accountLimits.currentTotalServers}
-                    <span className="text-xs font-normal text-zinc-400">
+                    <span className="text-xs font-normal text-muted-foreground">
                       / {data.accountLimits.effectiveMaxServers > 0 ? `${data.accountLimits.effectiveMaxServers} макс.` : "безлимит"}
                     </span>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-                  <div className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <div className="p-3.5 rounded-2xl bg-muted border border-border space-y-1">
+                  <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                     <Sparkles className="size-3.5 text-amber-400" />
                     Бесплатные тарифы
                   </div>
-                  <div className="text-lg font-bold text-white flex items-baseline gap-1.5">
+                  <div className="text-lg font-bold text-card-foreground flex items-baseline gap-1.5">
                     {data.accountLimits.currentFreeServers}
-                    <span className="text-xs font-normal text-zinc-400">
+                    <span className="text-xs font-normal text-muted-foreground">
                       / {data.accountLimits.effectiveMaxFreeServers} макс.
                     </span>
                   </div>
@@ -270,11 +270,11 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <h4 className="text-sm font-semibold text-card-foreground flex items-center gap-2">
                       <Tag className="size-4 text-primary" />
                       Персональные квоты на тарифы
                     </h4>
-                    <p className="text-xs text-zinc-400 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       Разрешить пользователю заказать определенное количество серверов любого тарифа
                     </p>
                   </div>
@@ -282,7 +282,7 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
 
                 {/* Список текущих персональных лимитов */}
                 {data.planLimits.length === 0 ? (
-                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-dashed border-white/10 text-center text-xs text-zinc-500">
+                  <div className="p-4 rounded-2xl bg-muted border border-dashed border-border text-center text-xs text-muted-foreground">
                     Персональных лимитов на тарифы пока нет. Действуют стандартные правила системы.
                   </div>
                 ) : (
@@ -290,7 +290,7 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
                     {data.planLimits.map((pl) => (
                       <div
                         key={pl.id}
-                        className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/20 transition-all"
+                        className="flex items-center justify-between p-3 rounded-2xl bg-muted border border-border hover:border-border transition-all"
                       >
                         <div className="flex items-center gap-3">
                           <div className={`p-2 rounded-xl text-xs font-semibold ${
@@ -301,16 +301,16 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
                             {pl.isFree ? "Free" : `${pl.price} ₽`}
                           </div>
                           <div>
-                            <div className="text-xs font-bold text-white flex items-center gap-2">
+                            <div className="text-xs font-bold text-card-foreground flex items-center gap-2">
                               {pl.planName}
                               {pl.category && (
-                                <span className="text-[10px] text-zinc-400 font-normal">
+                                <span className="text-[10px] text-muted-foreground font-normal">
                                   ({pl.category})
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-zinc-400 mt-0.5">
-                              Лимит: <span className="text-white font-medium">{pl.maxCount} шт</span> • Активно сейчас: <span className="text-primary font-medium">{pl.currentCount} шт</span>
+                            <div className="text-[11px] text-muted-foreground mt-0.5">
+                              Лимит: <span className="text-card-foreground font-medium">{pl.maxCount} шт</span> • Активно сейчас: <span className="text-primary font-medium">{pl.currentCount} шт</span>
                             </div>
                           </div>
                         </div>
@@ -318,7 +318,7 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
                         <button
                           type="button"
                           onClick={() => handleDeletePlanLimit(pl.planId)}
-                          className="size-8 rounded-xl hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 flex items-center justify-center transition-colors"
+                          className="size-8 rounded-xl hover:bg-rose-500/20 text-card-foreground hover:text-rose-400 flex items-center justify-center transition-colors"
                           title="Сбросить лимит тарифа"
                         >
                           <Trash2 className="size-4" />
@@ -331,9 +331,9 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
                 {/* Форма добавления/изменения лимита на тариф */}
                 <form
                   onSubmit={handleAddPlanLimit}
-                  className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3"
+                  className="p-3.5 rounded-2xl bg-muted border border-border space-y-3"
                 >
-                  <div className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+                  <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
                     <Plus className="size-3.5 text-primary" />
                     Выдать или изменить лимит на тариф
                   </div>
@@ -358,7 +358,7 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
                         placeholder="Лимит (шт)"
                         value={planLimitCount}
                         onChange={(e) => setPlanLimitCount(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-primary/50"
+                        className="w-full px-3 py-2 rounded-xl bg-muted border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
                       />
                     </div>
                   </div>
@@ -377,21 +377,21 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
               </div>
 
               {/* Раздел 2: Общие ограничения аккаунта */}
-              <div className="space-y-3 pt-3 border-t border-white/10">
+              <div className="space-y-3 pt-3 border-t border-border">
                 <div>
-                  <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <h4 className="text-sm font-semibold text-card-foreground flex items-center gap-2">
                     <Layers className="size-4 text-blue-400" />
                     Общие ограничения аккаунта
                   </h4>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Индивидуальные ограничения для данного пользователя (переопределяют глобальные настройки)
                   </p>
                 </div>
 
-                <form onSubmit={handleSaveGeneralLimits} className="space-y-3 p-3.5 rounded-2xl bg-white/[0.02] border border-white/10">
+                <form onSubmit={handleSaveGeneralLimits} className="space-y-3 p-3.5 rounded-2xl bg-muted border border-border">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-zinc-300 mb-1">
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
                         Лимит бесплатных тарифов
                       </label>
                       <input
@@ -401,15 +401,15 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
                         placeholder="По умолч. (1)"
                         value={maxFreeInput}
                         onChange={(e) => setMaxFreeInput(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-primary/50"
+                        className="w-full px-3 py-2 rounded-xl bg-muted border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
                       />
-                      <span className="text-[10px] text-zinc-500 mt-1 block">
+                      <span className="text-[10px] text-muted-foreground mt-1 block">
                         Пусто = по умолчанию ({data.accountLimits.effectiveMaxFreeServers} шт)
                       </span>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-zinc-300 mb-1">
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
                         Макс. серверов на аккаунте
                       </label>
                       <input
@@ -419,9 +419,9 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
                         placeholder="Безлимит"
                         value={maxServersInput}
                         onChange={(e) => setMaxServersInput(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-primary/50"
+                        className="w-full px-3 py-2 rounded-xl bg-muted border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
                       />
-                      <span className="text-[10px] text-zinc-500 mt-1 block">
+                      <span className="text-[10px] text-muted-foreground mt-1 block">
                         Пусто или 0 = без ограничений
                       </span>
                     </div>
@@ -431,7 +431,7 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
                     <button
                       type="submit"
                       disabled={isSavingGeneral}
-                      className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all disabled:opacity-50 flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl bg-muted hover:bg-accent text-foreground text-xs font-semibold transition-all disabled:opacity-50 flex items-center gap-1.5"
                     >
                       {isSavingGeneral ? <RefreshCw className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
                       <span>Сохранить общие лимиты</span>
@@ -444,10 +444,10 @@ export function UserLimitsModal({ user, plans, onClose }: UserLimitsModalProps) 
         </div>
 
         {/* Подвал */}
-        <div className="p-4 border-t border-white/10 bg-white/[0.02] flex justify-end">
+        <div className="p-4 border-t border-border bg-muted flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-colors"
+            className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-colors"
           >
             Закрыть
           </button>

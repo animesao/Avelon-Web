@@ -68,15 +68,15 @@ export function FoldersAnimation() {
             visibleFolders[index] 
               ? "opacity-100 scale-100" 
               : "opacity-0 scale-75"
-          } ${selectedFolder === index ? "bg-white/20" : "bg-white/10"}`}
+          } ${selectedFolder === index ? "bg-muted" : "bg-muted"}`}
         >
           <img src="/folder.png" alt="Folder" className="h-7 w-auto drop-shadow-lg" />
-          <span className="text-white/80 text-[7px] font-medium whitespace-nowrap">{folder.name}</span>
+          <span className="text-muted-foreground text-[7px] font-medium whitespace-nowrap">{folder.name}</span>
           
           {/* Context Menu */}
           {showContextMenu && selectedFolder === index && (
-            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 bg-slate-800 rounded-lg shadow-xl border border-white/10 py-1 px-1 z-20 min-w-[70px]">
-              <div className={`text-[8px] px-2 py-1 rounded ${isDeleting ? "bg-red-500/30 text-red-300" : "text-white/70"}`}>
+            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 bg-card rounded-lg shadow-xl border border-border py-1 px-1 z-20 min-w-[70px]">
+              <div className={`text-[8px] px-2 py-1 rounded ${isDeleting ? "bg-red-500/30 text-red-600 dark:text-red-300" : "text-foreground"}`}>
                 Удалить
               </div>
             </div>
@@ -93,7 +93,7 @@ export function FoldersAnimation() {
           transform: 'translate(-50%, -50%)'
         }}
       >
-        <svg className="size-4 text-white drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor">
+        <svg className="size-4 text-card-foreground drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor">
           <path d="M4 4l16 8-8 2-2 8z"/>
         </svg>
       </div>

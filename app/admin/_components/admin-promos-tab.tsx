@@ -416,7 +416,7 @@ export function AdminPromosTab({ promos, onRefresh }: AdminPromosTabProps) {
                     onClick={() => togglePromoStatus(promo)}
                     className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       promo.isActive
-                        ? "bg-accent/40 hover:bg-amber-500/10 hover:text-amber-500 text-muted-foreground"
+                        ? "bg-accent/40 hover:bg-amber-500/10 hover:text-amber-500 text-card-foreground"
                         : "bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
                     }`}
                   >
@@ -443,7 +443,7 @@ export function AdminPromosTab({ promos, onRefresh }: AdminPromosTabProps) {
 
                   <button
                     onClick={() => deletePromo(promo.id, promo.code)}
-                    className="size-8 rounded-lg bg-accent/40 hover:bg-red-500/10 flex items-center justify-center text-muted-foreground hover:text-red-500 transition-colors cursor-pointer"
+                    className="size-8 rounded-lg bg-accent/40 hover:bg-red-500/10 flex items-center justify-center text-card-foreground hover:text-red-500 transition-colors cursor-pointer"
                     title="Удалить"
                   >
                     <Trash2 className="size-3.5" />

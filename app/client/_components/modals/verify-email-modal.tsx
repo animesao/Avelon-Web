@@ -121,21 +121,21 @@ export function VerifyEmailModal({ email, onClose, onSuccess }: VerifyEmailModal
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 font-mono">
-      <div className="w-full max-w-md rounded-3xl border border-white/[0.08] bg-[#07090e]/95 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-white/[0.08]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-border">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
-              <Mail className="size-5 text-zinc-300" />
+            <div className="size-10 rounded-2xl bg-muted border border-border flex items-center justify-center">
+              <Mail className="size-5 text-muted-foreground" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">Подтвердите email</h2>
-              <p className="text-xs text-zinc-400">Код отправлен на {email}</p>
+              <h2 className="text-base font-bold text-card-foreground">Подтвердите email</h2>
+              <p className="text-xs text-muted-foreground">Код отправлен на {email}</p>
             </div>
           </div>
           <button 
             onClick={onClose} 
-            className="size-8 rounded-xl hover:bg-white/[0.06] flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            className="size-8 rounded-xl hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="size-4" />
           </button>
@@ -172,31 +172,31 @@ export function VerifyEmailModal({ email, onClose, onSuccess }: VerifyEmailModal
                 onChange={e => handleCodeChange(i, e.target.value)}
                 onKeyDown={e => handleCodeKeyDown(i, e)}
                 disabled={isVerifying}
-                className="w-12 h-14 text-center text-2xl font-bold bg-[#0b0f17] border border-white/[0.08] text-white rounded-2xl focus:border-white/25 focus:outline-none transition-all disabled:opacity-50"
+                className="w-12 h-14 text-center text-2xl font-bold bg-surface border border-border text-card-foreground rounded-2xl focus:border-primary focus:outline-none transition-all disabled:opacity-50"
               />
             ))}
           </div>
 
           {/* Loading indicator */}
           {isVerifying && (
-            <div className="flex items-center justify-center gap-2 text-zinc-400 mb-6">
-              <Loader2 className="size-4 animate-spin text-white" />
+            <div className="flex items-center justify-center gap-2 text-muted-foreground mb-6">
+              <Loader2 className="size-4 animate-spin text-card-foreground" />
               <span className="text-xs">Проверяем код...</span>
             </div>
           )}
 
           {/* Resend */}
           <div className="text-center mb-5">
-            <p className="text-xs text-zinc-400 mb-2">Не получили код?</p>
+            <p className="text-xs text-muted-foreground mb-2">Не получили код?</p>
             {resendCooldown > 0 ? (
-              <p className="text-xs text-zinc-500">
-                Отправить повторно через <span className="text-white font-semibold">{resendCooldown}</span> сек
+              <p className="text-xs text-muted-foreground">
+                Отправить повторно через <span className="text-card-foreground font-semibold">{resendCooldown}</span> сек
               </p>
             ) : (
               <button
                 onClick={handleResend}
                 disabled={isResending}
-                className="text-xs text-zinc-300 hover:text-white underline underline-offset-2 font-medium disabled:opacity-50 transition-colors cursor-pointer"
+                className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 font-medium disabled:opacity-50 transition-colors cursor-pointer"
               >
                 {isResending ? (
                   <span className="flex items-center gap-2 justify-center">
@@ -211,11 +211,11 @@ export function VerifyEmailModal({ email, onClose, onSuccess }: VerifyEmailModal
           </div>
 
           {/* Info */}
-          <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 text-xs text-zinc-400">
-            <p className="mb-1 text-zinc-200 font-semibold">
+          <div className="bg-muted border border-border rounded-2xl p-4 text-xs text-muted-foreground">
+            <p className="mb-1 text-foreground font-semibold">
               Зачем нужна верификация?
             </p>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-muted-foreground">
               Подтверждение email необходимо для создания серверов и пополнения баланса.
             </p>
           </div>

@@ -255,7 +255,7 @@ export function ReinstallOsModal({ service, isOpen, onClose, onReinstall, servic
                     )}
                     
                     <div className="flex flex-col items-center gap-4">
-                      <div className={`size-16 rounded-2xl flex items-center justify-center ${reinstallOs === os.id ? 'bg-white/20' : 'bg-muted/50'}`}>
+                      <div className={`size-16 rounded-2xl flex items-center justify-center ${reinstallOs === os.id ? 'bg-muted' : 'bg-muted/50'}`}>
                         <Monitor className="size-8 text-muted-foreground" />
                       </div>
                       <div className="text-center">
@@ -316,7 +316,7 @@ export function ReinstallOsModal({ service, isOpen, onClose, onReinstall, servic
                     )}
                     
                     <div className="flex flex-col items-center gap-4 mb-4">
-                      <div className={`size-16 rounded-2xl flex items-center justify-center ${isSelected ? 'bg-white/20' : 'bg-muted/50'}`}>
+                      <div className={`size-16 rounded-2xl flex items-center justify-center ${isSelected ? 'bg-muted' : 'bg-muted/50'}`}>
                         {logo ? <img src={logo} alt={groupName} className="size-10 object-contain" /> : <Monitor className="size-8 text-muted-foreground" />}
                       </div>
                       <div className="text-center">

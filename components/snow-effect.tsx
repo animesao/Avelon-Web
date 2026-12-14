@@ -33,7 +33,7 @@ export function SnowEffect() {
       {snowflakes.map((flake) => (
         <svg
           key={flake.id}
-          className="absolute text-white"
+          className="absolute text-foreground"
           style={{
             left: `${flake.left}%`,
             top: `-30px`,

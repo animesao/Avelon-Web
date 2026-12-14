@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import jwt from 'jsonwebtoken'
 import { prisma } from '@/lib/db'
 import { requireAuth } from '@/lib/auth'
 import { 
@@ -25,14 +26,31 @@ export async function POST(request: NextRequest) {
     }
     userId = authUser.id
 
+    // Выдача тарифа администратором: одноразовый подписанный grant-токен.
+    // Баланс пользователя не списывается, лимиты и подтверждение email не блокируют выдачу.
+    let isAdminGrant = false
+    let grantDays = 0
+    const grantHeader = request.headers.get('x-admin-grant')
+    if (grantHeader && process.env.JWT_SECRET) {
+      try {
+        const grant = jwt.verify(grantHeader, process.env.JWT_SECRET) as any
+        if (grant?.adminGrant === true && grant?.userId === authUser.id) {
+          isAdminGrant = true
+          grantDays = Math.max(1, parseInt(String(grant.days || 0), 10) || 0)
+        }
+      } catch {}
+    }
+
     // Проверяем не отключено ли создание серверов
-    const serverCreationSetting = await prisma.adminSettings.findUnique({
-      where: { key: 'serverCreationDisabled' }
-    })
-    if (serverCreationSetting?.value === 'true') {
-      return NextResponse.json({ 
-        error: 'Создание серверов временно отключено. Попробуйте позже.' 
-      }, { status: 503 })
+    if (!isAdminGrant) {
+      const serverCreationSetting = await prisma.adminSettings.findUnique({
+        where: { key: 'serverCreationDisabled' }
+      })
+      if (serverCreationSetting?.value === 'true') {
+        return NextResponse.json({ 
+          error: 'Создание серверов временно отключено. Попробуйте позже.' 
+        }, { status: 503 })
+      }
     }
 
     const body = await request.json()
@@ -51,7 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Проверка верификации email для пользователей с нестандартными доменами
-    if (!user.emailVerified) {
+    if (!isAdminGrant && !user.emailVerified) {
       return NextResponse.json({ 
         error: 'Для создания сервера необходимо подтвердить email. Проверьте почту или обратитесь в поддержку.',
         needsVerification: true
@@ -208,11 +226,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Проверка модульных лимитов пользователя (персональный лимит тарифа, лимит бесплатных, общий лимит)
-    const limitCheck = await canUserOrderPlan(user.id, plan.id)
-    if (!limitCheck.allowed) {
-      return NextResponse.json({ 
-        error: limitCheck.reason || 'Превышен лимит на заказ этого тарифа' 
-      }, { status: 400 })
+    if (!isAdminGrant) {
+      const limitCheck = await canUserOrderPlan(user.id, plan.id)
+      if (!limitCheck.allowed) {
+        return NextResponse.json({ 
+          error: limitCheck.reason || 'Превышен лимит на заказ этого тарифа' 
+        }, { status: 400 })
+      }
     }
 
     // Расчёт срока аренды и стоимости по тарифу
@@ -261,6 +281,7 @@ export async function POST(request: NextRequest) {
     discount = Math.max(planDiscountAmount, promoDiscountAmount)
 
     totalPrice = plan.isFree ? 0 : Math.max(0, periodPlanPrice + periodNodeModifier - discount)
+    if (isAdminGrant) totalPrice = 0
 
     // Проверяем наличие свободных портов/аллокаций ДО списания средств
     let allocation
@@ -348,7 +369,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Атомарно списываем баланс с блокировкой строки (защита от race condition и отрицательного баланса)
-    if (totalPrice > 0) {
+    if (totalPrice > 0 && !isAdminGrant) {
       const deductResult = await prisma.user.updateMany({
         where: { id: userId, balance: { gte: totalPrice } },
         data: { balance: { decrement: totalPrice } },
@@ -522,7 +543,9 @@ export async function POST(request: NextRequest) {
         pterodactylUuid: pterodactylServer.uuid,
         pterodactylIdentifier: pterodactylServer.identifier,
         status: 'INSTALLING',
-        expiresAt: new Date(Date.now() + planDurationMs),
+        expiresAt: new Date(Date.now() + (isAdminGrant && grantDays > 0
+          ? durationToMs(grantDays, 'DAYS')
+          : planDurationMs)),
         paidAmount: totalPrice, // Сохраняем фактически оплаченную сумму
       },
     })
@@ -532,9 +555,11 @@ export async function POST(request: NextRequest) {
         userId,
         type: 'PAYMENT',
         amount: -totalPrice,
-        description: discount > 0 
-          ? `Сервер "${name}" - ${plan.name} (${planDurationDesc}, скидка ${discount} ₽)`
-          : `Сервер "${name}" - ${plan.name} (${planDurationDesc})`,
+        description: isAdminGrant
+          ? `Сервер "${name}" - ${plan.name} (выдан администратором)`
+          : discount > 0 
+            ? `Сервер "${name}" - ${plan.name} (${planDurationDesc}, скидка ${discount} ₽)`
+            : `Сервер "${name}" - ${plan.name} (${planDurationDesc})`,
         serverId: server.id,
       },
     })

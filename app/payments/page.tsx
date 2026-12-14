@@ -152,7 +152,7 @@ function PaymentsContent() {
   if (status === "success" && orderId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6 relative">
-        <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-card/60 backdrop-blur-xl p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="w-full max-w-sm rounded-3xl border border-border bg-card/60 backdrop-blur-xl p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
           <div className="size-16 mx-auto rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4">
             <Check className="size-8 text-emerald-400" />
           </div>
@@ -174,7 +174,7 @@ function PaymentsContent() {
   if (status === "fail" && orderId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6 relative">
-        <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-card/60 backdrop-blur-xl p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="w-full max-w-sm rounded-3xl border border-border bg-card/60 backdrop-blur-xl p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
           <div className="size-16 mx-auto rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-4">
             <AlertCircle className="size-8 text-red-400" />
           </div>
@@ -231,18 +231,18 @@ function PaymentsContent() {
         {/* Кнопка назад */}
         <Link
           href="/client/billing"
-          className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground mb-4 px-3.5 py-2 rounded-xl border border-white/10 bg-card/40 hover:bg-card/70 transition-all cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground mb-4 px-3.5 py-2 rounded-xl border border-border bg-card/40 hover:bg-card/70 transition-all cursor-pointer"
         >
           <ArrowLeft className="size-3.5" />
           Вернуться к балансу
         </Link>
 
         {/* Инфо-блок шлюза */}
-        <div className="mb-4 rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
+        <div className="mb-4 rounded-2xl border border-border bg-card p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-muted-foreground">Платёжный процессинг:</span>
-            <span className="font-mono font-bold text-foreground bg-background/60 px-2 py-0.5 rounded-md border border-white/10">
+            <span className="font-mono font-bold text-foreground bg-background/60 px-2 py-0.5 rounded-md border border-border">
               Platega
             </span>
           </div>
@@ -252,7 +252,7 @@ function PaymentsContent() {
         </div>
 
         {/* Главная карточка */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/95 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
+        <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
           <div className="space-y-6">
             {/* Шапка */}
             <div>
@@ -269,7 +269,7 @@ function PaymentsContent() {
                   {amountNumber.toLocaleString("ru-RU")}{" "}
                   <span className="text-xl font-normal text-muted-foreground">₽</span>
                 </h1>
-                <span className="text-xs font-mono text-zinc-400 bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-full">
+                <span className="text-xs font-mono text-muted-foreground bg-muted border border-border px-2.5 py-1 rounded-full">
                   Шлюз: Platega
                 </span>
               </div>
@@ -292,12 +292,12 @@ function PaymentsContent() {
                       onClick={() => setSelectedMethod(method.id)}
                       className={`w-full flex items-center justify-between p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer ${
                         isSelected
-                          ? "border-white/30 bg-white/[0.04] ring-1 ring-white/20"
-                          : "border-white/[0.06] bg-[#05070c] hover:border-white/15 hover:bg-[#080a10]"
+                          ? "border-border bg-muted ring-1 ring-ring"
+                          : "border-border bg-surface hover:border-border hover:bg-muted"
                       }`}
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border border-white/10 ${
+                        <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 border border-border ${
                           isSelected ? "bg-primary/20" : "bg-muted/40"
                         }`}>
                           {method.customIcon ? (
@@ -312,7 +312,7 @@ function PaymentsContent() {
                               {method.name}
                             </span>
                             {method.popular && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono text-zinc-300 bg-white/[0.05] border border-white/[0.1]">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground bg-muted border border-border">
                                 По умолчанию
                               </span>
                             )}
@@ -324,7 +324,7 @@ function PaymentsContent() {
                             {method.badges.map((b, i) => (
                               <span
                                 key={i}
-                                className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-white/5 border border-white/5 text-muted-foreground"
+                                className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-muted border border-border text-muted-foreground"
                               >
                                 {b}
                               </span>
@@ -362,14 +362,14 @@ function PaymentsContent() {
                       setPromoResult(null)
                     }}
                     placeholder="Введите промокод"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-white/10 bg-background/50 text-xs font-mono uppercase text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 transition-all"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-border bg-background/50 text-xs font-mono uppercase text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 transition-all"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={checkPromo}
                   disabled={promoLoading || !promoCode.trim()}
-                  className="px-4 py-2.5 rounded-xl border border-white/10 bg-card/60 hover:bg-card text-xs font-semibold hover:border-white/20 disabled:opacity-40 transition-all cursor-pointer font-heading"
+                  className="px-4 py-2.5 rounded-xl border border-border bg-card/60 hover:bg-card text-xs font-semibold hover:border-border disabled:opacity-40 transition-all cursor-pointer font-heading"
                 >
                   {promoLoading ? <Loader2 className="size-4 animate-spin" /> : "Применить"}
                 </button>
@@ -391,7 +391,7 @@ function PaymentsContent() {
             </div>
 
             {/* Расчет баланса и чек */}
-            <div className="rounded-2xl border border-white/5 bg-background/50 p-4 space-y-2 text-xs">
+            <div className="rounded-2xl border border-border bg-background/50 p-4 space-y-2 text-xs">
               <div className="flex justify-between items-center text-muted-foreground">
                 <span>Email плательщика:</span>
                 <span className="text-foreground font-medium">{user.email}</span>
@@ -406,7 +406,7 @@ function PaymentsContent() {
                   <span className="font-semibold tabular-nums">+{promoResult.bonus.toLocaleString("ru-RU")} ₽</span>
                 </div>
               )}
-              <div className="pt-2 border-t border-white/5 flex justify-between items-center">
+              <div className="pt-2 border-t border-border flex justify-between items-center">
                 <span className="font-semibold text-foreground">Баланс после зачисления:</span>
                 <span className="font-bold tabular-nums text-sm text-emerald-400">
                   {newBalance.toLocaleString("ru-RU")} ₽
@@ -434,7 +434,7 @@ function PaymentsContent() {
             </button>
 
             {/* Документация и ссылки */}
-            <div className="pt-3 border-t border-white/10 space-y-2 text-[11px] text-muted-foreground">
+            <div className="pt-3 border-t border-border space-y-2 text-[11px] text-muted-foreground">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link href="/terms" className="hover:text-foreground underline underline-offset-2 flex items-center gap-1">
                   <FileText className="size-3" />

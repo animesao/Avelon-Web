@@ -185,7 +185,7 @@ export default function DocsPage() {
 
       <div className="flex-1 px-4 sm:px-6 lg:px-8 pt-28 pb-20 max-w-6xl mx-auto w-full">
         {/* Шапка документации */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-card/80 via-card/40 to-background/60 p-8 sm:p-10 mb-8 backdrop-blur-2xl shadow-2xl">
+        <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card/80 via-card/40 to-background/60 p-8 sm:p-10 mb-8 backdrop-blur-2xl shadow-2xl">
           <div className="absolute -top-24 -right-24 size-72 bg-primary/15 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wider mb-4">
@@ -207,20 +207,20 @@ export default function DocsPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Поиск по документам и инструкциям..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/10 bg-background/60 backdrop-blur-md text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-background/60 backdrop-blur-md text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
               />
             </div>
           </div>
         </div>
 
         {/* Навигационные табы */}
-        <div className="flex items-center gap-2 border-b border-white/10 pb-4 mb-8 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2 border-b border-border pb-4 mb-8 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab("legal")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "legal"
                 ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
-                : "bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card/70 border border-white/5"
+                : "bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card/70 border border-border"
             }`}
           >
             <FileText className="size-4" />
@@ -232,7 +232,7 @@ export default function DocsPage() {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "guides"
                 ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
-                : "bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card/70 border border-white/5"
+                : "bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card/70 border border-border"
             }`}
           >
             <Terminal className="size-4" />
@@ -244,7 +244,7 @@ export default function DocsPage() {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "billing"
                 ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
-                : "bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card/70 border border-white/5"
+                : "bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card/70 border border-border"
             }`}
           >
             <CreditCard className="size-4" />
@@ -262,14 +262,14 @@ export default function DocsPage() {
                   <Link
                     key={doc.id}
                     href={doc.href}
-                    className="group relative flex flex-col justify-between p-6 rounded-2xl border border-white/10 bg-card/40 backdrop-blur-xl hover:border-primary/40 hover:bg-card/70 transition-all duration-300 hover:scale-[1.01] hover:shadow-xl hover:shadow-primary/5"
+                    className="group relative flex flex-col justify-between p-6 rounded-2xl border border-border bg-card/40 backdrop-blur-xl hover:border-primary/40 hover:bg-card/70 transition-all duration-300 hover:scale-[1.01] hover:shadow-xl hover:shadow-primary/5"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-4">
                         <div className="size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
                           <Icon className="size-5" />
                         </div>
-                        <span className="text-[11px] font-semibold text-muted-foreground bg-muted/40 px-2.5 py-1 rounded-full border border-white/5">
+                        <span className="text-[11px] font-semibold text-muted-foreground bg-muted/40 px-2.5 py-1 rounded-full border border-border">
                           {doc.tag}
                         </span>
                       </div>
@@ -281,7 +281,7 @@ export default function DocsPage() {
                       </p>
                     </div>
 
-                    <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
+                    <div className="mt-6 pt-4 border-t border-border flex items-center justify-between text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
                       <span>Перейти к документу</span>
                       <ExternalLink className="size-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </div>
@@ -291,7 +291,7 @@ export default function DocsPage() {
             </div>
 
             {/* Карточка юридической силы */}
-            <div className="rounded-2xl border border-white/10 bg-card/30 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="rounded-2xl border border-border bg-card/30 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="size-6 text-emerald-400 shrink-0" />
                 <div>
@@ -303,7 +303,7 @@ export default function DocsPage() {
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-mono text-muted-foreground/80 bg-background/60 px-3 py-1.5 rounded-xl border border-white/5">
+              <span className="text-xs font-mono text-muted-foreground/80 bg-background/60 px-3 py-1.5 rounded-xl border border-border">
                 Актуальная редакция: ноябрь 2026 г.
               </span>
             </div>
@@ -317,7 +317,7 @@ export default function DocsPage() {
               {filteredGuides.map((guide) => (
                 <div
                   key={guide.id}
-                  className="rounded-2xl border border-white/10 bg-card/40 backdrop-blur-xl p-6 flex flex-col justify-between"
+                  className="rounded-2xl border border-border bg-card/40 backdrop-blur-xl p-6 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -337,7 +337,7 @@ export default function DocsPage() {
                       {guide.commands.map((c, i) => (
                         <div key={i} className="space-y-1">
                           <span className="text-[11px] text-muted-foreground/80 block">{c.label}:</span>
-                          <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-background/80 border border-white/10 font-mono text-xs text-primary">
+                          <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-background/80 border border-border font-mono text-xs text-primary">
                             <span className="truncate mr-2">{c.cmd}</span>
                             <button
                               onClick={() => handleCopy(c.cmd)}
@@ -356,7 +356,7 @@ export default function DocsPage() {
                     </div>
 
                     {/* Советы */}
-                    <ul className="space-y-1.5 border-t border-white/5 pt-3">
+                    <ul className="space-y-1.5 border-t border-border pt-3">
                       {guide.tips.map((tip, idx) => (
                         <li key={idx} className="text-[11px] text-muted-foreground flex items-start gap-2">
                           <span className="size-1 rounded-full bg-primary mt-1.5 shrink-0" />
@@ -378,7 +378,7 @@ export default function DocsPage() {
               <div className="flex items-center gap-3">
                 <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="text-muted-foreground">Платёжный провайдер проекта:</span>
-                <span className="font-mono font-bold text-foreground bg-background/80 px-2.5 py-1 rounded-lg border border-white/10">
+                <span className="font-mono font-bold text-foreground bg-background/80 px-2.5 py-1 rounded-lg border border-border">
                   Platega
                 </span>
               </div>
@@ -394,7 +394,7 @@ export default function DocsPage() {
               {plategaInfo.map((p, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-white/10 bg-card/40 backdrop-blur-xl p-6 flex flex-col justify-between"
+                  className="rounded-2xl border border-border bg-card/40 backdrop-blur-xl p-6 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -410,7 +410,7 @@ export default function DocsPage() {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs">
+                  <div className="pt-3 border-t border-border flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">Лимит провайдера:</span>
                     <span className="font-mono font-semibold text-foreground">{p.limit}</span>
                   </div>
@@ -418,7 +418,7 @@ export default function DocsPage() {
               ))}
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-card/30 p-6 space-y-4">
+            <div className="rounded-2xl border border-border bg-card/30 p-6 space-y-4">
               <h3 className="font-heading text-base font-bold text-foreground">
                 Правила проведения и регламент зачисления платежей
               </h3>

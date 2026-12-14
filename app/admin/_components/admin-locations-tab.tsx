@@ -692,7 +692,7 @@ export function AdminLocationsTab() {
                       className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all cursor-pointer flex items-center gap-1 shrink-0 ${
                         loc.isActive
                           ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
-                          : "bg-zinc-500/15 text-zinc-400 border border-zinc-500/30 hover:bg-zinc-500/25"
+                          : "bg-zinc-500/15 text-muted-foreground border border-zinc-500/30 hover:bg-zinc-500/25"
                       }`}
                       title={loc.isActive ? "Нажмите чтобы отключить" : "Нажмите чтобы включить"}
                     >
@@ -830,7 +830,7 @@ export function AdminLocationsTab() {
                       type="button"
                       disabled={deletingId === loc.id}
                       onClick={() => handleDelete(loc.id, loc.name)}
-                      className="size-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-red-500/10 hover:text-red-400 transition-all cursor-pointer"
+                      className="size-7 rounded-lg flex items-center justify-center text-card-foreground hover:bg-red-500/10 hover:text-red-400 transition-all cursor-pointer"
                       title="Удалить локацию"
                     >
                       <Trash2 className="size-3.5" />
@@ -1422,7 +1422,7 @@ export function AdminLocationsTab() {
               {/* ВКЛАДКА 4: VMMANAGER (VDS) */}
               {modalTab === "vm" && (
                 <div className="space-y-4 animate-in fade-in duration-200">
-                  <div className="rounded-2xl border border-border/50 bg-blue-500/5 p-4 text-xs text-muted-foreground flex items-start gap-2.5">
+                  <div className="rounded-2xl border border-border/50 bg-blue-500/5 p-4 text-xs text-foreground flex items-start gap-2.5">
                     <Info className="size-4 text-blue-400 shrink-0 mt-0.5" />
                     <p>
                       Для заказов VDS (виртуальных серверов) локация определяет целевой кластер VMmanager, пул свободных IP-адресов и ноду виртуализации.

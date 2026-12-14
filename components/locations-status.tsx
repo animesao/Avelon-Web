@@ -82,7 +82,7 @@ export function LocationsStatus() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#07090e]/90 p-4 backdrop-blur-xl">
+          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 backdrop-blur-xl">
             <div className="size-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
               <Activity className="size-5 text-emerald-400 animate-pulse" />
             </div>
@@ -97,11 +97,11 @@ export function LocationsStatus() {
         </div>
 
         {/* Раскрывающийся блок статуса физических нод */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl overflow-hidden shadow-xl">
+        <div className="rounded-3xl border border-border bg-card backdrop-blur-xl overflow-hidden shadow-xl">
           {/* Заголовок нод */}
           <button
             onClick={() => setNodesOpen(!nodesOpen)}
-            className="w-full flex items-center justify-between p-5 hover:bg-white/5 transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between p-5 hover:bg-accent transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-3">
               <div className="size-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
@@ -132,7 +132,7 @@ export function LocationsStatus() {
           </button>
 
           {nodesOpen && (
-            <div className="border-t border-white/10 divide-y divide-white/5 bg-background/30">
+            <div className="border-t border-border divide-y divide-white/5 bg-background/30">
               {nodes.length === 0 ? (
                 <div className="p-5 text-center text-xs text-muted-foreground">
                   Узлы мониторинга синхронизируются...
@@ -141,7 +141,7 @@ export function LocationsStatus() {
                 nodes.map((nodeStatus, idx) => (
                   <div
                     key={nodeStatus.id || idx}
-                    className="flex items-center justify-between px-4 sm:px-6 py-3.5 hover:bg-white/5 transition-colors gap-2"
+                    className="flex items-center justify-between px-4 sm:px-6 py-3.5 hover:bg-accent transition-colors gap-2"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="size-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
@@ -159,7 +159,7 @@ export function LocationsStatus() {
                     </div>
 
                     <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0 pr-1">
-                      {nodeStatus.responseTime && (
+                      {typeof nodeStatus.responseTime === 'number' && !isNaN(nodeStatus.responseTime) && (
                         <span className="text-muted-foreground bg-muted/40 px-2 py-0.5 rounded-md font-medium tabular-nums">
                           {nodeStatus.responseTime} мс
                         </span>

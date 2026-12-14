@@ -111,24 +111,24 @@ export function SettingsTab({
     <div className="space-y-6 animate-in fade-in duration-500 max-w-6xl mx-auto">
       
       {/* Hero: User Profile Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#07090e]/95 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="size-16 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center font-heading text-2xl font-bold text-white shrink-0 shadow-lg">
+            <div className="size-16 rounded-2xl bg-muted border border-border flex items-center justify-center font-heading text-2xl font-bold text-foreground shrink-0 shadow-lg">
               {(user.name || user.email)[0].toUpperCase()}
             </div>
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="font-heading text-2xl font-extrabold text-white tracking-tight truncate">
+                <h1 className="font-heading text-2xl font-extrabold text-card-foreground tracking-tight truncate">
                   {user.name || user.email.split('@')[0]}
                 </h1>
                 {user.role === 'ADMIN' && (
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-white/[0.08] text-white border border-white/20 font-mono">
+                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-muted text-foreground border border-border font-mono">
                     Admin
                   </span>
                 )}
               </div>
-              <p className="text-xs text-zinc-400 font-mono truncate">{user.email}</p>
+              <p className="text-xs text-muted-foreground font-mono truncate">{user.email}</p>
               <div className="flex items-center gap-2 pt-0.5">
                 {user.emailVerified ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full font-mono">
@@ -149,7 +149,7 @@ export function SettingsTab({
             <button
               type="button"
               onClick={onShowPasswordModal}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-zinc-200 hover:text-white transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer font-mono"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted hover:bg-accent border border-border text-xs font-semibold text-foreground hover:text-foreground transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer font-mono"
             >
               <Key className="size-3.5" />
               Сменить пароль
@@ -162,20 +162,20 @@ export function SettingsTab({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* Профиль и данные */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
-          <div className="flex items-center gap-2.5 pb-2 border-b border-white/[0.06]">
-            <div className="size-8 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300">
+        <div className="rounded-3xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border">
+            <div className="size-8 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
               <UserIcon className="size-4" />
             </div>
-            <h2 className="font-heading font-bold text-base text-white">Данные профиля</h2>
+            <h2 className="font-heading font-bold text-base text-card-foreground">Данные профиля</h2>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-medium text-zinc-400 font-mono uppercase tracking-wider">
+              <label className="text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">
                 Электронная почта
               </label>
-              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-[#05070c] border border-white/[0.06] text-sm text-zinc-300 font-mono flex items-center justify-between">
+              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface border border-border text-sm text-muted-foreground font-mono flex items-center justify-between">
                 <span className="truncate">{user.email}</span>
                 {user.emailVerified ? (
                   <span className="text-emerald-400 text-xs flex items-center gap-1 shrink-0 font-medium">
@@ -206,7 +206,7 @@ export function SettingsTab({
             </div>
 
             <div>
-              <label className="text-xs font-medium text-zinc-400 font-mono uppercase tracking-wider">
+              <label className="text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">
                 Отображаемое имя
               </label>
               <input
@@ -214,7 +214,7 @@ export function SettingsTab({
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
                 placeholder="Ваше имя"
-                className="w-full mt-1.5 px-4 py-3 rounded-2xl border border-white/[0.08] bg-[#05070c] text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/20 focus:bg-white/[0.04] transition-all font-mono"
+                className="w-full mt-1.5 px-4 py-3 rounded-2xl border border-border bg-surface text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:bg-accent transition-all font-mono"
               />
             </div>
 
@@ -222,7 +222,7 @@ export function SettingsTab({
               type="button"
               onClick={handleSaveName}
               disabled={savingName}
-              className="w-full py-3 rounded-2xl bg-white text-black font-bold text-xs hover:bg-zinc-200 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer shadow-md"
+              className="w-full py-3 rounded-2xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer shadow-md"
             >
               {savingName ? 'Сохранение...' : 'Сохранить изменения'}
             </button>
@@ -230,25 +230,25 @@ export function SettingsTab({
         </div>
 
         {/* Безопасность и пароли */}
-        <div className="rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
-          <div className="flex items-center gap-2.5 pb-2 border-b border-white/[0.06]">
+        <div className="rounded-3xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border">
             <div className="size-8 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
               <Shield className="size-4" />
             </div>
-            <h2 className="font-heading font-bold text-base text-white">Безопасность</h2>
+            <h2 className="font-heading font-bold text-base text-card-foreground">Безопасность</h2>
           </div>
 
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-[#05070c] border border-white/[0.06] space-y-2">
-              <p className="text-xs font-semibold text-white">Пароль учётной записи</p>
-              <p className="text-xs text-zinc-400">
+            <div className="p-4 rounded-2xl bg-surface border border-border space-y-2">
+              <p className="text-xs font-semibold text-card-foreground">Пароль учётной записи</p>
+              <p className="text-xs text-muted-foreground">
                 Рекомендуем использовать сложный пароль из букв, цифр и спецсимволов.
               </p>
               <div className="pt-2">
                 <button
                   type="button"
                   onClick={onShowPasswordModal}
-                  className="w-full py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] text-xs font-semibold text-zinc-200 hover:text-white transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 font-mono"
+                  className="w-full py-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-semibold text-foreground hover:text-foreground transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 font-mono"
                 >
                   <RefreshCw className="size-3.5" />
                   Сменить пароль от аккаунта
@@ -256,21 +256,21 @@ export function SettingsTab({
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#05070c] border border-white/[0.06] space-y-3">
+            <div className="p-4 rounded-2xl bg-surface border border-border space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <p className="text-xs font-semibold text-white">Двухфакторная защита (2FA)</p>
+                  <p className="text-xs font-semibold text-card-foreground">Двухфакторная защита (2FA)</p>
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
                     is2FAEnabled 
                       ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
-                      : 'bg-white/[0.04] text-zinc-400 border-white/[0.08]'
+                      : 'bg-muted text-muted-foreground border-border'
                   }`}>
                     {is2FAEnabled ? 'Включена' : 'Отключена'}
                   </span>
                 </div>
               </div>
 
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {is2FAEnabled 
                   ? 'Ваш аккаунт надёжно защищён. При входе запрашивается 6-значный одноразовый код из приложения аутентификатора.' 
                   : 'Защитите аккаунт подтверждением входа через Google Authenticator, 2FAS или Яндекс Ключ.'}
@@ -291,7 +291,7 @@ export function SettingsTab({
                     type="button"
                     onClick={handleStart2FASetup}
                     disabled={loading2FASetup}
-                    className="w-full py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-zinc-200 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                    className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                   >
                     {loading2FASetup ? <Loader2 className="size-3.5 animate-spin" /> : <Smartphone className="size-3.5" />}
                     <span>Подключить 2FA (Google Authenticator)</span>
@@ -303,38 +303,38 @@ export function SettingsTab({
         </div>
 
         {/* Панель управления Pterodactyl (на всю ширину) */}
-        <div className="md:col-span-2 rounded-3xl border border-white/[0.08] bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
-          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+        <div className="md:col-span-2 rounded-3xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+          <div className="flex items-center justify-between pb-2 border-b border-border">
             <div className="flex items-center gap-2.5">
               <div className="size-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
                 <Link2 className="size-4" />
               </div>
               <div>
-                <h2 className="font-heading font-bold text-base text-white">Игровая панель Pterodactyl</h2>
-                <p className="text-xs text-zinc-400 font-mono">Интеграция с консолью управления серверами</p>
+                <h2 className="font-heading font-bold text-base text-card-foreground">Игровая панель Pterodactyl</h2>
+                <p className="text-xs text-muted-foreground font-mono">Интеграция с консолью управления серверами</p>
               </div>
             </div>
           </div>
 
           <div>
             {pteroAccount === null ? (
-              <div className="flex items-center justify-center gap-2 py-8 text-zinc-400">
-                <Loader2 className="size-5 animate-spin text-white" />
+              <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
+                <Loader2 className="size-5 animate-spin text-card-foreground" />
                 <span className="text-xs font-mono">Загрузка данных панели...</span>
               </div>
             ) : !pteroAccount.linked ? (
-              <div className="text-center py-6 border border-dashed border-white/[0.08] rounded-2xl p-6 space-y-3 bg-[#05070c]">
-                <div className="size-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 mx-auto">
+              <div className="text-center py-6 border border-dashed border-border rounded-2xl p-6 space-y-3 bg-surface">
+                <div className="size-12 rounded-2xl bg-muted border border-border flex items-center justify-center text-muted-foreground mx-auto">
                   <Link2 className="size-6" />
                 </div>
-                <p className="text-xs text-zinc-400 max-w-md mx-auto">
+                <p className="text-xs text-muted-foreground max-w-md mx-auto">
                   Создайте аккаунт в Pterodactyl Panel для прямого доступа к SFTP, консоли и файлам ваших серверов.
                 </p>
                 <button
                   type="button"
                   onClick={onCreatePteroAccount}
                   disabled={pteroLoading}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-bold text-black hover:bg-zinc-200 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer shadow-md"
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer shadow-md"
                 >
                   {pteroLoading ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
                   Создать аккаунт Pterodactyl
@@ -342,14 +342,14 @@ export function SettingsTab({
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#05070c] border border-white/[0.06]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-surface border border-border">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="size-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
                       <Check className="size-5" />
                     </div>
                     <div className="min-w-0 text-xs font-mono">
-                      <p className="font-semibold text-white text-sm">{pteroAccount.username}</p>
-                      <p className="text-zinc-400 truncate">{pteroAccount.email}</p>
+                      <p className="font-semibold text-card-foreground text-sm">{pteroAccount.username}</p>
+                      <p className="text-muted-foreground truncate">{pteroAccount.email}</p>
                     </div>
                   </div>
 
@@ -358,7 +358,7 @@ export function SettingsTab({
                       href={process.env.NEXT_PUBLIC_PTERODACTYL_URL || 'https://panel.ayeronode.pw'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-all shadow-md"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-all shadow-md"
                     >
                       <span>Открыть панель</span>
                       <ExternalLink className="size-3.5" />
@@ -370,13 +370,13 @@ export function SettingsTab({
                   <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-2 animate-in fade-in duration-300">
                     <p className="text-xs font-semibold text-emerald-400 font-mono">Сгенерированный пароль для входа:</p>
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 px-4 py-2.5 rounded-xl bg-[#05070c] border border-white/[0.08] font-mono text-sm text-white select-all">
+                      <div className="flex-1 px-4 py-2.5 rounded-xl bg-surface border border-border font-mono text-sm text-card-foreground select-all">
                         {showPteroPassword ? pteroPassword : '••••••••••••••••'}
                       </div>
                       <button
                         type="button"
                         onClick={() => setShowPteroPassword(!showPteroPassword)}
-                        className="p-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                        className="p-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                         title={showPteroPassword ? "Скрыть" : "Показать"}
                       >
                         {showPteroPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -384,7 +384,7 @@ export function SettingsTab({
                       <button
                         type="button"
                         onClick={() => pteroPassword && onCopyToClipboard(pteroPassword)}
-                        className="p-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                        className="p-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                         title="Скопировать"
                       >
                         <Copy className="size-4" />
@@ -397,7 +397,7 @@ export function SettingsTab({
                   type="button"
                   onClick={onResetPteroPassword}
                   disabled={pteroLoading}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-xs font-mono font-medium text-zinc-300 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-mono font-medium text-muted-foreground hover:text-foreground transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {pteroLoading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
                   <span>Сбросить пароль от панели Pterodactyl</span>
@@ -408,13 +408,13 @@ export function SettingsTab({
         </div>
 
         {/* Опасная зона (Danger Zone) */}
-        <div className="md:col-span-2 rounded-3xl border border-rose-500/20 bg-[#07090e]/90 backdrop-blur-xl p-6 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="md:col-span-2 rounded-3xl border border-rose-500/20 bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-rose-400">
               <AlertTriangle className="size-4.5" />
-              <h3 className="font-heading font-bold text-sm text-white">Удаление учётной записи</h3>
+              <h3 className="font-heading font-bold text-sm text-card-foreground">Удаление учётной записи</h3>
             </div>
-            <p className="text-xs text-zinc-400 max-w-lg leading-relaxed">
+            <p className="text-xs text-muted-foreground max-w-lg leading-relaxed">
               Безвозвратное удаление вашего аккаунта, конфигураций и всех связанных игровых серверов и VDS без возможности восстановления.
             </p>
           </div>

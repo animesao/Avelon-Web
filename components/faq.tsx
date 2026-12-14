@@ -50,7 +50,7 @@ export function FAQ() {
       <div className="max-w-4xl mx-auto">
         {/* Заголовок */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-zinc-300 mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-muted border border-border text-xs font-mono text-muted-foreground mb-3">
             <HelpCircle className="size-3" />
             <span>База знаний и частые вопросы</span>
           </div>
@@ -74,7 +74,7 @@ export function FAQ() {
                 className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
                   isOpen 
                     ? "border-primary/40 bg-card/70 shadow-xl shadow-primary/5 ring-1 ring-primary/20" 
-                    : "border-white/10 bg-card/30 backdrop-blur-xl hover:border-white/20 hover:bg-card/50"
+                    : "border-border bg-card/30 backdrop-blur-xl hover:border-border hover:bg-card/50"
                 }`}
               >
                 <button
@@ -84,7 +84,7 @@ export function FAQ() {
                   <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300 ${
                     isOpen 
                       ? "bg-primary/20 text-primary border border-primary/30" 
-                      : "bg-muted/40 text-muted-foreground border border-white/5"
+                      : "bg-muted/40 text-muted-foreground border border-border"
                   }`}>
                     <Icon className={`size-5 ${isOpen ? item.color : "text-muted-foreground"}`} />
                   </div>
@@ -106,7 +106,7 @@ export function FAQ() {
                   isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                 }`}>
                   <div className="overflow-hidden">
-                    <div className="px-5 sm:px-6 pb-5 pt-1 border-t border-white/5 pl-5 sm:pl-21">
+                    <div className="px-5 sm:px-6 pb-5 pt-1 border-t border-border pl-5 sm:pl-21">
                       <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                         {item.answer}
                       </p>
@@ -119,7 +119,7 @@ export function FAQ() {
         </div>
 
         {/* Дополнительный блок поддержки */}
-        <div className="mt-12 text-center p-6 sm:p-8 rounded-3xl border border-white/10 bg-card/30 backdrop-blur-xl">
+        <div className="mt-12 text-center p-6 sm:p-8 rounded-3xl border border-border bg-card/30 backdrop-blur-xl">
           <h3 className="font-heading font-bold text-base sm:text-lg text-foreground mb-2">
             Остались вопросы или нужна индивидуальная конфигурация?
           </h3>

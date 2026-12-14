@@ -417,6 +417,12 @@ export function AdminPlansTab() {
       return
     }
 
+    if (formCategory === "VDS" && (!Number(formCpu) || Number(formCpu) <= 0)) {
+      notify.error("Укажите процессор: CPU в %, где 100% = 1 vCPU")
+      setModalTab("general")
+      return
+    }
+
     setSaving(true)
     try {
       const payload: any = {
@@ -687,7 +693,7 @@ export function AdminPlansTab() {
               options={[
                 { value: "ALL", label: "Все статусы" },
                 { value: "ACTIVE", label: "Только активные", icon: <CheckCircle2 className="size-3.5 text-emerald-400" /> },
-                { value: "INACTIVE", label: "Скрытые", icon: <EyeOff className="size-3.5 text-zinc-400" /> }
+                { value: "INACTIVE", label: "Скрытые", icon: <EyeOff className="size-3.5 text-muted-foreground" /> }
               ]}
               value={statusFilter}
               onChange={(val) => setStatusFilter(val as any)}
@@ -766,7 +772,7 @@ export function AdminPlansTab() {
           {filteredPlans.map(plan => {
             const isVds = plan.category === "VDS"
             const preset = isVds && plan.vmPresetId ? vmPresets.find((p: any) => Number(p.id) === Number(plan.vmPresetId)) : null
-            const vdsCpu = preset?.cpu_number || plan.cpu || 1
+            const vdsCpu = preset?.cpu_number || (plan.cpu ? Math.max(0.5, Math.round(plan.cpu / 10) / 10) : 1)
             const vdsRamMb = preset?.ram_mib || plan.ram || 1024
             const vdsDiskMb = preset?.disks?.reduce((sum: number, disk: any) => sum + (disk.size_mib || 0), 0) || plan.disk || 10240
             const vdsDiskGb = Math.round(vdsDiskMb / 1024)
@@ -830,7 +836,7 @@ export function AdminPlansTab() {
                       className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all cursor-pointer flex items-center gap-1 shrink-0 ${
                         plan.isActive
                           ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
-                          : "bg-zinc-500/15 text-zinc-400 border border-zinc-500/30 hover:bg-zinc-500/25"
+                          : "bg-zinc-500/15 text-muted-foreground border border-zinc-500/30 hover:bg-zinc-500/25"
                       }`}
                       title={plan.isActive ? "Скрыть тариф" : "Активировать тариф"}
                     >
@@ -942,7 +948,7 @@ export function AdminPlansTab() {
                       type="button"
                       disabled={deletingId === plan.id}
                       onClick={() => handleDeletePlan(plan.id, plan.name)}
-                      className="size-8 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-red-500/10 hover:text-red-400 transition-all cursor-pointer border border-border/40"
+                      className="size-8 rounded-xl flex items-center justify-center text-card-foreground hover:bg-red-500/10 hover:text-red-400 transition-all cursor-pointer border border-border/40"
                       title="Удалить тариф"
                     >
                       <Trash2 className="size-3.5" />
@@ -1126,7 +1132,9 @@ export function AdminPlansTab() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">CPU (%)</label>
+                        <label className="text-[11px] text-muted-foreground">
+                          CPU (%) {formCategory === "VDS" && <span className="text-red-400">*</span>}
+                        </label>
                         <input
                           type="number"
                           value={formCpu}
@@ -1147,6 +1155,12 @@ export function AdminPlansTab() {
                         />
                       </div>
                     </div>
+
+                    {formCategory === "VDS" && (
+                      <p className="text-[10px] text-muted-foreground">
+                        Для VDS процессор указывается в процентах: 100% = 1 vCPU. RAM и диск — в МБ.
+                      </p>
+                    )}
 
                     {/* Дополнительные слоты/порты для Pterodactyl */}
                     {formCategory !== "VDS" && (

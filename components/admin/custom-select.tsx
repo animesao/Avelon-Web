@@ -214,9 +214,9 @@ export function CustomSelect({
           className="rounded-2xl border p-1 animate-in fade-in-0 zoom-in-95 duration-150"
         >
           {searchable && (
-            <div className="p-2 border-b border-white/10">
+            <div className="p-2 border-b border-border">
               <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-zinc-400" />
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                 <input
                   ref={searchRef}
                   type="text"
@@ -224,7 +224,7 @@ export function CustomSelect({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{ backgroundColor: "#151824", color: "#ffffff" }}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-white/10 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-primary/50"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-border text-xs text-card-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
                 />
               </div>
             </div>
@@ -232,14 +232,14 @@ export function CustomSelect({
           
           <div className="max-h-56 overflow-y-auto p-1 space-y-0.5 [scrollbar-width:thin]">
             {Object.keys(groupedOptions).length === 0 ? (
-              <div className="px-3 py-4 text-xs text-zinc-400 text-center">
+              <div className="px-3 py-4 text-xs text-muted-foreground text-center">
                 {searchQuery ? 'Ничего не найдено' : 'Нет вариантов'}
               </div>
             ) : (
               Object.entries(groupedOptions).map(([groupName, groupOptions]) => (
                 <div key={groupName} className="space-y-0.5">
                   {groupName !== 'default' && (
-                    <div className="px-2.5 py-1 text-[10px] font-semibold text-zinc-400 uppercase tracking-wider border-b border-white/5 mb-1">
+                    <div className="px-2.5 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border mb-1">
                       {groupName}
                     </div>
                   )}
@@ -262,21 +262,21 @@ export function CustomSelect({
                             ? "opacity-50 cursor-not-allowed" 
                             : isSelected
                             ? "bg-primary/20 text-primary font-semibold border border-primary/30"
-                            : "text-zinc-200 hover:bg-white/10 hover:text-white cursor-pointer"
+                            : "text-foreground hover:bg-accent hover:text-foreground cursor-pointer"
                         }`}
                       >
                         <div className="flex items-center gap-2 flex-1 min-w-0">
                           {option.icon && (
-                            <div className="flex-shrink-0 text-zinc-400 flex items-center">
+                            <div className="flex-shrink-0 text-muted-foreground flex items-center">
                               {option.icon}
                             </div>
                           )}
                           <div className="flex flex-col min-w-0 flex-1">
-                            <span className="truncate text-zinc-100">
+                            <span className="truncate text-foreground">
                               {option.label}
                             </span>
                             {option.sublabel && (
-                              <span className="text-[10px] text-zinc-400 truncate">
+                              <span className="text-[10px] text-muted-foreground truncate">
                                 {option.sublabel}
                               </span>
                             )}

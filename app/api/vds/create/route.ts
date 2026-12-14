@@ -6,7 +6,8 @@ import { getVmManager } from "@/vm6/VmManager"
 import { getVMManager6API } from "@/vm6/vmmanager6"
 import { sendVdsCreatedEmail, sendVmManagerAccountEmail } from "@/lib/email"
 import { getNodeSelectionService, NodeSelectionOptions } from "@/lib/node-selection"
-import { encryptPassword } from "@/lib/pterodactyl-password"
+import { encryptPassword, decryptPassword } from "@/lib/pterodactyl-password"
+import { assignVdsStock, countAvailableVdsStock } from "@/lib/vds-stock"
 
 // Discord webhook - уведомление о созданной VM
 async function sendDiscordNotification(data: {
@@ -161,26 +162,33 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { planId, osId, name, password, locationId } = body
 
-    // Валидация
-    if (!planId || !osId || !name || !password) {
+    // Получаем план до валидации: для ручных VDS ОС и пароль не нужны —
+    // готовый сервер с данными доступа выдаётся со склада.
+    if (!planId || !name) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
-    if (password.length < 8) {
+    const plan = await prisma.plan.findUnique({
+      where: { id: planId }
+    })
+
+    if (!plan || plan.category !== "VDS" || !plan.isActive) {
+      return NextResponse.json({ error: "Plan not found" }, { status: 404 })
+    }
+
+    const isManual = !plan.vmPresetId
+
+    // Валидация
+    if (!isManual && (!osId || !password)) {
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    }
+
+    if (!isManual && password.length < 8) {
       return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 })
     }
 
     if (name.length < 2 || name.length > 10) {
       return NextResponse.json({ error: "Name must be 2-10 characters" }, { status: 400 })
-    }
-
-    // Получаем план
-    const plan = await prisma.plan.findUnique({
-      where: { id: planId }
-    })
-
-    if (!plan || plan.category !== "VDS") {
-      return NextResponse.json({ error: "Plan not found" }, { status: 404 })
     }
 
     // Проверка модульных лимитов пользователя на тариф VDS
@@ -191,12 +199,15 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    const osImage = await prisma.vdsOsImage.findFirst({
-      where: { vmManagerId: osId, isActive: true }
-    })
+    let osImage: any = null
+    if (!isManual) {
+      osImage = await prisma.vdsOsImage.findFirst({
+        where: { vmManagerId: osId, isActive: true }
+      })
 
-    if (!osImage) {
-      return NextResponse.json({ error: "OS not available" }, { status: 400 })
+      if (!osImage) {
+        return NextResponse.json({ error: "OS not available" }, { status: 400 })
+      }
     }
 
     const dbUser = await prisma.user.findUnique({
@@ -245,42 +256,35 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Insufficient balance" }, { status: 400 })
     }
 
-    const vmManager = getVmManager()
-    
-    const isCustomPlan = !plan.vmPresetId && plan.vdsCustomSpecs
-    
-    if (!isCustomPlan && !plan.vmPresetId) {
-      return NextResponse.json({ 
-        error: "Plan is not configured for VDS (missing vmPresetId or custom specs)" 
-      }, { status: 400 })
-    }
+    // ── Ручной VDS: выдаём готовый сервер со склада ──────────────────────────
+    // Тариф без пресета VMManager6 не создаёт VM автоматически. Админ заранее
+    // добавляет готовые VDS (IP/root-пароль) в «VDS склад», а покупка забирает
+    // одну свободную позицию.
+    if (isManual) {
+      const available = await countAvailableVdsStock(plan.id)
+      if (available === 0) {
+        return NextResponse.json({
+          error: 'Нет свободных VDS в наличии. Попробуйте позже или выберите другой тариф.'
+        }, { status: 409 })
+      }
 
-    if (isCustomPlan) {
+      const deduct = await prisma.user.updateMany({
+        where: { id: user.id, balance: { gte: effectivePrice } },
+        data: { balance: { decrement: effectivePrice } }
+      })
+
+      if (deduct.count === 0) {
+        return NextResponse.json({ error: "Insufficient balance" }, { status: 400 })
+      }
+
       try {
-        const deduct = await prisma.user.updateMany({
-          where: { id: user.id, balance: { gte: effectivePrice } },
-          data: { balance: { decrement: effectivePrice } }
-        })
-
-        if (deduct.count === 0) {
-          return NextResponse.json({ error: "Insufficient balance" }, { status: 400 })
-        }
-
-        const expiresAt = new Date()
-        expiresAt.setMonth(expiresAt.getMonth() + 1)
-
-        const vdsServer = await prisma.vdsServer.create({
-          data: {
-            name,
-            userId: user.id,
-            planId: plan.id,
-            status: 'PENDING',
-            ipAddress: null,
-            locationId: serverLocation?.id || null,
-            rootPassword: encryptPassword(password),
-            expiresAt,
-            paidAmount: effectivePrice
-          }
+        const { vds: vdsServer, stock, days } = await assignVdsStock({
+          planId: plan.id,
+          userId: user.id,
+          name,
+          days: plan.durationValue || 30,
+          paidAmount: effectivePrice,
+          locationId: serverLocation?.id || null,
         })
 
         await prisma.transaction.create({
@@ -288,26 +292,24 @@ export async function POST(request: NextRequest) {
             userId: user.id,
             type: 'VDS_PAYMENT',
             amount: -effectivePrice,
-            description: `Создание VDS сервера: ${name}`,
+            description: `VDS со склада: ${name} (${plan.name})`,
             serverId: vdsServer.id,
             status: 'COMPLETED',
             method: 'MANUAL'
           }
         })
 
-        // Отправляем уведомление на email
         try {
           const { sendVdsCreatedEmail } = await import('@/lib/email')
-          const customSpecs = JSON.parse(plan.vdsCustomSpecs || '{}')
           await sendVdsCreatedEmail(user.email, {
             serverName: name,
-            ipAddress: 'Назначается...',
-            osName: 'Custom VDS',
-            password,
+            ipAddress: stock.ipAddress,
+            osName: stock.osName || 'VDS',
+            password: decryptPassword(stock.rootPassword),
             ram: Math.round(plan.ram / 1024),
             cpu: plan.cpu,
             disk: Math.round(plan.disk / 1024),
-            panelUrl: '#'
+            panelUrl: '/client/servers'
           })
         } catch (emailError) {
           console.error('[VDS Create] Email error:', emailError)
@@ -315,19 +317,32 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({
           success: true,
+          manual: true,
+          message: 'VDS выдан. Данные доступа доступны в разделе «Серверы».',
           server: {
             id: vdsServer.id,
             name: vdsServer.name,
-            status: vdsServer.status
+            status: vdsServer.status,
+            ipAddress: stock.ipAddress,
+            expiresAt: vdsServer.expiresAt,
+            days
           }
         })
       } catch (error) {
-        console.error('[VDS Create] Custom plan error:', error)
-        return NextResponse.json({ 
-          error: 'Failed to create VDS server' 
-        }, { status: 500 })
+        // Возвращаем деньги, если склад не смог выдать сервер
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { balance: { increment: effectivePrice } }
+        }).catch(e => console.error('[VDS Create] Refund failed:', e))
+
+        console.error('[VDS Create] Manual stock error:', error)
+        return NextResponse.json({
+          error: error instanceof Error ? error.message : 'Не удалось выдать VDS со склада'
+        }, { status: 409 })
       }
     }
+
+    const vmManager = getVmManager()
 
     // Получаем cluster и node для VMManager планов с использованием умного выбора и локации
     let clusterId: number | undefined = serverLocation?.vmClusterId || plan.vmClusterId || undefined

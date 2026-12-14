@@ -9,6 +9,7 @@ import { getVMManager6API } from '@/vm6/vmmanager6'
 import { getVMManager6Rentals } from '@/vm6/vmmanager6-rentals'
 import { prisma } from '@/lib/db'
 import { getJwtSecret } from '@/lib/auth'
+import { decryptPassword } from '@/lib/pterodactyl-password'
 
 const VMMANAGER_PANEL_URL = process.env.VMMANAGER6_PANEL_URL || 'https://vmmanager.space'
 
@@ -35,11 +36,67 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  // Если VMManager6 не настроен, возвращаем пустой список серверов
+  // Ручные VDS со склада (без VMManager6) показываем всегда.
+  // Для них в ответе есть IP, root-логин и root-пароль.
+  let manualServers: any[] = []
+  try {
+    const manualRows = await prisma.vdsServer.findMany({
+      where: {
+        userId: auth.userId,
+        vmManagerId: null,
+        status: { not: 'DELETED' },
+      },
+      include: { plan: true },
+      orderBy: { createdAt: 'desc' },
+    })
+
+    const stockRows = manualRows.length
+      ? await prisma.vdsStock.findMany({
+          where: { assignedServerId: { in: manualRows.map(v => v.id) } },
+        })
+      : []
+    const stockByServer = new Map(stockRows.map(s => [s.assignedServerId, s]))
+
+    manualServers = manualRows.map((v) => {
+      const stock = stockByServer.get(v.id)
+      const blocked = v.status === 'SUSPENDED'
+      return {
+        id: v.id,
+        // 0 = ручной VDS без VMManager6; UI проверяет host id на truthy
+        vmmanager6_host_id: 0,
+        name: v.name,
+        status: v.status.toLowerCase(),
+        ip_addresses: v.ipAddress ? [v.ipAddress] : [],
+        ip_address: v.ipAddress,
+        os: 0,
+        osName: stock?.osName || 'VDS',
+        ram: Math.round((v.plan?.ram || 0) / 1024),
+        // Приоритет — vCPU, указанный админом для конкретного VDS.
+        // Иначе Plan.cpu хранит процент (100% = 1 vCPU).
+        cpu: stock?.cpuCores || (v.plan?.cpu ? Math.round(v.plan.cpu / 10) / 10 : 0),
+        cpuModel: stock?.cpuModel || null,
+        disk: Math.round((v.plan?.disk || 0) / 1024),
+        planName: v.plan?.name || 'VDS',
+        price: v.plan?.price || 0,
+        expiresAt: v.expiresAt ? v.expiresAt.toISOString() : null,
+        autoRenew: false,
+        rentalStatus: v.status,
+        manual: true,
+        rootLogin: stock?.rootLogin || 'root',
+        // На заблокированном VDS не отдаём root-пароль в панель
+        rootPassword: blocked ? null : decryptPassword(stock?.rootPassword || v.rootPassword || ''),
+        locationName: stock?.location || null,
+      }
+    })
+  } catch (e) {
+    console.error('[User VDS] Failed to load manual VDS:', e)
+  }
+
+  // Если VMManager6 не настроен, возвращаем хотя бы ручные VDS
   if (!process.env.VMMANAGER6_EMAIL || !process.env.VMMANAGER6_PASSWORD) {
     return NextResponse.json({
-      servers: [],
-      count: 0,
+      servers: manualServers,
+      count: manualServers.length,
       panelBaseUrl: VMMANAGER_PANEL_URL
     })
   }
@@ -258,9 +315,10 @@ export async function GET(request: NextRequest) {
       })
     )
 
+    const allServers = [...manualServers, ...servers]
     return NextResponse.json({
-      servers,
-      count: servers.length,
+      servers: allServers,
+      count: allServers.length,
       panelBaseUrl: VMMANAGER_PANEL_URL
     })
   } catch (error) {

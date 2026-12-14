@@ -107,25 +107,25 @@ export function StartupCommandModal({
       onClick={handleClose}
     >
       <div 
-        className={`bg-[#07090e]/95 border border-white/[0.08] rounded-3xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col shadow-2xl ${
+        className={`bg-card border border-border rounded-3xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col shadow-2xl ${
           isClosing ? 'animate-out zoom-out-95 duration-150' : 'animate-in zoom-in-95 duration-200'
         }`}
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/[0.08]">
+        <div className="flex items-center justify-between p-6 border-b border-border">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
-              <Terminal className="size-5 text-zinc-300" />
+            <div className="size-10 rounded-2xl bg-muted border border-border flex items-center justify-center">
+              <Terminal className="size-5 text-muted-foreground" />
             </div>
             <div>
-              <h3 className="font-heading text-lg font-bold text-white">Команда запуска</h3>
-              <p className="text-xs text-zinc-400">Сервер: {serverName}</p>
+              <h3 className="font-heading text-lg font-bold text-card-foreground">Команда запуска</h3>
+              <p className="text-xs text-muted-foreground">Сервер: {serverName}</p>
             </div>
           </div>
           <button
             onClick={handleClose}
-            className="size-8 rounded-xl hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer text-zinc-400 hover:text-white"
+            className="size-8 rounded-xl hover:bg-accent flex items-center justify-center transition-colors cursor-pointer text-muted-foreground hover:text-foreground"
           >
             <X className="size-4" />
           </button>
@@ -147,7 +147,7 @@ export function StartupCommandModal({
 
           {/* Presets */}
           <div>
-            <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-3 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 block">
               Выберите пресет:
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -159,17 +159,17 @@ export function StartupCommandModal({
                     onClick={() => setSelectedPreset(preset.id)}
                     className={`relative rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer ${
                       isSelected
-                        ? 'border-white/30 bg-[#0a0d16] ring-1 ring-white/20 shadow-md'
-                        : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]'
+                        ? 'border-border bg-surface ring-1 ring-ring shadow-md'
+                        : 'border-border bg-muted hover:border-border hover:bg-accent'
                     }`}
                   >
                     {isSelected && (
-                      <div className="absolute top-3.5 right-3.5 size-5 rounded-full bg-white flex items-center justify-center shadow-sm">
-                        <Check className="size-3 text-black" />
+                      <div className="absolute top-3.5 right-3.5 size-5 rounded-full bg-primary flex items-center justify-center shadow-sm">
+                        <Check className="size-3 text-foreground" />
                       </div>
                     )}
-                    <h4 className="font-semibold text-white text-sm mb-1">{preset.name}</h4>
-                    <p className="text-xs text-zinc-400">{preset.description}</p>
+                    <h4 className="font-semibold text-card-foreground text-sm mb-1">{preset.name}</h4>
+                    <p className="text-xs text-muted-foreground">{preset.description}</p>
                   </button>
                 )
               })}
@@ -179,7 +179,7 @@ export function StartupCommandModal({
           {/* Custom Command Input */}
           {selectedPreset === 'custom' && (
             <div>
-              <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2 block">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                 Кастомная команда:
               </label>
               <textarea
@@ -187,10 +187,10 @@ export function StartupCommandModal({
                 onChange={(e) => setCustomCommand(e.target.value)}
                 placeholder="java -Xms128M -Xmx{{SERVER_MEMORY}}M [ваши флаги] -jar {{SERVER_JARFILE}}"
                 rows={4}
-                className="w-full rounded-2xl border border-white/[0.08] bg-[#0b0f17] px-4 py-3 text-xs text-white font-mono resize-none focus:outline-none focus:border-white/25"
+                className="w-full rounded-2xl border border-border bg-surface px-4 py-3 text-xs text-card-foreground font-mono resize-none focus:outline-none focus:border-primary"
               />
-              <p className="text-[11px] text-zinc-500 mt-2">
-                Обязательно используйте <code className="px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-300">-jar {'{{SERVER_JARFILE}}'}</code>
+              <p className="text-[11px] text-muted-foreground mt-2">
+                Обязательно используйте <code className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground">-jar {'{{SERVER_JARFILE}}'}</code>
               </p>
               <p className="text-[11px] text-red-400 mt-1">
                 Запрещены: -cp, --classpath, -javaagent и команды оболочки
@@ -200,11 +200,11 @@ export function StartupCommandModal({
 
           {/* Command Preview */}
           <div>
-            <label className="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Предпросмотр команды:
             </label>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0b0f17] p-4 max-h-32 overflow-y-auto">
-              <code className="text-xs text-zinc-300 font-mono break-all whitespace-pre-wrap">
+            <div className="rounded-2xl border border-border bg-surface p-4 max-h-32 overflow-y-auto">
+              <code className="text-xs text-muted-foreground font-mono break-all whitespace-pre-wrap">
                 {displayCommand || 'Выберите пресет или введите команду'}
               </code>
             </div>
@@ -212,17 +212,17 @@ export function StartupCommandModal({
         </div>
 
         {/* Footer */}
-        <div className="flex gap-2.5 p-6 border-t border-white/[0.08]">
+        <div className="flex gap-2.5 p-6 border-t border-border">
           <button
             onClick={handleClose}
-            className="flex-1 rounded-xl border border-white/[0.08] bg-white/[0.04] py-2.5 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
+            className="flex-1 rounded-xl border border-border bg-muted py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-accent transition-all cursor-pointer"
           >
             Отмена
           </button>
           <button
             onClick={handleSave}
             disabled={isSaving || (selectedPreset === 'custom' && !customCommand.trim())}
-            className="flex-1 rounded-xl bg-white py-2.5 text-xs font-semibold text-black hover:bg-zinc-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-md"
+            className="flex-1 rounded-xl bg-primary py-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-md"
           >
             {isSaving ? (
               <Loader2 className="size-4 animate-spin mx-auto" />

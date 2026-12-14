@@ -82,7 +82,7 @@ const actionLabels: Record<string, string> = {
 
 const actionColors: Record<string, string> = {
   USER_LOGIN: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  USER_LOGOUT: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
+  USER_LOGOUT: 'bg-zinc-500/10 text-muted-foreground border-zinc-500/20',
   USER_REGISTER: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
   BALANCE_ADD: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
   BALANCE_SUBTRACT: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
@@ -343,7 +343,7 @@ export function AdminLogsTable() {
                             backgroundColor: 'rgba(255, 255, 255, 0.03)',
                           }}
                         >
-                          <div className={`p-1 rounded-md border ${actionColors[log.action] || 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'}`}>
+                          <div className={`p-1 rounded-md border ${actionColors[log.action] || 'bg-zinc-500/10 text-muted-foreground border-zinc-500/20'}`}>
                             {getActionIcon(log.action)}
                           </div>
                           <span className="text-foreground">
@@ -472,7 +472,7 @@ export function AdminLogsTable() {
             {/* Заголовок модалки */}
             <div className="flex items-center justify-between p-5 border-b border-border/60 bg-muted/20">
               <div className="flex items-center gap-2.5">
-                <div className={`p-2 rounded-xl border ${actionColors[selectedLog.action] || 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'}`}>
+                <div className={`p-2 rounded-xl border ${actionColors[selectedLog.action] || 'bg-zinc-500/10 text-muted-foreground border-zinc-500/20'}`}>
                   {getActionIcon(selectedLog.action)}
                 </div>
                 <div>
