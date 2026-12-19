@@ -1,8 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getAuthUser } from '@/lib/auth'
+import { adminLogger, logAdminAction } from '@/lib/admin-logger'
+import {
+  deletePterodactylUser,
+  deleteServer,
+  getPterodactylServersByUser,
+  getPterodactylErrorStatus,
+} from '@/lib/pterodactyl'
 import bcrypt from 'bcryptjs'
 import { cookies } from 'next/headers'
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function isNotFoundError(error: unknown): boolean {
+  return getPterodactylErrorStatus(error) === 404
+}
 
 export async function DELETE(request: NextRequest) {
   try {
@@ -20,7 +35,7 @@ export async function DELETE(request: NextRequest) {
 
     const user = await prisma.user.findUnique({ 
       where: { id: authUser.id },
-      select: { id: true, password: true, pterodactylId: true }
+      select: { id: true, email: true, password: true, pterodactylId: true }
     })
 
     if (!user) {
@@ -29,38 +44,122 @@ export async function DELETE(request: NextRequest) {
 
     const isValid = await bcrypt.compare(password, user.password)
     if (!isValid) {
+      await logAdminAction({
+        action: 'USER_DELETE',
+        description: `Неудачная попытка самостоятельного удаления аккаунта (неверный пароль): ${user.email}`,
+        userId: user.id,
+        metadata: { userId: user.id, email: user.email, success: false, reason: 'invalid_password' },
+      })
       return NextResponse.json({ error: 'Неверный пароль' }, { status: 400 })
     }
 
     const servers = await prisma.server.findMany({
-      where: { userId: user.id }
+      where: { userId: user.id },
+      select: { id: true, name: true, pterodactylId: true }
     })
 
-    for (const server of servers) {
-      if (server.pterodactylId) {
+    if (servers.length > 0) {
+      for (const server of servers) {
+        if (!server.pterodactylId) continue
+
         try {
-          await fetch(`${process.env.PTERODACTYL_URL}/api/application/servers/${server.pterodactylId}`, {
-            method: 'DELETE',
-            headers: {
-              'Authorization': `Bearer ${process.env.PTERODACTYL_API_KEY}`,
-              'Accept': 'application/json',
-            },
-          })
-        } catch {}
+          await deleteServer(server.pterodactylId)
+        } catch (error) {
+          if (!isNotFoundError(error)) {
+            await adminLogger.pterodactylActionFailed(
+              user.id,
+              user.email,
+              'account_delete',
+              `Не удалось удалить сервер "${server.name}" в Pterodactyl: ${getErrorMessage(error)}`,
+              {
+                stage: 'server_delete',
+                pterodactylId: user.pterodactylId,
+                serverId: server.id,
+                pterodactylServerId: server.pterodactylId,
+              }
+            )
+            return NextResponse.json({ error: `Не удалось удалить сервер "${server.name}" в панели Pterodactyl` }, { status: 502 })
+          }
+        }
+
+        await logAdminAction({
+          action: 'SERVER_DELETE',
+          description: `Удалён игровой сервер "${server.name}" при удалении аккаунта`,
+          userId: user.id,
+          metadata: {
+            serverId: server.id,
+            serverName: server.name,
+            pterodactylServerId: server.pterodactylId,
+            pterodactylUserId: user.pterodactylId,
+            source: 'full_account_delete',
+          }
+        })
       }
     }
 
     if (user.pterodactylId) {
       try {
-        await fetch(`${process.env.PTERODACTYL_URL}/api/application/users/${user.pterodactylId}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${process.env.PTERODACTYL_API_KEY}`,
-            'Accept': 'application/json',
-          },
-        })
-      } catch {}
+        const panelServers = await getPterodactylServersByUser(user.pterodactylId)
+        for (const server of panelServers) {
+          try {
+            await deleteServer(server.id)
+          } catch (error) {
+            if (!isNotFoundError(error)) {
+              await adminLogger.pterodactylActionFailed(
+                user.id,
+                user.email,
+                'account_delete',
+                `Не удалось удалить сервер "${server.name}" в Pterodactyl: ${getErrorMessage(error)}`,
+                {
+                  stage: 'server_delete',
+                  pterodactylId: user.pterodactylId,
+                  pterodactylServerId: server.id,
+                }
+              )
+              return NextResponse.json({ error: `Не удалось удалить сервер "${server.name}" в панели Pterodactyl` }, { status: 502 })
+            }
+          }
+
+          await logAdminAction({
+            action: 'SERVER_DELETE',
+            description: `Удалён игровой сервер "${server.name}" при удалении аккаунта`,
+            userId: user.id,
+            metadata: {
+              serverName: server.name,
+              pterodactylServerId: server.id,
+              pterodactylUserId: user.pterodactylId,
+              source: 'full_account_delete',
+            }
+          })
+        }
+
+        await deletePterodactylUser(user.pterodactylId)
+      } catch (error) {
+        if (!isNotFoundError(error)) {
+          await adminLogger.pterodactylActionFailed(
+            user.id,
+            user.email,
+            'account_delete',
+            `Не удалось удалить аккаунт Pterodactyl: ${getErrorMessage(error)}`,
+            {
+              stage: 'user_delete',
+              pterodactylId: user.pterodactylId,
+            }
+          )
+          return NextResponse.json({ error: 'Не удалось удалить аккаунт в панели Pterodactyl' }, { status: 502 })
+        }
+      }
+
+      await adminLogger.pterodactylAccountDelete(user.id, user.email, user.pterodactylId, {
+        source: 'full_account_delete',
+      })
     }
+
+    await adminLogger.userSelfDelete(user.id, user.email, {
+      success: true,
+      pterodactylId: user.pterodactylId,
+      deletedServers: servers.length,
+    })
 
     await prisma.server.deleteMany({ where: { userId: user.id } })
     await prisma.transaction.deleteMany({ where: { userId: user.id } })

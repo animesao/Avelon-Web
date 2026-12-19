@@ -141,7 +141,9 @@ async function pterodactylFetch<T>(endpoint: string, options: RequestInit = {}):
       errorMessage += ` - ${errorText.substring(0, 200)}`
       console.error('[Pterodactyl Error] Raw response:', errorText.substring(0, 500))
     }
-    throw new Error(errorMessage)
+    const error = new Error(errorMessage) as Error & { status?: number }
+    error.status = response.status
+    throw error
   }
 
   if (response.status === 204) {
@@ -285,6 +287,29 @@ export async function updatePterodactylUserPassword(userId: number, password: st
   
   console.log('[Pterodactyl] Password updated successfully for user:', response.attributes.username)
   return response.attributes
+}
+
+export async function deletePterodactylUser(userId: number): Promise<void> {
+  await pterodactylFetch(`/users/${userId}`, { method: 'DELETE' })
+}
+
+export async function getPterodactylServersByUser(userId: number): Promise<PterodactylServer[]> {
+  const allServers: PterodactylServer[] = []
+  let page = 1
+  let totalPages = 1
+
+  do {
+    const response = await pterodactylFetch<PterodactylListResponse<PterodactylServer>>(
+      `/servers?page=${page}&per_page=100`
+    )
+    if (response?.data && Array.isArray(response.data)) {
+      allServers.push(...response.data.map(item => item.attributes))
+    }
+    totalPages = response?.meta?.pagination?.total_pages || 1
+    page++
+  } while (page <= totalPages)
+
+  return allServers.filter(server => server.user === userId)
 }
 
 export async function getPterodactylServers(): Promise<PterodactylServer[]> {
@@ -479,6 +504,14 @@ export async function createServer(params: {
 export async function deleteServer(serverId: number, force: boolean = false): Promise<void> {
   const endpoint = force ? `/servers/${serverId}/force` : `/servers/${serverId}`
   await pterodactylFetch(endpoint, { method: 'DELETE' })
+}
+
+export function getPterodactylErrorStatus(error: unknown): number | undefined {
+  if (error && typeof error === 'object' && 'status' in error) {
+    const status = (error as { status?: unknown }).status
+    if (typeof status === 'number') return status
+  }
+  return undefined
 }
 
 export async function suspendServer(serverId: number): Promise<void> {

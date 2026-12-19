@@ -19,6 +19,7 @@ export default function SettingsPage() {
       onShowPasswordModal={ctx.onShowPasswordModal}
       onCopyToClipboard={ctx.onCopyToClipboard}
       onShowDeleteAccountModal={ctx.onShowDeleteAccountModal}
+      onShowDeletePteroAccountModal={ctx.onShowDeletePteroAccountModal}
       onResendVerification={ctx.onResendVerification}
       verificationLoading={ctx.verificationLoading}
     />

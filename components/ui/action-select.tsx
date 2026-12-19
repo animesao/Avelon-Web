@@ -48,6 +48,11 @@ const actionLabels: Record<string, string> = {
   LOCATION_CREATE: 'Создание локации',
   LOCATION_UPDATE: 'Изменение локации',
   LOCATION_DELETE: 'Удаление локации',
+  PTERODACTYL_ACCOUNT_CREATE: 'Создание аккаунта Pterodactyl',
+  PTERODACTYL_ACCOUNT_LINK: 'Привязка аккаунта Pterodactyl',
+  PTERODACTYL_PASSWORD_RESET: 'Сброс пароля Pterodactyl',
+  PTERODACTYL_ACCOUNT_DELETE: 'Удаление аккаунта Pterodactyl',
+  PTERODACTYL_ACTION_FAILED: 'Ошибка операции Pterodactyl',
 }
 
 const getActionIcon = (action: string) => {
@@ -56,6 +61,7 @@ const getActionIcon = (action: string) => {
   if (action.includes('REGISTER')) return <Plus className="size-4 text-blue-500" />
   if (action.includes('BALANCE')) return <Wallet className="size-4 text-amber-500" />
   if (action.includes('LOCATION')) return <Server className="size-4 text-emerald-500" />
+  if (action.includes('PTERODACTYL')) return <Server className="size-4 text-cyan-500" />
   if (action.includes('DEDICATED') || action.includes('DOMAIN') || action.includes('STORAGEBOX')) return <Server className="size-4 text-sky-500" />
   if (action.includes('SERVER') || action.includes('VDS')) return <Server className="size-4 text-purple-500" />
   if (action.includes('ADMIN')) return <Shield className="size-4 text-red-500" />
@@ -72,6 +78,7 @@ const getActionGroup = (action: string) => {
   if (action.includes('ADMIN')) return 'Администраторы'
   if (action.includes('BALANCE')) return 'Баланс'
   if (action.includes('LOCATION')) return 'Локации'
+  if (action.includes('PTERODACTYL')) return 'Pterodactyl'
   if (action.includes('DEDICATED') || action.includes('DOMAIN') || action.includes('STORAGEBOX')) return 'Доп. сервисы'
   if (action.includes('SERVER') || action.includes('VDS')) return 'Серверы'
   if (action.includes('PLAN')) return 'Планы'

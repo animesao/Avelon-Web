@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { createInvoice } from "@/lib/crystalpay"
-import { getJwtSecret } from "@/lib/auth"
+import { getJwtSecret, isUserBanned } from "@/lib/auth"
 import jwt from "jsonwebtoken"
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://ayeronode.pw"
@@ -20,6 +20,10 @@ export async function POST(request: NextRequest) {
       userId = decoded.userId
     } catch {
       return NextResponse.json({ error: "Не авторизован" }, { status: 401 })
+    }
+
+    if (await isUserBanned(userId)) {
+      return NextResponse.json({ error: "Аккаунт заблокирован" }, { status: 403 })
     }
 
     const body = await request.json()

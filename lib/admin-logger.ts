@@ -38,6 +38,11 @@ export type AdminLogAction =
   | 'LOCATION_CREATE'
   | 'LOCATION_UPDATE'
   | 'LOCATION_DELETE'
+  | 'PTERODACTYL_ACCOUNT_CREATE'
+  | 'PTERODACTYL_ACCOUNT_LINK'
+  | 'PTERODACTYL_PASSWORD_RESET'
+  | 'PTERODACTYL_ACCOUNT_DELETE'
+  | 'PTERODACTYL_ACTION_FAILED'
 
 interface LogParams {
   action: AdminLogAction
@@ -264,5 +269,59 @@ export const adminLogger = {
       adminId,
       userId: targetUserId,
       metadata: { targetUserId, changes }
+    }),
+
+  userSelfDelete: (userId: string, email: string, metadata?: Record<string, any>) =>
+    logAdminAction({
+      action: 'USER_DELETE',
+      description: `Пользователь самостоятельно удалил аккаунт: ${email} (${userId})`,
+      userId,
+      metadata: { userId, email, selfDelete: true, ...metadata }
+    }),
+
+  pterodactylAccountCreate: (userId: string, email: string, pterodactylId: number, username: string) =>
+    logAdminAction({
+      action: 'PTERODACTYL_ACCOUNT_CREATE',
+      description: `Создан аккаунт Pterodactyl: ${username} (${email}, panel ID: ${pterodactylId})`,
+      userId,
+      metadata: { pterodactylId, email, username }
+    }),
+
+  pterodactylAccountLink: (userId: string, email: string, pterodactylId: number, username: string) =>
+    logAdminAction({
+      action: 'PTERODACTYL_ACCOUNT_LINK',
+      description: `Привязан существующий аккаунт Pterodactyl: ${username} (${email}, panel ID: ${pterodactylId})`,
+      userId,
+      metadata: { pterodactylId, email, username }
+    }),
+
+  pterodactylPasswordReset: (userId: string, email: string, pterodactylId: number) =>
+    logAdminAction({
+      action: 'PTERODACTYL_PASSWORD_RESET',
+      description: `Сброшен пароль от панели Pterodactyl: ${email} (panel ID: ${pterodactylId})`,
+      userId,
+      metadata: { pterodactylId, email }
+    }),
+
+  pterodactylAccountDelete: (userId: string, email: string, pterodactylId: number, metadata?: Record<string, any>) =>
+    logAdminAction({
+      action: 'PTERODACTYL_ACCOUNT_DELETE',
+      description: `Удалён аккаунт Pterodactyl: ${email} (panel ID: ${pterodactylId})`,
+      userId,
+      metadata: { pterodactylId, email, ...metadata }
+    }),
+
+  pterodactylActionFailed: (
+    userId: string | undefined,
+    email: string,
+    operation: string,
+    reason: string,
+    metadata?: Record<string, any>
+  ) =>
+    logAdminAction({
+      action: 'PTERODACTYL_ACTION_FAILED',
+      description: `Ошибка операции Pterodactyl (${operation}) для ${email}: ${reason}`,
+      userId,
+      metadata: { operation, email, reason, ...metadata }
     })
 }

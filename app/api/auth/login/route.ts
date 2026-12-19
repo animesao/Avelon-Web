@@ -67,6 +67,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Неверный email или пароль' }, { status: 401 })
     }
 
+    if (user.isBanned) {
+      createAuditLog(request, 'LOGIN_BLOCKED', {
+        userId: user.id,
+        details: { reason: 'banned' },
+        success: false,
+      })
+      const banReason = user.banReason?.trim()
+      return NextResponse.json({
+        error: banReason ? `Аккаунт заблокирован. Причина: ${banReason}` : 'Аккаунт заблокирован',
+        banned: true,
+        reason: banReason || null,
+      }, { status: 403 })
+    }
+
     // Если у пользователя подключена двухфакторная аутентификация (2FA)
     if (user.twoFactorEnabled && user.twoFactorSecret) {
       const tempToken = jwt.sign(

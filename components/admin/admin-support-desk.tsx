@@ -153,7 +153,11 @@ export function AdminSupportDesk() {
 
       const data = await res.json()
       if (res.ok) {
-        notify.success(`Ответ успешно отправлен на ${selectedMessage.senderEmail}!`)
+        if (data.warning) {
+          notify.error(data.warning)
+        } else {
+          notify.success(`Ответ успешно отправлен на ${selectedMessage.senderEmail}!`)
+        }
         setSelectedMessage(data.message)
         setReplyText("")
         fetchMessages()

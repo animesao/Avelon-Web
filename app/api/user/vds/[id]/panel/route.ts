@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken'
 import { prisma } from '@/lib/db'
 import { getVMManager6API } from '@/vm6/vmmanager6'
 import { getVMManager6RentalByServerId } from '@/vm6/vmmanager6-rentals'
-import { getJwtSecret } from '@/lib/auth'
+import { getJwtSecret, isUserBanned } from '@/lib/auth'
 
 const VMMANAGER_PANEL_URL = process.env.VMMANAGER6_PANEL_URL || 'https://vmmanager.space'
 
@@ -18,11 +18,13 @@ interface AuthPayload {
   role: string
 }
 
-function getAuthFromRequest(request: NextRequest): AuthPayload | null {
+async function getAuthFromRequest(request: NextRequest): Promise<AuthPayload | null> {
   try {
     const token = request.cookies.get('auth-token')?.value
     if (!token) return null
-    return jwt.verify(token, getJwtSecret()) as AuthPayload
+    const payload = jwt.verify(token, getJwtSecret()) as AuthPayload
+    if (await isUserBanned(payload.userId)) return null
+    return payload
   } catch {
     return null
   }
@@ -33,7 +35,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = getAuthFromRequest(request)
+  const auth = await getAuthFromRequest(request)
   if (!auth) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
@@ -108,7 +110,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = getAuthFromRequest(request)
+  const auth = await getAuthFromRequest(request)
   if (!auth) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }

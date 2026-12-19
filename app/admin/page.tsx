@@ -5,17 +5,17 @@ import { createPortal } from "react-dom"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { notify } from "@/lib/notify"
-import { Logo } from "@/components/logo"
-import { ThemeToggle } from "@/components/theme-toggle"
 import { 
   Settings, Users, Server, CreditCard, Database, RefreshCw,
   CheckCircle, XCircle, Plus, Trash2, Edit, Save, X, Eye, EyeOff,
   Globe, Cpu, HardDrive, MemoryStick, Link2, Unlink, Home, Search,
-  Zap, Shield, LogOut, Wallet, AlertCircle,
+  Zap, Shield, Wallet, AlertCircle,
   Activity, Cloud, Mail, FileText, BarChart3, Heart, Target,
-  Menu, Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift, Headphones, Sliders, ArrowRightLeft, ExternalLink
+  Bell, Clock, Code, ChevronDown, Check, Archive, Radio, Gift, Headphones, Sliders, ArrowRightLeft, ExternalLink, Ban, ShieldCheck
 } from "lucide-react"
-import { AdminSidebar } from "./_components/admin-sidebar"
+import { AdminHeader } from "./_components/admin-header"
+import { AdminExpiringTab } from "./_components/admin-expiring-tab"
+import { AdminUserCard } from "./_components/admin-user-card"
 import { AdminNotificationsTab } from "./_components/admin-notifications-tab"
 import { SettingsTab } from "@/components/admin/settings-tab"
 import { UserLimitsModal } from "@/components/admin/user-limits-modal"
@@ -29,8 +29,9 @@ import { AdminPlansTab } from "./_components/admin-plans-tab"
 import { AdminVdsStockTab } from "./_components/admin-vds-stock-tab"
 import { AdminSupportDesk } from "@/components/admin/admin-support-desk"
 import { DURATION_UNITS, formatDurationRu } from "@/lib/duration"
+import { isStaffRole, roleLabel } from "@/lib/roles"
 
-type Tab = "dashboard" | "users" | "servers" | "plans" | "vds-stock" | "locations" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
+type Tab = "dashboard" | "users" | "servers" | "expiring" | "plans" | "vds-stock" | "locations" | "promos" | "pterodactyl" | "vmmanager" | "dedicated" | "domains" | "storagebox" | "status" | "support" | "smtp" | "logs" | "notifications" | "settings"
 
 interface User {
   id: string
@@ -40,6 +41,8 @@ interface User {
   role: string
   pterodactylId: number | null
   emailVerified: boolean
+  isBanned?: boolean
+  banReason?: string | null
   createdAt: string
   _count: { servers: number; transactions: number }
 }
@@ -157,6 +160,7 @@ interface ServiceStatus {
 export default function AdminPage() {
   const router = useRouter()
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null)
+  const [adminRole, setAdminRole] = useState<string>("ADMIN")
   const [activeTab, setActiveTab] = useState<Tab>("dashboard")
   const [pterodactylConnected, setPterodactylConnected] = useState<boolean | null>(null)
   const [pterodactylError, setPterodactylError] = useState<string | null>(null)
@@ -167,7 +171,6 @@ export default function AdminPage() {
   const [eggs, setEggs] = useState<Egg[]>([])
   const [nodes, setNodes] = useState<Node[]>([])
   const [searchQuery, setSearchQuery] = useState("")
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [promos, setPromos] = useState<PromoCode[]>([])
   const [showNewPromo, setShowNewPromo] = useState(false)
   const [editingPromo, setEditingPromo] = useState<PromoCode | null>(null)
@@ -184,6 +187,8 @@ export default function AdminPage() {
   const [syncingStatuses, setSyncingStatuses] = useState(false)
   
   const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [cardUser, setCardUser] = useState<User | null>(null)
+  const [usersPage, setUsersPage] = useState(1)
   const [limitsUser, setLimitsUser] = useState<User | null>(null)
   const [grantUser, setGrantUser] = useState<User | null>(null)
   const [grantPlanId, setGrantPlanId] = useState("")
@@ -208,6 +213,10 @@ export default function AdminPage() {
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    setUsersPage(1)
+  }, [searchQuery])
 
   useEffect(() => {
     if (editingStatus) {
@@ -250,7 +259,7 @@ export default function AdminPage() {
   const [bulkTransferLoading, setBulkTransferLoading] = useState<boolean>(false)
 
   useEffect(() => {
-    if (showNewStatus || editingStatus || editingNode || editingPromo || transferModalServer || bulkTransferModalOpen) {
+    if (showNewStatus || editingStatus || editingNode || editingPromo || transferModalServer || bulkTransferModalOpen || cardUser) {
       document.body.style.overflow = "hidden"
     } else {
       document.body.style.overflow = ""
@@ -258,7 +267,7 @@ export default function AdminPage() {
     return () => {
       document.body.style.overflow = ""
     }
-  }, [showNewStatus, editingStatus, editingNode, editingPromo, transferModalServer, bulkTransferModalOpen])
+  }, [showNewStatus, editingStatus, editingNode, editingPromo, transferModalServer, bulkTransferModalOpen, cardUser])
   const [selectedCountryCode, setSelectedCountryCode] = useState<string>('')
   const [selectedNodeType, setSelectedNodeType] = useState<'MINECRAFT' | 'CODING' | 'ALL'>('MINECRAFT')
   
@@ -338,7 +347,6 @@ export default function AdminPage() {
     { id: "servers" as Tab, icon: Server, label: "Серверы" },
     { id: "plans" as Tab, icon: CreditCard, label: "Тарифы" },
     { id: "pterodactyl" as Tab, icon: Database, label: "Pterodactyl" },
-    { id: "vmmanager" as Tab, icon: Cloud, label: "VmManager" },
     { id: "dedicated" as Tab, icon: HardDrive, label: "Дедики" },
     { id: "domains" as Tab, icon: Globe, label: "Домены" },
     { id: "storagebox" as Tab, icon: HardDrive, label: "StorageBox" },
@@ -385,7 +393,18 @@ export default function AdminPage() {
   }
 
   const loadUsers = async () => { try { const r = await fetch('/api/admin/users'); const d = await r.json(); if (Array.isArray(d)) { setUsers(d); return true } } catch {} return false }
-  const loadPlans = async () => { try { const r = await fetch('/api/admin/plans'); const d = await r.json(); if (Array.isArray(d)) { setPlans(d.sort((a: Plan, b: Plan) => a.sortOrder - b.sortOrder)); return true } } catch {} return false }
+  const loadPlans = async () => {
+    try {
+      const r = await fetch('/api/admin/plans')
+      const d = await r.json()
+      const list = Array.isArray(d) ? d : Array.isArray(d?.plans) ? d.plans : null
+      if (list) {
+        setPlans([...list].sort((a: Plan, b: Plan) => a.sortOrder - b.sortOrder))
+        return true
+      }
+    } catch {}
+    return false
+  }
   const loadServers = async () => {
     try {
       const r = await fetch('/api/admin/servers', { cache: 'no-store' })
@@ -847,12 +866,20 @@ export default function AdminPage() {
           return
         }
         const data = await res.json()
-        if (data.user?.role !== 'ADMIN') {
+        const role = data.user?.role
+        if (!isStaffRole(role)) {
           setIsAuthorized(false)
           router.push('/client')
           return
         }
+        setAdminRole(role)
         setIsAuthorized(true)
+
+        if (role === 'SUPPORT') {
+          setActiveTab('support')
+          return
+        }
+
         checkPterodactyl(); loadUsers(); loadPlans(); loadCategoriesConfig(); loadServers(); loadEggs(); loadNodes(); loadPromos(); loadGlobalDiscount(); initServiceStatuses(); loadSmtpSettings(); checkVmManager(); loadVmHosts(); loadVmRentals(); loadVmNodes(); loadVmOsImages(); loadVmClusters(); loadVmPresets(); loadVmIpPools(); loadVdsCurrentCores(); loadDiscordWebhook()
       } catch {
         setIsAuthorized(false)
@@ -869,6 +896,37 @@ export default function AdminPage() {
       if (r.ok) { loadUsers(); notify.success('Пользователь удалён') }
       else { const d = await r.json(); notify.error(d.error || 'Ошибка при удалении') }
     } catch { notify.error('Ошибка при удалении') }
+  }
+
+  const toggleUserBan = async (user: User) => {
+    const next = !user.isBanned
+    let reason = user.banReason || ''
+
+    if (next) {
+      const input = prompt(`Причина блокировки ${user.email}:`, reason)
+      if (input === null) return
+      reason = input.trim()
+      if (!confirm(`Заблокировать пользователя ${user.email}? Он не сможет войти в аккаунт.`)) return
+    } else {
+      if (!confirm(`Разблокировать пользователя ${user.email}?`)) return
+    }
+
+    try {
+      const r = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id, isBanned: next, banReason: next ? reason : null }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (r.ok) {
+        notify.success(next ? 'Пользователь заблокирован' : 'Пользователь разблокирован')
+        await loadUsers()
+      } else {
+        notify.error(d.error || 'Не удалось изменить блокировку')
+      }
+    } catch {
+      notify.error('Ошибка сети')
+    }
   }
 
   const generateRandomPassword = () => {
@@ -891,7 +949,7 @@ export default function AdminPage() {
       if (editingUserForm.email !== editingUser.email) updateData.email = editingUserForm.email
       if (editingUserForm.newPassword) updateData.password = editingUserForm.newPassword
       if (editingUserForm.balance !== editingUser.balance) updateData.balance = editingUserForm.balance
-      if (editingUserForm.role !== editingUser.role) updateData.role = editingUserForm.role
+      if (adminRole === 'ADMIN' && editingUserForm.role !== editingUser.role) updateData.role = editingUserForm.role
       
       if (Object.keys(updateData).length === 0) {
         notify.error('Нет изменений')
@@ -1207,6 +1265,11 @@ export default function AdminPage() {
   }
   const activeServers = servers.filter(s => s.status !== 'DELETED').length
   const totalRevenue = servers.filter(s => s.status === 'ACTIVE').reduce((acc, s) => acc + s.plan.price, 0)
+  const filteredUsers = users.filter(u => !searchQuery || u.email.toLowerCase().includes(searchQuery.toLowerCase()) || u.name?.toLowerCase().includes(searchQuery.toLowerCase()))
+  const USERS_PER_PAGE = 20
+  const usersPageCount = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE))
+  const safeUsersPage = Math.min(usersPage, usersPageCount)
+  const pagedUsers = filteredUsers.slice((safeUsersPage - 1) * USERS_PER_PAGE, safeUsersPage * USERS_PER_PAGE)
 
   if (isAuthorized === null) {
     return (
@@ -1225,49 +1288,17 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Мобильная верхняя панель (скрыта на экранах >= lg) */}
-      <div className="lg:hidden fixed top-0 inset-x-0 h-14 border-b border-border/60 bg-background/85 backdrop-blur-md z-30 px-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setMobileMenuOpen(true)}
-            className="size-9 rounded-xl border border-border/60 bg-accent/50 flex items-center justify-center text-foreground hover:bg-accent cursor-pointer"
-            title="Открыть меню"
-          >
-            <Menu className="size-4" />
-          </button>
-          <Link href="/" className="flex items-center gap-2">
-            <Logo className="size-6 text-foreground" />
-            <span className="font-heading font-bold text-sm text-foreground">AyeroNode</span>
-            <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[9px] font-semibold uppercase">
-              Admin
-            </span>
-          </Link>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Link
-            href="/client"
-            className="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-accent"
-            title="Клиентская панель"
-          >
-            <LogOut className="size-4" />
-          </Link>
-        </div>
-      </div>
-
-      {/* Боковое меню слева (Left Sidebar) */}
-      <AdminSidebar
+      <AdminHeader
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        mobileOpen={mobileMenuOpen}
-        setMobileOpen={setMobileMenuOpen}
+        role={adminRole}
       />
 
       {/* Основной контент */}
-      <main className="flex-1 lg:pl-64 min-w-0 min-h-screen pt-16 lg:pt-0 pb-12 transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="lg:pl-72 min-w-0 min-h-screen pb-12">
+        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
         {activeTab === "dashboard" && (
           <div className="space-y-6">
@@ -1286,7 +1317,7 @@ export default function AdminPage() {
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm flex flex-col items-center justify-center">
                 <div className="relative size-40 mb-3">
                   <svg className="size-full transform -rotate-90" viewBox="0 0 120 120">
                     <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-border" />
@@ -1311,7 +1342,7 @@ export default function AdminPage() {
                 <p className="text-xs text-muted-foreground font-medium">пользователей</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm flex flex-col items-center justify-center">
                 <div className="relative size-40 mb-3">
                   <svg className="size-full transform -rotate-90" viewBox="0 0 120 120">
                     <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-border" />
@@ -1336,7 +1367,7 @@ export default function AdminPage() {
                 <p className="text-xs text-muted-foreground font-medium">серверов</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm flex flex-col items-center justify-center">
                 <div className="relative size-40 mb-3">
                   <svg className="size-full transform -rotate-90" viewBox="0 0 120 120">
                     <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-border" />
@@ -1361,7 +1392,7 @@ export default function AdminPage() {
                 <p className="text-xs text-muted-foreground font-medium">тарифов</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm flex flex-col items-center justify-center">
                 <div className="relative size-40 mb-3">
                   <svg className="size-full transform -rotate-90" viewBox="0 0 120 120">
                     <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-border" />
@@ -1388,7 +1419,7 @@ export default function AdminPage() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-muted-foreground font-medium">Платящих клиентов</span>
                   <Users className="size-4 text-blue-500" />
@@ -1397,7 +1428,7 @@ export default function AdminPage() {
                 <p className="text-xs text-muted-foreground mt-1">{Math.round((users.filter(u => u._count.servers > 0).length / users.length) * 100)}% от всех</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-muted-foreground font-medium">Всего выручка</span>
                   <Wallet className="size-4 text-amber-500" />
@@ -1406,7 +1437,7 @@ export default function AdminPage() {
                 <p className="text-xs text-muted-foreground mt-1">в год</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-muted-foreground font-medium">Активных серверов</span>
                   <Server className="size-4 text-emerald-500" />
@@ -1415,7 +1446,7 @@ export default function AdminPage() {
                 <p className="text-xs text-muted-foreground mt-1">{Math.round((servers.filter(s => s.status === 'ACTIVE').length / servers.filter(s => s.status !== 'DELETED').length) * 100)}% активных</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-muted-foreground font-medium">Средний тариф</span>
                   <CreditCard className="size-4 text-violet-500" />
@@ -1424,7 +1455,7 @@ export default function AdminPage() {
                 <p className="text-xs text-muted-foreground mt-1">в месяц</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-muted-foreground font-medium">Ядра</span>
                   <Zap className="size-4 text-yellow-500" />
@@ -1433,7 +1464,7 @@ export default function AdminPage() {
                 <p className="text-xs text-muted-foreground mt-1">активных / {eggs.length}</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-muted-foreground font-medium">Ноды</span>
                   <Globe className="size-4 text-cyan-500" />
@@ -1444,7 +1475,7 @@ export default function AdminPage() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border border-border bg-card p-5">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-muted-foreground">Pterodactyl</span>
                   <Shield className="size-4 text-muted-foreground" />
@@ -1455,7 +1486,7 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-5">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-muted-foreground">Ожидающих серверов</span>
                   <RefreshCw className="size-4 text-muted-foreground" />
@@ -1463,7 +1494,7 @@ export default function AdminPage() {
                 <p className="text-xl font-bold text-foreground">{servers.filter(s => s.status === 'PENDING' || s.status === 'INSTALLING').length}</p>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-5">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-muted-foreground">Приостановленных</span>
                   <AlertCircle className="size-4 text-muted-foreground" />
@@ -1472,7 +1503,7 @@ export default function AdminPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <h3 className="font-medium text-foreground">Последние серверы</h3>
                 <button onClick={() => setActiveTab("servers")} className="text-sm text-primary hover:underline">Все →</button>
@@ -1502,7 +1533,7 @@ export default function AdminPage() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="font-heading text-2xl font-bold text-foreground">{users.filter(u => !searchQuery || u.email.toLowerCase().includes(searchQuery.toLowerCase()) || u.name?.toLowerCase().includes(searchQuery.toLowerCase())).length} пользователей</h1>
+                <h1 className="font-heading text-2xl font-bold text-foreground">{filteredUsers.length} пользователей</h1>
                 <p className="text-sm text-muted-foreground">Всего: {users.length}</p>
               </div>
               <button onClick={() => { loadUsers(); notify.success('Список пользователей обновлён') }} className="size-9 rounded-xl bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
@@ -1522,17 +1553,31 @@ export default function AdminPage() {
             </div>
             
             <div className="space-y-2">
-              {users.filter(u => !searchQuery || u.email.toLowerCase().includes(searchQuery.toLowerCase()) || u.name?.toLowerCase().includes(searchQuery.toLowerCase())).map((user) => (
+              {pagedUsers.map((user) => (
                 <div key={user.id} className="flex items-center justify-between px-4 py-3 rounded-lg border border-border bg-card/50 hover:bg-card hover:border-primary/30 transition-all group">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <button
+                    onClick={() => setCardUser(user)}
+                    className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
+                    title="Открыть карточку клиента"
+                  >
                     <div className="size-9 rounded-lg flex items-center justify-center text-muted-foreground flex-shrink-0 border border-border">
-                      {user.role === 'ADMIN' ? <Shield className="size-4 text-muted-foreground" /> : <Users className="size-4 text-muted-foreground" />}
+                      {['ADMIN', 'CURATOR', 'SUPPORT'].includes(user.role) ? <ShieldCheck className="size-4 text-muted-foreground" /> : <Users className="size-4 text-muted-foreground" />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{user.name || user.email}</p>
-                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                        {user.isBanned && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-500 font-bold flex-shrink-0"
+                            title={user.banReason || 'Пользователь заблокирован'}
+                          >
+                            BAN
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </button>
 
                   <div className="flex items-center gap-4 mx-4 text-xs text-muted-foreground flex-shrink-0">
                     <div className="flex items-center gap-1">
@@ -1557,11 +1602,26 @@ export default function AdminPage() {
                       )}
                     </div>
                     <div>
-                      <span className={`text-xs px-2 py-1 rounded font-medium ${user.role === 'ADMIN' ? 'bg-red-500/20 text-red-500' : 'bg-emerald-500/20 text-emerald-500'}`}>{user.role}</span>
+                      <span className={`text-xs px-2 py-1 rounded font-medium ${
+                        user.role === 'ADMIN'
+                          ? 'bg-red-500/20 text-red-500'
+                          : user.role === 'CURATOR'
+                            ? 'bg-violet-500/20 text-violet-400'
+                            : user.role === 'SUPPORT'
+                              ? 'bg-sky-500/20 text-sky-400'
+                              : 'bg-emerald-500/20 text-emerald-500'
+                      }`}>{user.role}</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1 flex-shrink-0">
+                    <button
+                      onClick={() => setCardUser(user)}
+                      className="size-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-all"
+                      title="Карточка клиента"
+                    >
+                      <Eye className="size-4" />
+                    </button>
                     <button 
                       onClick={() => setLimitsUser(user)} 
                       className="size-8 rounded-lg hover:bg-primary/20 flex items-center justify-center text-muted-foreground hover:text-primary transition-all" 
@@ -1581,26 +1641,82 @@ export default function AdminPage() {
                     >
                       <Gift className="size-4" />
                     </button>
-                    <button onClick={() => handleEditUserOpen(user)} className="size-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-all" title="Редактировать">
-                      <Edit className="size-4" />
-                    </button>
+                    {(adminRole === 'ADMIN' || user.role === 'USER') && (
+                      <button onClick={() => handleEditUserOpen(user)} className="size-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-all" title="Редактировать">
+                        <Edit className="size-4" />
+                      </button>
+                    )}
                     {!user.emailVerified && (
                       <button onClick={() => verifyUserEmail(user.id)} className="size-8 rounded-lg hover:bg-emerald-500/20 flex items-center justify-center text-card-foreground hover:text-emerald-500 transition-all" title="Верифицировать email">
                         <Mail className="size-4" />
                       </button>
                     )}
-                    <button onClick={() => deleteUser(user.id)} className="size-8 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-card-foreground hover:text-red-500 transition-all" title="Удалить">
-                      <Trash2 className="size-4" />
-                    </button>
+                    {user.role !== 'ADMIN' && (adminRole === 'ADMIN' || user.role === 'USER') && (
+                      <button
+                        onClick={() => toggleUserBan(user)}
+                        className={`size-8 rounded-lg flex items-center justify-center transition-all ${user.isBanned ? 'hover:bg-emerald-500/20 text-emerald-500' : 'hover:bg-red-500/20 text-muted-foreground hover:text-red-500'}`}
+                        title={user.isBanned ? 'Разблокировать' : 'Заблокировать'}
+                      >
+                        {user.isBanned ? <ShieldCheck className="size-4" /> : <Ban className="size-4" />}
+                      </button>
+                    )}
+                    {(adminRole === 'ADMIN' || user.role === 'USER') && (
+                      <button onClick={() => deleteUser(user.id)} className="size-8 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-card-foreground hover:text-red-500 transition-all" title="Удалить">
+                        <Trash2 className="size-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
 
-            {users.filter(u => !searchQuery || u.email.toLowerCase().includes(searchQuery.toLowerCase()) || u.name?.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 && (
-              <div className="rounded-2xl border border-border bg-card px-5 py-12 text-center text-muted-foreground">
+            {filteredUsers.length === 0 && (
+              <div className="rounded-2xl border border-border/80 bg-card/80 px-5 py-12 text-center text-muted-foreground">
                 <Users className="size-12 mx-auto mb-3 opacity-50" />
                 <p>Пользователи не найдены</p>
+              </div>
+            )}
+
+            {filteredUsers.length > 0 && usersPageCount > 1 && (
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <p className="text-xs text-muted-foreground">
+                  Страница {safeUsersPage} из {usersPageCount} • показано {pagedUsers.length} из {filteredUsers.length}
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
+                    disabled={safeUsersPage <= 1}
+                    className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-medium text-foreground hover:bg-accent disabled:opacity-40 transition-all"
+                  >
+                    Назад
+                  </button>
+                  {Array.from({ length: usersPageCount }, (_, i) => i + 1)
+                    .filter((page) => page === 1 || page === usersPageCount || Math.abs(page - safeUsersPage) <= 2)
+                    .map((page, index, list) => (
+                      <span key={page} className="flex items-center gap-1.5">
+                        {index > 0 && page - list[index - 1] > 1 && (
+                          <span className="text-xs text-muted-foreground px-1">…</span>
+                        )}
+                        <button
+                          onClick={() => setUsersPage(page)}
+                          className={`size-7 rounded-lg text-xs font-semibold transition-all ${
+                            page === safeUsersPage
+                              ? "bg-foreground text-background"
+                              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      </span>
+                    ))}
+                  <button
+                    onClick={() => setUsersPage((p) => Math.min(usersPageCount, p + 1))}
+                    disabled={safeUsersPage >= usersPageCount}
+                    className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-medium text-foreground hover:bg-accent disabled:opacity-40 transition-all"
+                  >
+                    Вперёд
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1656,7 +1772,7 @@ export default function AdminPage() {
               </div>
             </div>
             
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border bg-accent/30">
@@ -1764,6 +1880,10 @@ export default function AdminPage() {
         )}
 
 
+        {activeTab === "expiring" && (
+          <AdminExpiringTab />
+        )}
+
         {activeTab === "plans" && (
           <AdminPlansTab />
         )}
@@ -1791,7 +1911,7 @@ export default function AdminPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="rounded-2xl border border-border/80 bg-card/80 p-5 shadow-sm">
               {pterodactylConnected === null ? (
                 <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-accent/50 w-fit">
                   <RefreshCw className="size-5 text-muted-foreground animate-spin" />
@@ -1817,7 +1937,7 @@ export default function AdminPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <h3 className="font-medium text-foreground">Ноды</h3>
                 <span className="text-xs text-muted-foreground">{nodes.length} всего</span>
@@ -1871,7 +1991,7 @@ export default function AdminPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <h3 className="font-medium text-foreground">Ядра / Eggs</h3>
                 <span className="text-xs text-muted-foreground">{eggs.length} всего</span>
@@ -1937,7 +2057,7 @@ export default function AdminPage() {
 
             {/* Stats */}
             <div className="grid gap-4 md:grid-cols-4">
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center gap-3">
                   <div className="size-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
                     <Server className="size-5 text-blue-500" />
@@ -1948,7 +2068,7 @@ export default function AdminPage() {
                   </div>
                 </div>
               </div>
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center gap-3">
                   <div className="size-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
                     <Cpu className="size-5 text-emerald-500" />
@@ -1959,7 +2079,7 @@ export default function AdminPage() {
                   </div>
                 </div>
               </div>
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center gap-3">
                   <div className="size-10 rounded-xl bg-violet-500/10 flex items-center justify-center">
                     <HardDrive className="size-5 text-violet-500" />
@@ -1970,7 +2090,7 @@ export default function AdminPage() {
                   </div>
                 </div>
               </div>
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
                 <div className="flex items-center gap-3">
                   <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
                     <AlertCircle className="size-5 text-amber-500" />
@@ -2002,7 +2122,7 @@ export default function AdminPage() {
             )}
 
             {/* VDS Servers Table */}
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
               <div className="p-4 border-b border-border">
                 <h3 className="font-heading font-bold text-foreground">VDS Серверы</h3>
               </div>
@@ -2118,7 +2238,7 @@ export default function AdminPage() {
             </div>
 
             {/* Rentals Table */}
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
               <div className="p-4 border-b border-border">
                 <h3 className="font-heading font-bold text-foreground">Аренды VDS</h3>
               </div>
@@ -2187,7 +2307,7 @@ export default function AdminPage() {
             {/* Nodes & OS Images */}
             <div className="grid gap-6 md:grid-cols-2">
               {/* Nodes */}
-              <div className="rounded-2xl border border-border bg-card overflow-hidden">
+              <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
                 <div className="p-4 border-b border-border">
                   <h3 className="font-heading font-bold text-foreground">Ноды VMManager</h3>
                 </div>
@@ -2212,7 +2332,7 @@ export default function AdminPage() {
               </div>
 
               {/* OS Images */}
-              <div className="rounded-2xl border border-border bg-card overflow-hidden">
+              <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
                 <div className="p-4 border-b border-border flex items-center justify-between">
                   <h3 className="font-heading font-bold text-foreground">ОС Образы</h3>
                   <button
@@ -2276,7 +2396,7 @@ export default function AdminPage() {
             </div>
 
             {/* Clusters (Locations) */}
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
               <div className="p-4 border-b border-border flex items-center justify-between">
                 <h3 className="font-heading font-bold text-foreground">Кластеры (Локации)</h3>
                 <button
@@ -2371,7 +2491,7 @@ export default function AdminPage() {
             </div>
 
             {/* Лимит ядер VDS */}
-            <div className="rounded-2xl border border-border bg-card p-6">
+            <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-heading font-bold text-foreground">Лимит ядер VDS</h3>
@@ -2412,7 +2532,7 @@ export default function AdminPage() {
             </div>
 
             {/* Discord Webhook */}
-            <div className="rounded-2xl border border-border bg-card p-6">
+            <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm">
               <h3 className="font-heading font-bold text-foreground mb-2">Discord Webhook</h3>
               <p className="text-sm text-muted-foreground mb-4">Уведомления о созданных VDS</p>
               <div className="flex gap-3">
@@ -2609,7 +2729,7 @@ export default function AdminPage() {
               )
               
               return (
-                <div className="rounded-2xl border border-border bg-card/50 backdrop-blur-sm overflow-hidden">
+                <div className="rounded-2xl border border-border/80 bg-card/80/50 backdrop-blur-sm overflow-hidden">
                   {/* Nodes section */}
                   <div>
                     <div className="flex items-center justify-between p-4 border-b border-border/50">
@@ -2901,7 +3021,7 @@ export default function AdminPage() {
 
             <div className="grid gap-6 lg:grid-cols-2">
               {/* SMTP Settings */}
-              <div className="rounded-2xl border border-border bg-card p-6">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm">
                 <h2 className="font-medium text-foreground mb-4 flex items-center gap-2">
                   <Mail className="size-5" />
                   Настройки сервера
@@ -2995,7 +3115,7 @@ export default function AdminPage() {
               </div>
 
               {/* Test SMTP */}
-              <div className="rounded-2xl border border-border bg-card p-6">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm">
                 <h2 className="font-medium text-foreground mb-4 flex items-center gap-2">
                   <Zap className="size-5" />
                   Тестирование
@@ -3708,14 +3828,24 @@ export default function AdminPage() {
 
               <div>
                 <label className="block text-xs text-muted-foreground mb-1.5">Роль</label>
-                <CustomSelect
-                  value={editingUserForm.role}
-                  onChange={(val) => setEditingUserForm({ ...editingUserForm, role: val })}
-                  options={[
-                    { value: "USER", label: "USER (Пользователь)", icon: <Users className="size-3.5 text-blue-400" /> },
-                    { value: "ADMIN", label: "ADMIN (Администратор)", icon: <Shield className="size-3.5 text-rose-400" /> }
-                  ]}
-                />
+                {adminRole === "ADMIN" ? (
+                  <CustomSelect
+                    value={editingUserForm.role}
+                    onChange={(val) => setEditingUserForm({ ...editingUserForm, role: val })}
+                    options={[
+                      { value: "USER", label: "USER (Пользователь)", icon: <Users className="size-3.5 text-blue-400" /> },
+                      { value: "SUPPORT", label: "SUPPORT (Саппорт)", icon: <Headphones className="size-3.5 text-sky-400" /> },
+                      { value: "CURATOR", label: "CURATOR (Куратор)", icon: <ShieldCheck className="size-3.5 text-violet-400" /> },
+                      { value: "ADMIN", label: "ADMIN (Администратор)", icon: <Shield className="size-3.5 text-rose-400" /> }
+                    ]}
+                  />
+                ) : (
+                  <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                    <Shield className="size-3.5" />
+                    <span>{roleLabel(editingUserForm.role)}</span>
+                    <span className="text-[10px] font-mono text-muted-foreground/70 ml-auto">только ADMIN</span>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -4004,7 +4134,7 @@ export default function AdminPage() {
       {/* Выдача тарифа пользователю */}
       {mounted && grantUser && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+          <div className="w-full max-w-lg rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="size-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
@@ -4114,7 +4244,7 @@ export default function AdminPage() {
       {/* Модальное окно одиночного переноса сервера */}
       {mounted && transferModalServer && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+          <div className="w-full max-w-md rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="size-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
@@ -4311,7 +4441,7 @@ export default function AdminPage() {
 
           return (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-              <div className="w-full max-w-xl rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+              <div className="w-full max-w-xl rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
                 {/* Заголовок */}
                 <div className="flex items-center justify-between pb-2 border-b border-border">
                   <div className="flex items-center gap-2.5">
@@ -4669,6 +4799,16 @@ export default function AdminPage() {
           )
         })(),
         document.body
+      )}
+
+      {mounted && cardUser && (
+        <AdminUserCard
+          user={cardUser}
+          onClose={() => setCardUser(null)}
+          onChanged={() => { loadUsers() }}
+          onOpenLimits={(user) => setLimitsUser(user as User)}
+          onEdit={(user) => handleEditUserOpen(user as User)}
+        />
       )}
 
       {mounted && limitsUser && (

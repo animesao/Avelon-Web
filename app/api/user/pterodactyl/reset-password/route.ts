@@ -3,11 +3,16 @@ import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { generatePterodactylPassword, encryptPassword } from "@/lib/pterodactyl-password"
 import { findPterodactylUserByEmail, createPterodactylUser } from "@/lib/pterodactyl"
+import { adminLogger } from "@/lib/admin-logger"
 
 const PTERODACTYL_URL = process.env.PTERODACTYL_URL || "https://panel.ayeronode.pw"
 const PTERODACTYL_API_KEY = process.env.PTERODACTYL_API_KEY
 
 export async function POST(request: NextRequest) {
+  let logUserId: string | undefined
+  let logEmail = "unknown"
+  let logPteroId: number | undefined
+
   try {
     const user = await getAuthUser(request)
     if (!user) {
@@ -22,6 +27,9 @@ export async function POST(request: NextRequest) {
     if (!dbUser) {
       return NextResponse.json({ error: "Пользователь не найден" }, { status: 404 })
     }
+
+    logUserId = dbUser.id
+    logEmail = dbUser.email
 
     let pteroId = dbUser.pterodactylId
 
@@ -56,6 +64,7 @@ export async function POST(request: NextRequest) {
     }
 
     const newPassword = generatePterodactylPassword()
+    logPteroId = pteroId
 
     // Обновляем пароль в Pterodactyl Panel через Application API
     const res = await fetch(`${PTERODACTYL_URL}/api/application/users/${pteroId}`, {
@@ -77,6 +86,10 @@ export async function POST(request: NextRequest) {
     if (!res.ok) {
       const errorText = await res.text()
       console.error("[Pterodactyl Reset Password] API Error:", errorText)
+      await adminLogger.pterodactylActionFailed(logUserId, logEmail, "reset_password", `Pterodactyl API вернул ошибку ${res.status}`, {
+        pterodactylId: pteroId,
+        status: res.status,
+      })
       return NextResponse.json({ error: "Ошибка смены пароля в панели" }, { status: 500 })
     }
 
@@ -85,6 +98,8 @@ export async function POST(request: NextRequest) {
       where: { id: user.id },
       data: { pterodactylPassword: encryptPassword(newPassword) }
     })
+
+    await adminLogger.pterodactylPasswordReset(dbUser.id, dbUser.email, pteroId)
 
     // Отправляем пароль на email пользователя (если настроен SMTP)
     try {
@@ -111,6 +126,9 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error("[Pterodactyl Reset Password] Error:", error)
+    await adminLogger.pterodactylActionFailed(logUserId, logEmail, "reset_password", error instanceof Error ? error.message : String(error), {
+      pterodactylId: logPteroId,
+    })
     return NextResponse.json({ error: "Внутренняя ошибка сервера" }, { status: 500 })
   }
 }

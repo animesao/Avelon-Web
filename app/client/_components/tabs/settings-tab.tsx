@@ -4,7 +4,7 @@ import {
   Settings, Shield, Link2, LogOut, Plus, Check, ExternalLink, 
   RefreshCw, Eye, EyeOff, Copy, Loader2, Mail, CheckCircle, 
   XCircle, User as UserIcon, Key, AlertTriangle, Sparkles,
-  ShieldCheck, ShieldAlert, Smartphone
+  ShieldCheck, ShieldAlert, Smartphone, Trash2
 } from "lucide-react"
 import { User } from "../types"
 import { useState } from "react"
@@ -30,6 +30,7 @@ interface SettingsTabProps {
   onShowPasswordModal: () => void
   onCopyToClipboard: (text: string) => void
   onShowDeleteAccountModal: () => void
+  onShowDeletePteroAccountModal: () => void
   onResendVerification?: () => void
   verificationLoading?: boolean
 }
@@ -46,6 +47,7 @@ export function SettingsTab({
   onShowPasswordModal,
   onCopyToClipboard,
   onShowDeleteAccountModal,
+  onShowDeletePteroAccountModal,
   onResendVerification,
   verificationLoading = false,
 }: SettingsTabProps) {
@@ -111,7 +113,7 @@ export function SettingsTab({
     <div className="space-y-6 animate-in fade-in duration-500 max-w-6xl mx-auto">
       
       {/* Hero: User Profile Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8 backdrop-blur-xl shadow-sm">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div className="size-16 rounded-2xl bg-muted border border-border flex items-center justify-center font-heading text-2xl font-bold text-foreground shrink-0 shadow-lg">
@@ -162,7 +164,7 @@ export function SettingsTab({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* Профиль и данные */}
-        <div className="rounded-3xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+        <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
           <div className="flex items-center gap-2.5 pb-2 border-b border-border">
             <div className="size-8 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
               <UserIcon className="size-4" />
@@ -230,7 +232,7 @@ export function SettingsTab({
         </div>
 
         {/* Безопасность и пароли */}
-        <div className="rounded-3xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+        <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
           <div className="flex items-center gap-2.5 pb-2 border-b border-border">
             <div className="size-8 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
               <Shield className="size-4" />
@@ -303,7 +305,7 @@ export function SettingsTab({
         </div>
 
         {/* Панель управления Pterodactyl (на всю ширину) */}
-        <div className="md:col-span-2 rounded-3xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
+        <div className="md:col-span-2 rounded-2xl border border-border bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl space-y-5">
           <div className="flex items-center justify-between pb-2 border-b border-border">
             <div className="flex items-center gap-2.5">
               <div className="size-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
@@ -393,22 +395,33 @@ export function SettingsTab({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={onResetPteroPassword}
-                  disabled={pteroLoading}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-mono font-medium text-muted-foreground hover:text-foreground transition-all disabled:opacity-50 cursor-pointer"
-                >
-                  {pteroLoading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-                  <span>Сбросить пароль от панели Pterodactyl</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onResetPteroPassword}
+                    disabled={pteroLoading}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-mono font-medium text-muted-foreground hover:text-foreground transition-all disabled:opacity-50 cursor-pointer"
+                  >
+                    {pteroLoading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+                    <span>Сбросить пароль от панели Pterodactyl</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onShowDeletePteroAccountModal}
+                    disabled={pteroLoading}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-mono font-medium text-rose-400 transition-all disabled:opacity-50 cursor-pointer"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>Удалить аккаунт Pterodactyl</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
         </div>
 
         {/* Опасная зона (Danger Zone) */}
-        <div className="md:col-span-2 rounded-3xl border border-rose-500/20 bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="md:col-span-2 rounded-2xl border border-rose-500/20 bg-card backdrop-blur-xl p-6 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-rose-400">
               <AlertTriangle className="size-4.5" />

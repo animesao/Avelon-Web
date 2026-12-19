@@ -363,7 +363,7 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
 
       {/* Create Form (в том же стиле) */}
       {showCreateForm && (
-        <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
+        <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h3 className="font-medium text-foreground">Создать {config.title}</h3>
@@ -659,7 +659,7 @@ export function ServiceManager({ serviceType, users }: ServiceManagerProps) {
       )}
 
       {/* Table (как в AdminServersTable) */}
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-accent/30">

@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { ToastProvider } from "@/components/toast-provider"
 import { SiteProtection } from "@/components/site-protection"
 import { MaintenanceCheck } from "@/components/maintenance-check"
+import { SnowEffect } from "@/components/snow-effect"
 import "./globals.css"
 
 const unbounded = Unbounded({ 
@@ -60,6 +61,7 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <SiteProtection />
           <MaintenanceCheck />
+          <SnowEffect />
           {children}
           <ToastProvider />
         </ThemeProvider>

@@ -196,6 +196,24 @@ export async function PATCH(request: NextRequest) {
 
     const stock = await prisma.vdsStock.findUnique({ where: { id } })
     if (!stock) return NextResponse.json({ error: 'Запись не найдена' }, { status: 404 })
+
+    if (action === 'update_cpu') {
+      const cpuModel = body.cpuModel !== undefined
+        ? (String(body.cpuModel || '').trim() || null)
+        : stock.cpuModel
+      const cpuCores = body.cpuCores !== undefined
+        ? parseCpu(body.cpuCores)
+        : stock.cpuCores
+      if (!cpuModel && !cpuCores) {
+        return NextResponse.json({ error: 'Укажите процессор (модель или vCPU)' }, { status: 400 })
+      }
+      await prisma.vdsStock.update({
+        where: { id },
+        data: { cpuModel, cpuCores },
+      })
+      return NextResponse.json({ success: true, cpuModel, cpuCores })
+    }
+
     if (!stock.assignedServerId) {
       return NextResponse.json({ error: 'VDS ещё не выдан клиенту' }, { status: 400 })
     }

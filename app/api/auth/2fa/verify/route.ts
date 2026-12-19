@@ -34,6 +34,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Пользователь не найден или 2FA не включен' }, { status: 400 })
     }
 
+    if (user.isBanned) {
+      const banReason = user.banReason?.trim()
+      return NextResponse.json({
+        error: banReason ? `Аккаунт заблокирован. Причина: ${banReason}` : 'Аккаунт заблокирован',
+        banned: true,
+        reason: banReason || null,
+      }, { status: 403 })
+    }
+
     const trimmedCode = code.trim()
     let isValid = false
     let usedBackupCode = false

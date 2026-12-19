@@ -14,7 +14,9 @@ async function getUser(request: NextRequest) {
   
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as { userId: string }
-    return await prisma.user.findUnique({ where: { id: decoded.userId } })
+    const user = await prisma.user.findUnique({ where: { id: decoded.userId } })
+    if (!user || user.isBanned) return null
+    return user
   } catch {
     return null
   }

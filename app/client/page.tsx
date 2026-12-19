@@ -11,6 +11,7 @@ export default function ClientPage() {
       user={ctx.user}
       servers={ctx.servers}
       vdsServers={ctx.vdsServers}
+      onBalanceChange={ctx.refreshUser}
     />
   )
 }

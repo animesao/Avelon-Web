@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import jwt from 'jsonwebtoken'
+import { isManagerRole, isStaffRole } from './roles'
 
 // JWT_SECRET проверяется при использовании
 const getJwtSecret = (): string => {
@@ -31,9 +32,27 @@ export function verifyAdminAuth(request: NextRequest): AuthPayload | null {
 
     const decoded = jwt.verify(token, getJwtSecret()) as unknown as AuthPayload
 
-    if (decoded.role !== 'ADMIN') {
+    if (!isManagerRole(decoded.role)) {
       return null
     }
+
+    return decoded
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Проверяет токен сотрудника: поддержка, куратор или администратор.
+ * Используется для чтения клиентов и работы с тикетами.
+ */
+export function verifyStaffAuth(request: NextRequest): AuthPayload | null {
+  try {
+    const token = request.cookies.get('auth-token')?.value
+    if (!token) return null
+
+    const decoded = jwt.verify(token, getJwtSecret()) as unknown as AuthPayload
+    if (!isStaffRole(decoded.role)) return null
 
     return decoded
   } catch {
@@ -88,6 +107,23 @@ export function requireAdminAuth(request: NextRequest): NextResponse | null {
   }
 
   return null // Если всё ок, возвращаем null
+}
+
+/**
+ * Проверка доступа сотрудника: саппорт, куратор или администратор.
+ * Для тикетов и чтения данных клиента.
+ */
+export function requireStaffAuth(request: NextRequest): NextResponse | null {
+  const auth = verifyStaffAuth(request)
+
+  if (!auth) {
+    return NextResponse.json(
+      { error: 'Unauthorized: Staff access required' },
+      { status: 403 }
+    )
+  }
+
+  return null
 }
 
 /**

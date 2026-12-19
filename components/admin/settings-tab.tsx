@@ -6,7 +6,8 @@ import { notify } from "@/lib/notify"
 import { CustomSelect } from "./custom-select"
 import { Plan, Egg, PromoCode } from "./types"
 import { 
-  Plus, Trash2, Edit, Save, Eye, EyeOff, Gift, Sliders, Layers, Sparkles
+  Plus, Trash2, Edit, Save, Eye, EyeOff, Gift, Sliders, Layers, Sparkles,
+  ImageIcon, Upload, RotateCcw, Loader2
 } from "lucide-react"
 
 interface SettingsTabProps {
@@ -53,6 +54,11 @@ export function SettingsTab({
   const [selectedBulkEgg, setSelectedBulkEgg] = useState("")
   const [selectedRemoveEgg, setSelectedRemoveEgg] = useState("")
   const [newPromoType, setNewPromoType] = useState<'DISCOUNT' | 'BALANCE'>('DISCOUNT')
+  const [heroImages, setHeroImages] = useState({ background: '/new.jpg', characters: '/rig123.png' })
+  const [heroCharactersEnabled, setHeroCharactersEnabled] = useState(true)
+  const [heroStatsEnabled, setHeroStatsEnabled] = useState(true)
+  const [heroUploading, setHeroUploading] = useState<'background' | 'characters' | null>(null)
+  const [heroResetting, setHeroResetting] = useState<'background' | 'characters' | null>(null)
 
   const [limitsEnabled, setLimitsEnabled] = useState(true)
   const [defaultFreeLimit, setDefaultFreeLimit] = useState(1)
@@ -73,6 +79,99 @@ export function SettingsTab({
       })
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    fetch('/api/settings/hero', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) {
+          setHeroImages({
+            background: data.background || '/new.jpg',
+            characters: data.characters || '/rig123.png',
+          })
+          if (typeof data.charactersEnabled === 'boolean') {
+            setHeroCharactersEnabled(data.charactersEnabled)
+          }
+          if (typeof data.statsEnabled === 'boolean') {
+            setHeroStatsEnabled(data.statsEnabled)
+          }
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const uploadHeroImage = async (slot: 'background' | 'characters', file: File) => {
+    setHeroUploading(slot)
+    try {
+      const formData = new FormData()
+      formData.append('slot', slot)
+      formData.append('file', file)
+      const r = await fetch('/api/admin/hero-image', { method: 'POST', body: formData })
+      const data = await r.json().catch(() => ({}))
+      if (r.ok && data.url) {
+        setHeroImages((prev) => ({ ...prev, [slot]: data.url }))
+        notify.success(slot === 'background' ? 'Фон главной страницы обновлён' : 'Персонажи на главной обновлены')
+      } else {
+        notify.error(data.error || 'Не удалось загрузить изображение')
+      }
+    } catch {
+      notify.error('Ошибка сети')
+    }
+    setHeroUploading(null)
+  }
+
+  const resetHeroImage = async (slot: 'background' | 'characters') => {
+    if (!confirm('Вернуть стандартное изображение?')) return
+    setHeroResetting(slot)
+    try {
+      const r = await fetch(`/api/admin/hero-image?slot=${slot}`, { method: 'DELETE' })
+      const data = await r.json().catch(() => ({}))
+      if (r.ok) {
+        setHeroImages((prev) => ({
+          ...prev,
+          [slot]: data.url || (slot === 'background' ? '/new.jpg' : '/rig123.png'),
+        }))
+        notify.success('Стандартное изображение восстановлено')
+      } else {
+        notify.error(data.error || 'Не удалось сбросить изображение')
+      }
+    } catch {
+      notify.error('Ошибка сети')
+    }
+    setHeroResetting(null)
+  }
+
+  const saveHeroCharactersEnabled = async (enabled: boolean) => {
+    setHeroCharactersEnabled(enabled)
+    try {
+      const r = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'heroCharactersEnabled', value: String(enabled) }),
+      })
+      if (!r.ok) throw new Error()
+      notify.success(enabled ? 'Персонажи включены' : 'Персонажи скрыты')
+    } catch {
+      setHeroCharactersEnabled(!enabled)
+      notify.error('Не удалось сохранить настройку')
+    }
+  }
+
+  const saveHeroStatsEnabled = async (enabled: boolean) => {
+    setHeroStatsEnabled(enabled)
+    try {
+      const r = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'heroStatsEnabled', value: String(enabled) }),
+      })
+      if (!r.ok) throw new Error()
+      notify.success(enabled ? 'Статистика включена' : 'Статистика скрыта')
+    } catch {
+      setHeroStatsEnabled(!enabled)
+      notify.error('Не удалось сохранить настройку')
+    }
+  }
 
   const saveLimitsEnabled = async (enabled: boolean) => {
     try {
@@ -251,6 +350,132 @@ export function SettingsTab({
   return (
     <div className="space-y-6">
       <h1 className="font-heading text-2xl font-bold text-foreground">Настройки</h1>
+
+      {/* Изображения главной страницы */}
+      <div className="rounded-2xl border border-border bg-card p-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+            <ImageIcon className="size-5" />
+          </div>
+          <div>
+            <h3 className="font-medium text-foreground">Главная страница</h3>
+            <p className="text-sm text-muted-foreground">
+              Фон, персонажи и статистика в главном блоке
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between p-3 rounded-xl bg-accent/50 border border-border">
+          <div>
+            <p className="text-sm text-foreground">Показывать статистику</p>
+            <p className="text-xs text-muted-foreground">Блок «клиенты / серверы / uptime / поддержка» на главной</p>
+          </div>
+          <button
+            onClick={() => saveHeroStatsEnabled(!heroStatsEnabled)}
+            className={`relative w-12 h-6 rounded-full transition-colors ${heroStatsEnabled ? 'bg-primary' : 'bg-muted'}`}
+          >
+            <span className={`absolute top-1 size-4 rounded-full bg-primary-foreground transition-transform shadow-sm ${heroStatsEnabled ? 'left-7' : 'left-1'}`} />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+          {([
+            {
+              slot: "background" as const,
+              title: "Фон",
+              badge: "JPG / WEBP / PNG",
+              hint: "Горизонтальное изображение, рекомендуется 1320×528. Недостающие края обрезаются по центру.",
+              previewClass: "object-cover",
+            },
+            {
+              slot: "characters" as const,
+              title: "Персонажи (2 игрока)",
+              badge: "PNG",
+              hint: "Лучше PNG с прозрачным фоном, ширина от 1000 px. Изображение ставится справа.",
+              previewClass: "object-contain",
+            },
+          ]).map((item) => {
+            const uploading = heroUploading === item.slot
+            const resetting = heroResetting === item.slot
+
+            return (
+              <div key={item.slot} className="rounded-xl border border-border bg-accent/30 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-medium text-foreground">{item.title}</p>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-background border border-border text-muted-foreground">
+                    {item.badge}
+                  </span>
+                </div>
+
+                <div
+                  className="mt-3 h-32 rounded-lg border border-border overflow-hidden flex items-center justify-center"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(45deg, rgba(128,128,128,0.12) 25%, transparent 25%, transparent 75%, rgba(128,128,128,0.12) 75%), linear-gradient(45deg, rgba(128,128,128,0.12) 25%, transparent 25%, transparent 75%, rgba(128,128,128,0.12) 75%)",
+                    backgroundSize: "16px 16px",
+                    backgroundPosition: "0 0, 8px 8px",
+                  }}
+                >
+                  <img
+                    src={heroImages[item.slot]}
+                    alt={item.title}
+                    className={`w-full h-full ${item.previewClass}`}
+                  />
+                </div>
+
+                <p className="mt-2 text-[11px] text-muted-foreground">{item.hint}</p>
+
+                {item.slot === 'characters' && (
+                  <div className="flex items-center justify-between mt-3 p-3 rounded-xl bg-background/60 border border-border">
+                    <div>
+                      <p className="text-sm text-foreground">Показывать персонажей</p>
+                      <p className="text-xs text-muted-foreground">Скрыть/показать 2 игроков на главной</p>
+                    </div>
+                    <button
+                      onClick={() => saveHeroCharactersEnabled(!heroCharactersEnabled)}
+                      className={`relative w-12 h-6 rounded-full transition-colors ${heroCharactersEnabled ? 'bg-primary' : 'bg-muted'}`}
+                    >
+                      <span className={`absolute top-1 size-4 rounded-full bg-primary-foreground transition-transform shadow-sm ${heroCharactersEnabled ? 'left-7' : 'left-1'}`} />
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 mt-3">
+                  <label
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foreground text-background text-sm font-medium transition-colors ${
+                      uploading ? "opacity-60 cursor-wait" : "cursor-pointer hover:bg-foreground/90"
+                    }`}
+                  >
+                    {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+                    {uploading ? "Загрузка..." : "Загрузить"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                      className="hidden"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        e.target.value = ""
+                        if (file) uploadHeroImage(item.slot, file)
+                      }}
+                    />
+                  </label>
+                  <button
+                    onClick={() => resetHeroImage(item.slot)}
+                    disabled={resetting}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-background border border-border text-sm text-muted-foreground transition-colors hover:text-foreground ${
+                      resetting ? "opacity-60 cursor-wait" : ""
+                    }`}
+                  >
+                    {resetting ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
+                    Стандартное
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
 
       {/* Grid layout для плашек */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

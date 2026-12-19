@@ -512,7 +512,7 @@ export function CreateTab({
       </div>
 
       {/* Индикатор шагов (Stepper) */}
-      <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-4 sm:p-5 shadow-xl">
+      <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-4 sm:p-5 shadow-xl">
         <div className="flex items-center justify-between gap-2">
           {[
             { n: 1, title: "Тариф", sub: "Выбор плана" },
@@ -604,7 +604,7 @@ export function CreateTab({
                           setIsChangingCategory(false)
                         }, 120)
                       }}
-                      className={`relative rounded-3xl border p-5 text-left overflow-hidden transition-all duration-300 group cursor-pointer ${
+                      className={`relative rounded-2xl border p-5 text-left overflow-hidden transition-all duration-300 group cursor-pointer ${
                         isSelected 
                           ? `border-border bg-surface ring-1 ring-ring shadow-xl shadow-black/40` 
                           : "border-border bg-card hover:border-border hover:bg-muted"
@@ -649,7 +649,7 @@ export function CreateTab({
 
           {/* VDS Подкатегории и Локации */}
           {selectedCategory === "VDS" && (
-            <div className="space-y-4 rounded-3xl border border-border bg-card backdrop-blur-2xl p-5 sm:p-6 shadow-xl">
+            <div className="space-y-4 rounded-2xl border border-border bg-card backdrop-blur-xl p-5 sm:p-6 shadow-xl">
               <div>
                 <h3 className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider mb-2.5">
                   Линейка VDS
@@ -780,7 +780,7 @@ export function CreateTab({
 
                   if (filteredVdsPlans.length === 0) {
                     return (
-                      <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center font-mono">
+                      <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center font-mono">
                         <Lock className="size-8 mx-auto text-muted-foreground mb-2" />
                         <h3 className="font-heading font-semibold text-card-foreground text-sm">Тарифы временно распроданы</h3>
                         <p className="text-xs text-muted-foreground mt-1">В этой локации нет свободных слотов, попробуйте другую подкатегорию.</p>
@@ -800,7 +800,7 @@ export function CreateTab({
                           <div
                             key={plan.id}
                             onClick={() => { if (!outOfStock) setSelectedPlan(plan.id) }}
-                            className={`relative rounded-3xl border p-5 text-left transition-all duration-300 group flex flex-col justify-between ${
+                            className={`relative rounded-2xl border p-5 text-left transition-all duration-300 group flex flex-col justify-between ${
                               outOfStock
                                 ? "border-border bg-card opacity-60 cursor-not-allowed"
                                 : isSelected 
@@ -891,7 +891,7 @@ export function CreateTab({
                   const filteredPlans = plans.filter(p => p.category === selectedCategory)
                   if (filteredPlans.length === 0) {
                     return (
-                      <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center font-mono">
+                      <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center font-mono">
                         <Lock className="size-8 mx-auto text-muted-foreground mb-2" />
                         <h3 className="font-heading font-semibold text-card-foreground text-sm">Тарифы временно недоступны</h3>
                         <p className="text-xs text-muted-foreground mt-1">Скоро мы добавим новые слоты в этой категории.</p>
@@ -930,7 +930,7 @@ export function CreateTab({
                                 setSelectedEggId(null)
                               }
                             }}
-                            className={`relative rounded-3xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
+                            className={`relative rounded-2xl border p-5 text-left cursor-pointer transition-all duration-300 group flex flex-col justify-between ${
                               isSelected 
                                 ? "border-border bg-surface ring-1 ring-ring shadow-xl shadow-black/40 -translate-y-0.5" 
                                 : "border-border bg-card hover:border-border hover:bg-muted"
@@ -1049,7 +1049,7 @@ export function CreateTab({
           <div className="grid gap-6 md:grid-cols-2">
             
             {/* Имя сервера */}
-            <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 shadow-xl space-y-3">
+            <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                   <Terminal className="size-3.5 text-muted-foreground" />
@@ -1082,7 +1082,7 @@ export function CreateTab({
             </div>
 
             {/* Локация сервера (из единого каталога локаций для всех категорий) */}
-            <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 shadow-xl space-y-3">
+            <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                   <Globe className="size-3.5 text-muted-foreground" />
@@ -1199,7 +1199,7 @@ export function CreateTab({
 
           {/* Ручной VDS: готовый сервер выдаётся со склада */}
           {selectedCategory === "VDS" && isManualVds && (
-            <div className="rounded-3xl border border-emerald-500/25 bg-emerald-500/[0.04] p-6 shadow-xl space-y-3">
+            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.04] p-6 shadow-xl space-y-3">
               <div className="flex items-center gap-2 text-emerald-400">
                 <Cloud className="size-4" />
                 <span className="text-xs font-mono font-semibold uppercase tracking-wider">Готовый VDS со склада</span>
@@ -1226,7 +1226,7 @@ export function CreateTab({
             <div className="space-y-6">
               
               {/* Пароль root */}
-              <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 shadow-xl space-y-3">
+              <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 shadow-xl space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                     <Shield className="size-3.5 text-muted-foreground" />
@@ -1280,7 +1280,7 @@ export function CreateTab({
               </div>
 
               {/* Операционная система */}
-              <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 shadow-xl space-y-4">
+              <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 shadow-xl space-y-4">
                 <label className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                   <Monitor className="size-3.5 text-muted-foreground" />
                   Операционная система
@@ -1358,7 +1358,7 @@ export function CreateTab({
                               </button>
 
                               {isOpen && (
-                                <div className="absolute z-50 w-full mt-1.5 rounded-2xl border border-border bg-card shadow-2xl overflow-hidden py-1">
+                                <div className="absolute z-50 w-full mt-1.5 rounded-2xl border border-border bg-card shadow-sm overflow-hidden py-1">
                                   <div className="max-h-36 overflow-y-auto">
                                     {versions.map(v => {
                                       const isVerActive = v.vmManagerId === selectedOsId
@@ -1419,7 +1419,7 @@ export function CreateTab({
       {/* ШАГ 3: ВЫБОР ЯДРА / ПО (ДЛЯ ИГРОВЫХ И CODING) */}
       {step === 3 && selectedCategory !== "VDS" && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 shadow-xl space-y-4">
+          <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 shadow-xl space-y-4">
             <div>
               <h2 className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                 <Code className="size-3.5 text-muted-foreground" />
@@ -1502,7 +1502,7 @@ export function CreateTab({
             {/* Левая колонка: Детали заказа */}
             <div className="lg:col-span-3 space-y-4">
               
-              <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 shadow-xl space-y-4">
+              <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 shadow-xl space-y-4">
                 <h3 className="font-heading text-sm font-bold text-card-foreground uppercase tracking-wider flex items-center gap-2">
                   <CheckCircle2 className="size-4 text-emerald-400" />
                   Спецификация инстанса
@@ -1548,7 +1548,7 @@ export function CreateTab({
               </div>
 
               {/* Промокод */}
-              <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-5 space-y-2.5">
+              <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-5 space-y-2.5">
                 <label className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider block">
                   Промокод на скидку
                 </label>
@@ -1579,7 +1579,7 @@ export function CreateTab({
 
             {/* Правая колонка: Калькулятор и Оплата */}
             <div className="lg:col-span-2 space-y-4">
-              <div className="rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 sticky top-24 space-y-5 shadow-xl">
+              <div className="rounded-2xl border border-border bg-card backdrop-blur-xl p-6 sticky top-24 space-y-5 shadow-xl">
                 <h3 className="font-heading text-sm font-bold text-card-foreground uppercase tracking-wider flex items-center gap-2">
                   <Wallet className="size-4 text-muted-foreground" />
                   Расчет стоимости

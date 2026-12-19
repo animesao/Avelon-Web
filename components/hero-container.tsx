@@ -1,19 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { 
-  UsersRound, 
-  Server, 
-  Gauge, 
-  MessageCircle, 
-  ShieldCheck, 
-  Zap, 
-  ArrowRight, 
-  Activity, 
-  HardDrive, 
-  Copy,
-  Check
-} from "lucide-react";
+import { UsersRound, Server, Gauge, MessageCircle } from "lucide-react";
 
 interface Stats {
   clients: number;
@@ -21,46 +9,77 @@ interface Stats {
   uptime: string;
 }
 
+interface HeroImages {
+  background: string;
+  characters: string;
+  charactersEnabled: boolean;
+  statsEnabled: boolean;
+}
+
 interface HeroContainerProps {
   onPricingClick?: () => void;
   onFeaturesClick?: () => void;
 }
 
+const DEFAULT_HERO_IMAGES: HeroImages = {
+  background: "/new.jpg",
+  characters: "/rig123.png",
+  charactersEnabled: true,
+  statsEnabled: true,
+};
+
 export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainerProps) {
   const [isVisible, setIsVisible] = useState(false);
-  const [copiedIp, setCopiedIp] = useState(false);
-
+  const [heroImages, setHeroImages] = useState<HeroImages>(DEFAULT_HERO_IMAGES);
   const [stats, setStats] = useState<Stats>({
-    clients: 120,
-    servers: 240,
-    uptime: "99.98%"
+    clients: 50,
+    servers: 75,
+    uptime: "99.9%"
   });
 
   useEffect(() => {
-    setIsVisible(true);
+    const timer = setTimeout(() => setIsVisible(true), 100);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch("/api/settings/hero", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) {
+          setHeroImages({
+            background: data.background || DEFAULT_HERO_IMAGES.background,
+            characters: data.characters || DEFAULT_HERO_IMAGES.characters,
+            charactersEnabled:
+              typeof data.charactersEnabled === "boolean"
+                ? data.charactersEnabled
+                : DEFAULT_HERO_IMAGES.charactersEnabled,
+            statsEnabled:
+              typeof data.statsEnabled === "boolean"
+                ? data.statsEnabled
+                : DEFAULT_HERO_IMAGES.statsEnabled,
+          });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const fetchStats = async () => {
       try {
-        const [statsRes, statusRes] = await Promise.all([
-          fetch("/api/stats").catch(() => null),
-          fetch("/api/status").catch(() => null),
-        ]);
-
-        let liveUptime = "99.98%";
-        if (statusRes && statusRes.ok) {
-          const statuses = await statusRes.json();
-          if (Array.isArray(statuses) && statuses.length > 0) {
-            const valid = statuses.map((s: any) => Number(s.uptime) || 100);
-            const avg = valid.reduce((a: number, b: number) => a + b, 0) / valid.length;
-            liveUptime = `${Math.max(99.9, avg).toFixed(2)}%`;
-          }
-        }
-
-        if (statsRes && statsRes.ok) {
-          const data = await statsRes.json();
+        const res = await fetch("/api/stats");
+        if (res.ok) {
+          const data = await res.json();
           setStats({
-            clients: data.clients || 120,
-            servers: data.servers || 240,
-            uptime: liveUptime || data.uptime || "99.98%",
+            clients: data.clients,
+            servers: data.servers,
+            uptime: data.uptime
           });
         }
       } catch (error) {
@@ -70,139 +89,181 @@ export function HeroContainer({ onPricingClick, onFeaturesClick }: HeroContainer
     fetchStats();
   }, []);
 
-  const handleCopyIp = () => {
-    navigator.clipboard.writeText("mc.ayero.site");
-    setCopiedIp(true);
-    setTimeout(() => setCopiedIp(false), 2000);
-  };
-
   const statsData = [
-    { number: `${stats.clients}+`, label: "активных клиентов", Icon: UsersRound },
-    { number: `${stats.servers}+`, label: "серверов онлайн", Icon: Server },
-    { number: stats.uptime, label: "uptime сети", Icon: Gauge },
-    { number: "< 15 мин", label: "ответ поддержки", Icon: MessageCircle },
+    { number: `${stats.clients}+`, label: "клиентов", Icon: UsersRound },
+    { number: `${stats.servers}+`, label: "серверов", Icon: Server },
+    { number: stats.uptime, label: "uptime", Icon: Gauge },
+    { number: "24/7", label: "поддержка", Icon: MessageCircle },
   ];
 
   return (
-    <div className="relative w-full max-w-[1320px] mx-auto">
-      {/* Основной контейнер Hero (обсидиановый стиль, центрированный формат) */}
-      <div className="relative rounded-3xl border border-border bg-card backdrop-blur-2xl p-6 sm:p-10 md:p-16 lg:p-20 shadow-2xl shadow-black overflow-hidden text-center">
-        
-        {/* Фоновые мягкие радиальные акценты и микросетка */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[600px] bg-muted rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-1/4 size-[400px] bg-emerald-500/[0.02] rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none opacity-60" />
+    <div className="relative w-full max-w-[1320px] aspect-[1320/528]">
+      {/* SVG with border */}
+      <svg
+        className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-out ${
+          isVisible ? "opacity-100" : "opacity-0"
+        }`}
+        viewBox="0 0 1320 528"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          <clipPath id="containerClip">
+            <path d="
+              M 48 0
+              H 1272
+              Q 1320 0 1320 48
+              V 480
+              Q 1320 528 1272 528
+              H 534
+              Q 486 528 486 480
+              V 396
+              Q 486 348 438 348
+              H 48
+              Q 0 348 0 300
+              V 48
+              Q 0 0 48 0
+              Z
+            " />
+          </clipPath>
+        </defs>
+        <image
+          href={heroImages.background}
+          width="1320"
+          height="528"
+          preserveAspectRatio="xMidYMid slice"
+          clipPath="url(#containerClip)"
+        />
+      </svg>
 
-        <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center">
-          
-          {/* Статус-бейдж */}
-          <div className={`inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground mb-6 transition-all duration-700 ${
-            isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"
-          }`}>
-            <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-mono text-muted-foreground">Кластер онлайн • РФ (Tier III) & Германия (Hetzner)</span>
-          </div>
+      {/* Blur container with text */}
+      <div
+        className={`absolute z-20 top-[25%] sm:top-[33%] left-[2%] -translate-y-1/2 p-3 sm:p-5 md:p-7 rounded-xl sm:rounded-3xl backdrop-blur-md bg-black/45 border border-white/10 shadow-2xl shadow-black/40 transition-all duration-700 ease-out ${
+          isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4"
+        }`}
+        style={{ transitionDelay: "200ms" }}
+      >
+        <h1 className="font-heading text-sm sm:text-xl md:text-3xl font-bold text-white mb-1.5 sm:mb-3 md:mb-4 max-w-[240px] sm:max-w-[380px] md:max-w-[430px]">
+          Игровой хостинг нового поколения
+        </h1>
+        <p className="font-heading text-[10px] sm:text-sm md:text-base text-white/80 max-w-[200px] sm:max-w-[380px] md:max-w-[480px] leading-relaxed flex flex-wrap items-center gap-1">
+          <span>Мгновенная активация серверов,</span>
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white/10 rounded-md">
+            <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>низкий пинг</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white/10 rounded-md">
+            <svg className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            <span>защита от DDoS</span>
+          </span>
+        </p>
+        <p className="font-heading text-[10px] sm:text-sm md:text-base text-white/80 max-w-[200px] sm:max-w-[380px] md:max-w-[480px] mt-1">
+          Создайте свой сервер за пару кликов.
+        </p>
 
-          {/* Главный заголовок */}
-          <h1 className={`font-heading text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-card-foreground leading-[1.1] mb-6 transition-all duration-700 delay-100 ${
-            isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
-          }`}>
-            Игровой и VDS хостинг <br />
-            <span className="bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
-              нового поколения
-            </span>
-          </h1>
-
-          {/* Описание */}
-          <p className={`text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mb-8 transition-all duration-700 delay-200 ${
-            isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
-          }`}>
-            Честные ресурсы без оверселлинга. Стабильные 20 TPS на ресурсоёмких проектах, аппаратная защита от Game DDoS до 3.2 Тбит/с и мгновенная автоматическая выдача в панели управления за 45 секунд.
-          </p>
-
-          {/* Технические теги */}
-          <div className={`flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-10 transition-all duration-700 delay-300 ${
-            isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
-          }`}>
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-muted border border-border text-xs font-mono text-muted-foreground shadow-sm">
-              <ShieldCheck className="size-3.5 text-emerald-400" />
-              <span>L3–L7 Game Guard</span>
-            </div>
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-muted border border-border text-xs font-mono text-muted-foreground shadow-sm">
-              <HardDrive className="size-3.5 text-muted-foreground" />
-              <span>PCIe 4.0 NVMe</span>
-            </div>
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-muted border border-border text-xs font-mono text-muted-foreground shadow-sm">
-              <Activity className="size-3.5 text-muted-foreground" />
-              <span>DDR5 ECC Память</span>
-            </div>
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-muted border border-border text-xs font-mono text-muted-foreground shadow-sm">
-              <Zap className="size-3.5 text-amber-400" />
-              <span>Выдача за 45 сек</span>
-            </div>
-          </div>
-
-          {/* Кнопки действий */}
-          <div className={`flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto transition-all duration-700 delay-400 ${
+        {/* Buttons */}
+        <div
+          className={`flex items-center gap-2 sm:gap-3 mt-2 sm:mt-4 md:mt-6 transition-all duration-500 ease-out relative z-10 ${
             isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-          }`}>
-            <button
-              onClick={onPricingClick}
-              className="group relative inline-flex items-center justify-center gap-2.5 rounded-xl bg-primary px-8 py-4 text-sm font-bold text-primary-foreground shadow-lg shadow-white/5 hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
-            >
-              <span>Выбрать тариф</span>
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-            </button>
-
-            <button
-              onClick={onFeaturesClick}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-muted hover:bg-accent hover:border-border px-7 py-4 text-sm font-semibold text-foreground hover:text-foreground hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-heading w-full sm:w-auto"
-            >
-              <span>Характеристики нод</span>
-            </button>
-          </div>
-
-          {/* Быстрый тест адреса */}
-          <div className="mt-8">
-            <button
-              onClick={handleCopyIp}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border bg-muted hover:bg-accent text-xs font-mono text-muted-foreground hover:text-foreground transition-all cursor-pointer group"
-              title="Нажмите, чтобы скопировать адрес тестового сервера"
-            >
-              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Тестовый сервер: <strong className="text-foreground group-hover:text-foreground font-semibold">mc.ayero.site</strong></span>
-              {copiedIp ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5 text-muted-foreground group-hover:text-foreground" />}
-            </button>
-          </div>
-
-        </div>
-
-        {/* Разделитель перед счетчиками */}
-        <div className="my-10 sm:my-12 h-px w-full bg-muted" />
-
-        {/* Нижняя плашка со счетчиками (Stats Grid) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          {statsData.map((stat, i) => (
-            <div
-              key={i}
-              className={`rounded-2xl border border-border bg-muted p-5 sm:p-6 flex flex-col items-center text-center backdrop-blur-md hover:border-border hover:bg-accent transition-all duration-300 ${
-                isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-              }`}
-              style={{ transitionDelay: `${400 + i * 100}ms` }}
-            >
-              <div className="size-11 rounded-xl bg-muted border border-border flex items-center justify-center mb-3 shadow-sm text-muted-foreground">
-                <stat.Icon className="size-5" />
-              </div>
-              <span className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-card-foreground tracking-tight tabular-nums">
-                {stat.number}
-              </span>
-              <span className="text-xs text-muted-foreground font-mono uppercase tracking-wider mt-1.5">
-                {stat.label}
-              </span>
-            </div>
-          ))}
+          }`}
+          style={{ transitionDelay: "400ms" }}
+        >
+          <button
+            onClick={onPricingClick}
+            className="group px-2.5 sm:px-4 md:px-6 py-1.5 sm:py-2.5 md:py-3 bg-foreground text-background rounded-lg sm:rounded-xl text-[10px] sm:text-xs md:text-sm font-medium cursor-pointer hover:opacity-90 transition-opacity font-heading"
+          >
+            <span>Наши тарифы</span>
+          </button>
+          <button
+            onClick={onFeaturesClick}
+            className="px-2.5 sm:px-4 md:px-6 py-1.5 sm:py-2.5 md:py-3 text-white border border-white/30 rounded-lg sm:rounded-xl text-[10px] sm:text-xs md:text-sm font-medium cursor-pointer hover:bg-white/10 transition-colors font-heading"
+          >
+            Преимущества
+          </button>
         </div>
       </div>
+
+      {/* Stats in cutout area */}
+      {heroImages.statsEnabled && (
+        <div className="absolute bottom-0 left-0 w-[36.5%] h-[34%] flex items-center justify-center">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-5">
+            {statsData.map((stat, i) => (
+              <div
+                key={i}
+                className={`flex flex-col items-center transition-all duration-500 ease-out ${
+                  isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                }`}
+                style={{ transitionDelay: `${300 + i * 100}ms` }}
+              >
+                <div className="w-5 h-5 sm:w-8 sm:h-8 md:w-10 md:h-10 rounded-full border sm:border-2 border-border flex items-center justify-center mb-0.5 sm:mb-1 md:mb-2">
+                  <stat.Icon className="w-2 h-2 sm:w-3 sm:h-3 md:w-4 md:h-4 text-muted-foreground" strokeWidth={1.5} />
+                </div>
+                <span className="font-heading text-[9px] sm:text-sm md:text-lg font-bold text-foreground">
+                  {stat.number}
+                </span>
+                <span className="font-heading text-[5px] sm:text-[6px] md:text-[8px] text-muted-foreground uppercase tracking-wider">
+                  {stat.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Minecraft Rig Character */}
+      {heroImages.charactersEnabled && (
+        <div
+          className={`absolute z-10 right-[2%] bottom-[-8%] w-[62%] max-w-[560px] transition-all duration-1000 ease-out ${
+            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+          }`}
+          style={{
+            transitionDelay: "600ms",
+            animation: isVisible ? "float 3s ease-in-out infinite" : "none"
+          }}
+        >
+          {/* Светящийся эффект снизу */}
+          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[50%] h-12 bg-gradient-to-t from-blue-500/30 via-blue-400/10 to-transparent blur-2xl rounded-full" />
+
+          {/* Основное изображение */}
+          <img
+            src={heroImages.characters}
+            alt="Minecraft персонажи AyeroNode"
+            draggable={false}
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+            className="w-full h-auto drop-shadow-2xl relative z-10 select-none pointer-events-none"
+            style={{
+              filter: "drop-shadow(0 0 40px rgba(59, 130, 246, 0.25)) drop-shadow(0 10px 60px rgba(0, 0, 0, 0.3))",
+              WebkitUserDrag: "none",
+              userSelect: "none",
+            } as any}
+          />
+          <div className="absolute inset-0 z-20" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
+
+          {/* Декоративные частицы вокруг персонажей */}
+          <div className="absolute top-[15%] left-[5%] w-2 h-2 bg-blue-400/70 rounded-full animate-ping" style={{ animationDuration: "2s" }} />
+          <div className="absolute top-[25%] right-[15%] w-1.5 h-1.5 bg-cyan-400/70 rounded-full animate-ping" style={{ animationDuration: "2.5s", animationDelay: "0.5s" }} />
+          <div className="absolute top-[45%] left-[15%] w-1 h-1 bg-blue-300/70 rounded-full animate-ping" style={{ animationDuration: "3s", animationDelay: "1s" }} />
+          <div className="absolute top-[35%] right-[5%] w-1.5 h-1.5 bg-sky-400/70 rounded-full animate-ping" style={{ animationDuration: "2.8s", animationDelay: "0.3s" }} />
+        </div>
+      )}
+
+      <style jsx>{`
+        @keyframes float {
+          0%, 100% {
+            transform: translateY(0px);
+          }
+          50% {
+            transform: translateY(-15px);
+          }
+        }
+      `}</style>
     </div>
   );
 }

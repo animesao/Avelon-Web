@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
-import { getJwtSecret } from "@/lib/auth"
+import { getJwtSecret, isUserBanned } from "@/lib/auth"
 import jwt from "jsonwebtoken"
 
 export async function GET(request: NextRequest) {
@@ -17,6 +17,10 @@ export async function GET(request: NextRequest) {
       userId = decoded.userId
     } catch {
       return NextResponse.json({ error: "Не авторизован" }, { status: 401 })
+    }
+
+    if (await isUserBanned(userId)) {
+      return NextResponse.json({ error: "Аккаунт заблокирован" }, { status: 403 })
     }
 
     const transactions = await prisma.transaction.findMany({

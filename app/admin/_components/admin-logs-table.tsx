@@ -78,6 +78,11 @@ const actionLabels: Record<string, string> = {
   LOCATION_CREATE: 'Создание локации',
   LOCATION_UPDATE: 'Изменение локации',
   LOCATION_DELETE: 'Удаление локации',
+  PTERODACTYL_ACCOUNT_CREATE: 'Создание аккаунта Pterodactyl',
+  PTERODACTYL_ACCOUNT_LINK: 'Привязка аккаунта Pterodactyl',
+  PTERODACTYL_PASSWORD_RESET: 'Сброс пароля Pterodactyl',
+  PTERODACTYL_ACCOUNT_DELETE: 'Удаление аккаунта Pterodactyl',
+  PTERODACTYL_ACTION_FAILED: 'Ошибка операции Pterodactyl',
 }
 
 const actionColors: Record<string, string> = {
@@ -108,6 +113,11 @@ const actionColors: Record<string, string> = {
   LOCATION_CREATE: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
   LOCATION_UPDATE: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
   LOCATION_DELETE: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+  PTERODACTYL_ACCOUNT_CREATE: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
+  PTERODACTYL_ACCOUNT_LINK: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
+  PTERODACTYL_PASSWORD_RESET: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  PTERODACTYL_ACCOUNT_DELETE: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+  PTERODACTYL_ACTION_FAILED: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
 }
 
 export function AdminLogsTable() {
@@ -175,6 +185,7 @@ export function AdminLogsTable() {
     if (action.includes('LOGIN')) return <User className="size-4" />
     if (action.includes('BALANCE')) return <Wallet className="size-4" />
     if (action.includes('ADMIN')) return <Shield className="size-4" />
+    if (action.includes('PTERODACTYL')) return <Server className="size-4" />
     if (action.includes('SERVER') || action.includes('VDS') || action.includes('DEDICATED')) return <Server className="size-4" />
     if (action.includes('LOCATION')) return <Globe className="size-4" />
     if (action.includes('SETTINGS')) return <Settings className="size-4" />

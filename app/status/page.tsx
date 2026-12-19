@@ -61,7 +61,7 @@ export default function StatusPage() {
   const [statuses, setStatuses] = useState<ServiceStatus[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [periodDays, setPeriodDays] = useState<7 | 30 | 90>(30)
+  const [periodDays, setPeriodDays] = useState<1 | 7 | 30 | 90>(1)
   const [lastRefresh, setLastRefresh] = useState(0)
   const [countdown, setCountdown] = useState(30)
   const [activeTooltip, setActiveTooltip] = useState<{
@@ -312,7 +312,7 @@ export default function StatusPage() {
                 Период отображения
               </div>
               <div className="grid grid-cols-3 gap-1 bg-muted/40 p-1 rounded-xl border border-border/40">
-                {([7, 30, 90] as const).map((days) => (
+                {([1, 7, 30, 90] as const).map((days) => (
                   <button
                     key={days}
                     type="button"

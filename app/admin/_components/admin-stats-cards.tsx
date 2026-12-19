@@ -66,7 +66,7 @@ function CircularProgress({ value, max, color, icon: Icon, label }: CircularProg
   const strokeDasharray = `${(percentage / 100) * circumference} ${circumference}`
   
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center">
+    <div className="rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm flex flex-col items-center justify-center">
       <div className="relative size-40 mb-3">
         <svg className="size-full transform -rotate-90" viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-border" />
@@ -103,7 +103,7 @@ interface StatCardProps {
 
 function StatCard({ title, value, subtitle, icon: Icon, iconColor }: StatCardProps) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
+    <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs text-muted-foreground font-medium">{title}</span>
         <Icon className={`size-4 ${iconColor}`} />
@@ -122,7 +122,7 @@ interface StatusCardProps {
 
 function StatusCard({ title, value, icon: Icon }: StatusCardProps) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="rounded-2xl border border-border/80 bg-card/80 p-5 shadow-sm">
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm text-muted-foreground">{title}</span>
         <Icon className="size-4 text-muted-foreground" />

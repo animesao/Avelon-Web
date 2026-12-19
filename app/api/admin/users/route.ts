@@ -19,6 +19,8 @@ export async function GET(request: NextRequest) {
         role: true,
         pterodactylId: true,
         emailVerified: true,
+        isBanned: true,
+        banReason: true,
         createdAt: true,
         updatedAt: true,
         _count: { select: { servers: true, transactions: true } },
@@ -47,7 +49,8 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { userId, balance, role, name, email, password, emailVerified } = body
+    const { userId, balance, role, name, email, password, emailVerified, isBanned, banReason } = body
+    const actor = verifyAdminAuth(request)
     
     if (!userId) {
       return NextResponse.json({ error: 'User ID required' }, { status: 400 })
@@ -57,6 +60,18 @@ export async function PATCH(request: NextRequest) {
     const oldUser = await prisma.user.findUnique({ where: { id: userId } })
     if (!oldUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    // Куратор не может менять роли и редактировать сотрудников
+    if (actor?.role !== 'ADMIN' && (role !== undefined || oldUser.role !== 'USER')) {
+      return NextResponse.json({ error: 'Только администратор может менять роли и редактировать сотрудников' }, { status: 403 })
+    }
+
+    if (role !== undefined && !['USER', 'SUPPORT', 'CURATOR', 'ADMIN'].includes(role)) {
+      return NextResponse.json({ error: 'Неизвестная роль' }, { status: 400 })
+    }
+    if (isBanned && oldUser.role !== 'USER' && actor?.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Только администратор может блокировать сотрудников' }, { status: 403 })
     }
     
     const updateData: any = {}
@@ -79,6 +94,15 @@ export async function PATCH(request: NextRequest) {
     }
     if (emailVerified !== undefined) {
       updateData.emailVerified = emailVerified
+    }
+    if (isBanned !== undefined) {
+      if (isBanned && oldUser.role === 'ADMIN') {
+        return NextResponse.json({ error: 'Нельзя заблокировать администратора' }, { status: 400 })
+      }
+      updateData.isBanned = Boolean(isBanned)
+      updateData.banReason = isBanned
+        ? (typeof banReason === 'string' && banReason.trim() ? banReason.trim().slice(0, 500) : null)
+        : null
     }
     
     const user = await prisma.user.update({
@@ -110,12 +134,13 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
-    if (role !== undefined || name !== undefined || email !== undefined || password !== undefined || emailVerified !== undefined) {
+    if (role !== undefined || name !== undefined || email !== undefined || password !== undefined || emailVerified !== undefined || isBanned !== undefined) {
       await adminLogger.userUpdate(adminId, userId, {
         ...(role !== undefined && { role }),
         ...(name !== undefined && { name }),
         ...(email !== undefined && { email }),
         ...(emailVerified !== undefined && { emailVerified }),
+        ...(isBanned !== undefined && { isBanned, banReason: isBanned ? banReason || null : null }),
         ...(password !== undefined && { passwordChanged: true })
       })
     }
@@ -150,14 +175,18 @@ export async function DELETE(request: NextRequest) {
     
     const targetUser = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true }
+      select: { id: true, email: true, role: true }
     })
+
+    const actor = verifyAdminAuth(request)
+    if (targetUser?.role === 'ADMIN' && actor?.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Только администратор может удалить администратора' }, { status: 403 })
+    }
     
     await prisma.user.delete({ where: { id: userId } })
 
-    const admin = verifyAdminAuth(request)
-    if (admin && targetUser) {
-      await adminLogger.userDelete(admin.userId, targetUser.id, targetUser.email)
+    if (actor && targetUser) {
+      await adminLogger.userDelete(actor.userId, targetUser.id, targetUser.email)
     }
     
     return NextResponse.json({ success: true })

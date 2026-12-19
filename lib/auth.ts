@@ -11,10 +11,12 @@ export const getJwtSecret = (): string => {
   return secret
 }
 
+export type UserRole = 'USER' | 'SUPPORT' | 'CURATOR' | 'ADMIN'
+
 export interface AuthUser {
   id: string
   email: string
-  role: 'USER' | 'ADMIN'
+  role: UserRole
 }
 
 export async function isAuthEnabled(): Promise<boolean> {
@@ -54,21 +56,29 @@ export async function getAuthUser(request: NextRequest): Promise<AuthUser | null
     // Проверяем актуальный статус и роль пользователя в базе данных (защита от устаревших JWT)
     const dbUser = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { id: true, email: true, role: true },
+      select: { id: true, email: true, role: true, isBanned: true },
     })
 
-    if (!dbUser) {
+    if (!dbUser || dbUser.isBanned) {
       return null
     }
 
     return {
       id: dbUser.id,
       email: dbUser.email,
-      role: dbUser.role as 'USER' | 'ADMIN',
+      role: dbUser.role as UserRole,
     }
   } catch {
     return null
   }
+}
+
+export async function isUserBanned(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { isBanned: true },
+  })
+  return !!user?.isBanned
 }
 
 export async function requireAuth(request: NextRequest): Promise<AuthUser> {
@@ -81,7 +91,7 @@ export async function requireAuth(request: NextRequest): Promise<AuthUser> {
 
 export async function requireAdmin(request: NextRequest): Promise<AuthUser> {
   const user = await requireAuth(request)
-  if (user.role !== 'ADMIN') {
+  if (user.role !== 'ADMIN' && user.role !== 'CURATOR') {
     throw new Error('Forbidden')
   }
   return user

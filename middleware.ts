@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import jwt from 'jsonwebtoken'
+import { isManagerRole, isStaffRole } from './lib/roles'
 
 const JWT_SECRET = process.env.JWT_SECRET
 if (!JWT_SECRET) {
@@ -14,7 +15,7 @@ function isAdmin(request: NextRequest): boolean {
   
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as { userId: string; role?: string }
-    return decoded.role === 'ADMIN'
+    return isStaffRole(decoded.role)
   } catch {
     return false
   }
@@ -87,9 +88,13 @@ export async function middleware(request: NextRequest) {
       try {
         const decoded = jwt.verify(token, JWT_SECRET) as { userId: string; role?: string }
         
-        // Allow dedicated reinstall for authenticated users (endpoint validates ownership internally)
-        if (decoded.role !== 'ADMIN') {
-          console.warn(`[Middleware] Non-admin user attempted to access admin API: ${pathname}`)
+        // Тикеты доступны всем сотрудникам, остальные админ-API — кураторам и админам
+        const allowed = pathname.startsWith('/api/admin/support')
+          ? isStaffRole(decoded.role)
+          : isManagerRole(decoded.role)
+
+        if (!allowed) {
+          console.warn(`[Middleware] Non-staff user attempted to access admin API: ${pathname}`)
           return NextResponse.json(
             { error: 'Forbidden: Admin access required' },
             { status: 403 }
@@ -204,7 +209,7 @@ export async function middleware(request: NextRequest) {
     try {
       const decoded = jwt.verify(token, JWT_SECRET) as { userId: string; role?: string }
       
-      if (decoded.role !== 'ADMIN') {
+      if (!isStaffRole(decoded.role)) {
         return NextResponse.redirect(new URL('/client', baseUrl))
       }
     } catch {

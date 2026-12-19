@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -17,7 +17,7 @@ const navItems = [
   { href: "/client", icon: LayoutDashboard, label: "Обзор", exact: true },
   { href: "/client/servers", icon: Server, label: "Серверы" },
   { href: "/client/create", icon: Plus, label: "Создать" },
-  { href: "/client/billing", icon: Wallet, label: "Финансы" },
+  { href: "/client/billing", icon: Wallet, label: "Баланс" },
   { href: "/client/settings", icon: Settings, label: "Настройки" },
 ]
 
@@ -25,100 +25,97 @@ export function ClientHeader({ user, onLogout }: ClientHeaderProps) {
   const pathname = usePathname()
 
   return (
-    <nav className="fixed top-3 left-1/2 z-50 -translate-x-1/2 w-[calc(100%-1.25rem)] sm:w-auto max-w-fit mx-auto animate-in fade-in slide-in-from-top-3 duration-300">
-      <div className="flex items-center gap-1 sm:gap-1.5 rounded-2xl border border-border bg-card backdrop-blur-2xl p-1.5 shadow-2xl shadow-black/60">
-        
-        {/* Логотип */}
-        <Link
-          href="/"
-          className="flex items-center gap-2 pl-2 pr-1.5 py-1 hover:scale-105 transition-transform duration-200 shrink-0"
-        >
-          <Logo className="size-6 text-card-foreground shrink-0" />
-          <span className="font-heading font-bold text-sm tracking-tight text-card-foreground hidden sm:block">
-            AyeroNode
-          </span>
-        </Link>
+    <header className="fixed top-0 inset-x-0 z-50 px-3 sm:px-6 pt-3">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card/90 backdrop-blur-xl px-3 sm:px-4 py-2.5 shadow-lg shadow-black/10">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/" className="flex items-center gap-2 shrink-0">
+              <Logo className="size-7 text-card-foreground shrink-0" />
+              <div className="hidden sm:block leading-none">
+                <div className="font-heading font-bold text-sm text-card-foreground">AyeroNode</div>
+                <div className="text-[10px] text-muted-foreground mt-1">Личный кабинет</div>
+              </div>
+            </Link>
 
-        {/* Разделитель (только на экранах md+) */}
-        <div className="h-4 w-px bg-muted mx-0.5 shrink-0 hidden md:block" />
+            <div className="hidden md:block h-6 w-px bg-border shrink-0" />
 
-        {/* Навигационные вкладки (только для md+, на мобильных вынесены в ClientBottomNav) */}
-        <div className="hidden md:flex items-center gap-1">
-          {navItems.map((item) => {
-            const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
-            return (
+            <nav className="hidden md:flex items-center gap-1">
+              {navItems.map((item) => {
+                const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    }`}
+                  >
+                    <item.icon className="size-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                )
+              })}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <Link
+              href="/client/billing"
+              className="hidden sm:flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold bg-muted/60 border border-border text-foreground hover:bg-accent transition-colors"
+              title="Баланс"
+            >
+              <Wallet className="size-4 text-emerald-500 shrink-0" />
+              <span className="tabular-nums">{user.balance.toFixed(0)} ₽</span>
+            </Link>
+
+            {user.role === "ADMIN" && (
               <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer ${
-                  isActive
-                    ? "bg-muted text-foreground font-semibold border border-border shadow-sm"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
+                href="/admin"
+                className="hidden sm:flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/15 transition-colors"
+                title="Админ-панель"
               >
-                <item.icon className="size-3.5 shrink-0" />
-                <span className="hidden lg:inline">{item.label}</span>
+                <Shield className="size-4" />
+                <span className="hidden lg:inline">Админ</span>
               </Link>
-            )
-          })}
+            )}
+
+            <ThemeToggle />
+            <NotificationsDropdown />
+
+            <Link
+              href="/"
+              className="hidden lg:flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              title="На сайт"
+            >
+              <Globe className="size-4" />
+              <span>Сайт</span>
+            </Link>
+
+            <button
+              onClick={onLogout}
+              className="size-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+              title="Выйти"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Разделитель */}
-        <div className="h-4 w-px bg-muted mx-0.5 shrink-0" />
-
-        {/* Переключатель темы */}
-        <ThemeToggle />
-
-        {/* Разделитель перед колокольчиком */}
-        <div className="h-4 w-px bg-muted mx-0.5 shrink-0" />
-
-        {/* Колокольчик уведомлений */}
-        <NotificationsDropdown />
-
-        {/* Разделитель перед балансом */}
-        <div className="h-4 w-px bg-muted mx-0.5 shrink-0" />
-
-        {/* Баланс счёта */}
-        <Link
-          href="/client/billing"
-          className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-muted border border-border text-foreground hover:bg-accent hover:border-border transition-all duration-200 hover:scale-[1.02] shadow-sm shrink-0 font-mono"
-          title="Пополнить баланс"
-        >
-          <Wallet className="size-3.5 text-emerald-400 shrink-0" />
-          <span className="font-semibold tabular-nums tracking-tight">{user.balance.toFixed(0)} ₽</span>
-        </Link>
-
-        {/* Кнопка Админ (только для роли ADMIN) */}
-        {user.role === "ADMIN" && (
+        <div className="md:hidden mt-2 flex items-center justify-between gap-2 px-1">
+          <div className="text-sm font-medium text-foreground">
+            {navItems.find((item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href)))?.label || "Кабинет"}
+          </div>
           <Link
-            href="/admin"
-            className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-all duration-200 hover:scale-[1.02] shrink-0 font-mono"
-            title="Панель администратора"
+            href="/client/billing"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-muted/60 border border-border text-foreground"
           >
-            <Shield className="size-3.5" />
-            <span className="hidden lg:inline">Админ</span>
+            <Wallet className="size-3.5 text-emerald-500" />
+            <span className="tabular-nums">{user.balance.toFixed(0)} ₽</span>
           </Link>
-        )}
-
-        {/* Кнопка На сайт */}
-        <Link
-          href="/"
-          className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm shrink-0 font-heading"
-          title="Перейти на главную страницу сайта"
-        >
-          <Globe className="size-3.5 shrink-0" />
-          <span className="hidden sm:inline">На сайт</span>
-        </Link>
-
-        {/* Кнопка выхода */}
-        <button
-          onClick={onLogout}
-          className="size-8 sm:size-9 rounded-xl flex items-center justify-center text-card-foreground hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
-          title="Выйти из аккаунта"
-        >
-          <LogOut className="size-3.5" />
-        </button>
+        </div>
       </div>
-    </nav>
+    </header>
   )
 }

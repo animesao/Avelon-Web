@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { User, ServerData } from "../types"
+import { TicketsCard } from "../tickets-card"
 import { 
   Wallet, Plus, ArrowUpRight, ArrowDownRight, Zap, Receipt, 
   CreditCard, Bitcoin, ShieldCheck, Clock, ChevronLeft, ChevronRight,
@@ -69,7 +70,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
     <div className="space-y-6 animate-in fade-in duration-500 max-w-6xl mx-auto">
       
       {/* Hero: Balance & Status Card */}
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8 backdrop-blur-xl shadow-sm">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
@@ -121,7 +122,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
         
         {/* Left Column: Top-up Form (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-3xl border border-border bg-card p-6 sm:p-7 shadow-xl space-y-6">
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-xl space-y-6">
             
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -259,7 +260,7 @@ export function BillingTab({ user, servers }: BillingTabProps) {
 
         {/* Right Column: Transactions History (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-3xl border border-border bg-card p-6 sm:p-7 shadow-xl space-y-4">
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-xl space-y-4">
             
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -350,6 +351,9 @@ export function BillingTab({ user, servers }: BillingTabProps) {
         </div>
 
       </div>
+
+      {/* Тикеты поддержки */}
+      <TicketsCard />
 
     </div>
   )

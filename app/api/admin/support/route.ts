@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
-import { verifyAdminAuth } from "@/lib/auth-admin"
+import { verifyStaffAuth } from "@/lib/auth-admin"
 import { sendSupportReplyEmail } from "@/lib/email"
 
 // GET - получить все сообщения поддержки с фильтрацией и статистикой
 export async function GET(request: NextRequest) {
-  const admin = verifyAdminAuth(request)
+  const admin = verifyStaffAuth(request)
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
 
 // POST - ответить на сообщение или отправить новое письмо
 export async function POST(request: NextRequest) {
-  const admin = verifyAdminAuth(request)
+  const admin = verifyStaffAuth(request)
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -82,22 +82,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Обращение не найдено" }, { status: 404 })
       }
 
-      // Отправляем email через SMTP от имени support@ayeronode.pw
-      const sent = await sendSupportReplyEmail(existingMessage.senderEmail, {
-        subject: existingMessage.subject,
-        replyText: replyText.trim(),
-        senderName: existingMessage.senderName,
-        originalMessage: existingMessage.message,
-        ticketId: existingMessage.id,
-      })
-
-      if (!sent) {
-        return NextResponse.json({ 
-          error: "Не удалось отправить письмо через SMTP сервер. Проверьте настройки SMTP в админке." 
-        }, { status: 500 })
-      }
-
-      // Обновляем статус в базе
+      // Сохраняем ответ в базе — тикет должен обновиться даже при недоступном SMTP
       const updated = await prisma.supportMessage.update({
         where: { id },
         data: {
@@ -108,8 +93,43 @@ export async function POST(request: NextRequest) {
         },
       })
 
+      const linkedUserId = existingMessage.userId || (
+        await prisma.user.findUnique({
+          where: { email: existingMessage.senderEmail.toLowerCase() },
+          select: { id: true },
+        })
+      )?.id
+
+      if (linkedUserId) {
+        try {
+          await prisma.notification.create({
+            data: {
+              userId: linkedUserId,
+              title: "Ответ поддержки",
+              message: `Тикет «${existingMessage.subject}»: ${replyText.trim().slice(0, 240)}`,
+              type: "INFO",
+              linkText: "Открыть биллинг",
+              linkUrl: "/client/billing",
+            },
+          })
+        } catch (notificationError) {
+          console.error("[Admin Support API] Notification error:", notificationError)
+        }
+      }
+
+      // Пытаемся продублировать ответ на email
+      const sent = await sendSupportReplyEmail(existingMessage.senderEmail, {
+        subject: existingMessage.subject,
+        replyText: replyText.trim(),
+        senderName: existingMessage.senderName,
+        originalMessage: existingMessage.message,
+        ticketId: existingMessage.id,
+      }).catch(() => false)
+
       return NextResponse.json({
         success: true,
+        emailSent: sent,
+        warning: sent ? null : "Ответ сохранён в тикете, но письмо на email отправить не удалось",
         message: updated,
       })
     }
@@ -157,7 +177,7 @@ export async function POST(request: NextRequest) {
 
 // PATCH - обновить статус или удалить сообщение
 export async function PATCH(request: NextRequest) {
-  const admin = verifyAdminAuth(request)
+  const admin = verifyStaffAuth(request)
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }

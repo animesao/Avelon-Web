@@ -274,6 +274,8 @@ model User {
   pterodactylId Int?            @unique(map: "User_pterodactylId_key")
   pterodactylPassword String?   // Зашифрованный пароль для Pterodactyl
   emailVerified Boolean         @default(false)
+  isBanned      Boolean         @default(false)
+  banReason     String?         @db.Text
   twoFactorEnabled Boolean      @default(false)
   twoFactorSecret String?       @db.Text
   twoFactorBackupCodes String?  @db.Text
@@ -368,6 +370,8 @@ enum plan_category {
 
 enum user_role {
   USER
+  SUPPORT
+  CURATOR
   ADMIN
 }
 
@@ -454,6 +458,11 @@ enum admin_log_action {
   LOCATION_CREATE
   LOCATION_UPDATE
   LOCATION_DELETE
+  PTERODACTYL_ACCOUNT_CREATE
+  PTERODACTYL_ACCOUNT_LINK
+  PTERODACTYL_PASSWORD_RESET
+  PTERODACTYL_ACCOUNT_DELETE
+  PTERODACTYL_ACTION_FAILED
 }
 
 model VdsOsImage {
@@ -633,6 +642,7 @@ model StorageBox {
 
 model SupportMessage {
   id          String    @id @default(cuid())
+  userId      String?
   senderEmail String
   senderName  String?
   subject     String
@@ -645,13 +655,25 @@ model SupportMessage {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
+  @@index([userId])
   @@index([senderEmail])
   @@index([status])
   @@index([createdAt])
   @@map("SupportMessage")
 }
 
+model AdventClaim {
+  id        String   @id @default(cuid())
+  userId    String
+  year      Int
+  day       Int
+  amount    Int
+  createdAt DateTime @default(now())
 
+  @@unique([userId, year, day])
+  @@index([userId])
+  @@map("AdventClaim")
+}
 
 model ServerLocation {
   id              String      @id @default(cuid())
@@ -720,4 +742,21 @@ model UserPlanLimit {
   @@index([userId], map: "UserPlanLimit_userId_fkey")
   @@index([planId], map: "UserPlanLimit_planId_fkey")
   @@map("UserPlanLimit")
+}
+
+model LoginLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  email     String
+  role      String?
+  ip        String?
+  userAgent String?  @db.Text
+  success   Boolean  @default(true)
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([email])
+  @@index([createdAt])
+  @@map("LoginLog")
 }

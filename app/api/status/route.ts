@@ -144,9 +144,8 @@ async function runStatusChecks() {
         if (status.url) {
           checkResult = await checkWebStatus(status.url)
         } else {
-          checkResult = await checkWebStatus(
-            process.env.NEXT_PUBLIC_APP_URL || "https://ayeronode.pw"
-          )
+          // ????????? ????????, ????? ?? ?????? ??????? ??????? ?? ?????? ????
+          checkResult = await checkWebStatus("http://127.0.0.1:3000")
         }
       } else if (status.type === "GAME") {
         checkResult = await checkPterodactylStatus()
@@ -191,10 +190,10 @@ export async function GET(request: Request) {
 
   try {
     const { searchParams } = new URL(request.url)
-    const rawDays = parseInt(searchParams.get("days") || "30", 10)
-    const days = [7, 30, 90].includes(rawDays)
+    const rawDays = parseInt(searchParams.get("days") || "1", 10)
+    const days = [1, 7, 30, 90].includes(rawDays)
       ? rawDays
-      : Math.min(90, Math.max(7, isNaN(rawDays) ? 30 : rawDays))
+      : Math.min(90, Math.max(1, isNaN(rawDays) ? 1 : rawDays))
 
     const now = new Date()
     const sinceDate = new Date(now.getTime() - (days - 1) * 24 * 60 * 60 * 1000)
@@ -273,14 +272,13 @@ export async function GET(request: Request) {
             incidentsCount: total - online,
           }
         } else {
-          const basePing = status.responseTime || 140
-          const jitter = ((idx * 7) % 7) - 3
+          // ??? ???????? ???????? ?? ???? ? ?? ?????????? ????
           return {
             date: dateStr,
             formattedDate,
             uptime: status.isOnline ? 100 : 0,
             isOnline: status.isOnline,
-            responseTime: status.isOnline ? Math.max(10, basePing + jitter) : null,
+            responseTime: status.isOnline ? (typeof status.responseTime === "number" ? status.responseTime : null) : null,
             status: status.isOnline ? ("operational" as const) : ("down" as const),
             incidentsCount: 0,
           }

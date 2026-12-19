@@ -92,7 +92,7 @@ export function AdminServersTable({
         </div>
       </div>
       
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-accent/30">
@@ -215,7 +215,7 @@ export function RecentServersTable({
   onViewAll: () => void 
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+    <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
       <div className="px-5 py-4 border-b border-border flex items-center justify-between">
         <h3 className="font-medium text-foreground">Последние серверы</h3>
         <button onClick={onViewAll} className="text-sm text-primary hover:underline">Все →</button>

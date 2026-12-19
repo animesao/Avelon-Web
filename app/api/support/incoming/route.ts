@@ -59,8 +59,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Текст обращения не может быть пустым" }, { status: 400 })
     }
 
+    // Привязываем обращение к аккаунту, если email совпадает с клиентским
+    const linkedUser = await prisma.user.findUnique({
+      where: { email: senderEmail },
+      select: { id: true },
+    })
+
     const created = await prisma.supportMessage.create({
       data: {
+        userId: linkedUser?.id || null,
         senderEmail,
         senderName,
         subject,

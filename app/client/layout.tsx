@@ -12,6 +12,7 @@ import { ClientBottomNav } from "./_components/client-bottom-nav"
 import { DeleteServerModal } from "./_components/modals/delete-server-modal"
 import { PasswordModal } from "./_components/modals/password-modal"
 import { DeleteAccountModal } from "./_components/modals/delete-account-modal"
+import { DeletePterodactylAccountModal } from "./_components/modals/delete-pterodactyl-account-modal"
 
 interface PteroAccount {
   linked: boolean
@@ -50,6 +51,7 @@ interface ClientContextType {
   onShowPasswordModal: () => void
   onCopyToClipboard: (text: string) => void
   onShowDeleteAccountModal: () => void
+  onShowDeletePteroAccountModal: () => void
   loadVdsServers: () => Promise<void>
   osImages: Array<{ vmManagerId: number; name: string }>
   onReinstallVds: (hostId: number, osId: number, password: string) => Promise<void>
@@ -58,6 +60,7 @@ interface ClientContextType {
   renewingVdsId: number | null
   onResendVerification: () => Promise<void>
   verificationLoading: boolean
+  refreshUser: () => Promise<void>
 }
 
 const ClientContext = createContext<ClientContextType | null>(null)
@@ -107,6 +110,11 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   const [deleteAccountPassword, setDeleteAccountPassword] = useState('')
   const [deleteAccountLoading, setDeleteAccountLoading] = useState(false)
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null)
+
+  const [showDeletePteroAccountModal, setShowDeletePteroAccountModal] = useState(false)
+  const [deletePteroAccountPassword, setDeletePteroAccountPassword] = useState('')
+  const [deletePteroAccountLoading, setDeletePteroAccountLoading] = useState(false)
+  const [deletePteroAccountError, setDeletePteroAccountError] = useState<string | null>(null)
   
   const [renewingServerId, setRenewingServerId] = useState<string | null>(null)
   const [powerActionLoading, setPowerActionLoading] = useState<string | null>(null)
@@ -591,6 +599,43 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     setDeleteAccountError(null)
   }
 
+  const closeDeletePteroAccountModal = () => {
+    setShowDeletePteroAccountModal(false)
+    setDeletePteroAccountPassword('')
+    setDeletePteroAccountError(null)
+  }
+
+  const handleDeletePteroAccount = async () => {
+    if (!deletePteroAccountPassword) return
+
+    setDeletePteroAccountLoading(true)
+    setDeletePteroAccountError(null)
+
+    try {
+      const res = await fetch('/api/user/pterodactyl', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: deletePteroAccountPassword }),
+      })
+      const data = await res.json().catch(() => ({}))
+
+      if (res.ok) {
+        setPteroAccount({ linked: false })
+        setPteroPassword(null)
+        setShowPteroPassword(false)
+        closeDeletePteroAccountModal()
+        notify.success('Аккаунт Pterodactyl удалён')
+        await loadServers(true)
+      } else {
+        setDeletePteroAccountError(data.error || 'Ошибка удаления аккаунта Pterodactyl')
+      }
+    } catch {
+      setDeletePteroAccountError('Ошибка сети')
+    }
+
+    setDeletePteroAccountLoading(false)
+  }
+
   const handleResendVerification = async () => {
     if (verificationLoading || user?.emailVerified) return
     
@@ -656,6 +701,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     onShowPasswordModal: () => setShowPasswordModal(true),
     onCopyToClipboard: copyToClipboard,
     onShowDeleteAccountModal: () => setShowDeleteAccountModal(true),
+    onShowDeletePteroAccountModal: () => setShowDeletePteroAccountModal(true),
     loadVdsServers,
     osImages,
     onReinstallVds: handleReinstallVds,
@@ -664,16 +710,18 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     renewingVdsId,
     onResendVerification: handleResendVerification,
     verificationLoading,
+    refreshUser: checkAuth,
   }
 
   return (
     <ClientContext.Provider value={contextValue}>
       <div className="min-h-screen bg-background relative overflow-hidden flex flex-col">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(120,120,120,0.08),transparent_35%)]" />
         <DecorativeLines />
         <ClientHeader user={user} onLogout={handleLogout} />
         <ClientBottomNav />
 
-        <main className="relative z-10 mx-auto max-w-6xl px-3 sm:px-6 pt-20 sm:pt-24 pb-28 md:pb-16 w-full min-h-[calc(100vh-80px)]">
+        <main className="relative z-10 mx-auto max-w-6xl px-3 sm:px-6 pt-24 sm:pt-28 pb-28 md:pb-16 w-full min-h-[calc(100vh-80px)]">
           {children}
         </main>
 
@@ -718,6 +766,19 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
             onConfirmPassword={handleDeleteAccountConfirmPassword}
             onConfirmDelete={handleDeleteAccount}
             onClose={closeDeleteAccountModal}
+          />
+        )}
+
+        {showDeletePteroAccountModal && (
+          <DeletePterodactylAccountModal
+            username={pteroAccount?.username}
+            email={pteroAccount?.email}
+            password={deletePteroAccountPassword}
+            setPassword={setDeletePteroAccountPassword}
+            loading={deletePteroAccountLoading}
+            error={deletePteroAccountError}
+            onConfirm={handleDeletePteroAccount}
+            onClose={closeDeletePteroAccountModal}
           />
         )}
       </div>

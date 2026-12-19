@@ -394,7 +394,7 @@ export function ServersTab({
           <div className="space-y-4">
             {/* Пустое состояние - если вообще нет серверов */}
             {totalServers === 0 && (
-              <div className="rounded-3xl border border-dashed border-border bg-card p-10 sm:p-14 text-center space-y-3 backdrop-blur-xl">
+              <div className="rounded-2xl border border-dashed border-border bg-card p-10 sm:p-14 text-center space-y-3 backdrop-blur-xl">
                 <div className="size-14 rounded-2xl bg-muted border border-border flex items-center justify-center text-muted-foreground mx-auto">
                   <Server className="size-7" />
                 </div>
@@ -897,7 +897,7 @@ function VdsCard({ vds, isExpanded, onToggle, openingPanelId, onOpenPanel, onRen
   return (
     <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
       isExpanded 
-        ? 'border-border bg-card shadow-2xl ring-1 ring-ring' 
+        ? 'border-border bg-card shadow-sm ring-1 ring-ring' 
         : 'border-border bg-card backdrop-blur-xl hover:border-border hover:bg-muted'
     }`}>
       <div className="flex items-center gap-4 p-4 sm:p-5 cursor-pointer" onClick={onToggle}>
@@ -1263,7 +1263,7 @@ function ServerCard({
   return (
     <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
       isExpanded 
-        ? 'border-border bg-card shadow-2xl ring-1 ring-ring' 
+        ? 'border-border bg-card shadow-sm ring-1 ring-ring' 
         : 'border-border bg-card backdrop-blur-xl hover:border-border hover:bg-muted'
     }`}>
       <div className="flex items-center gap-4 p-4 sm:p-5 cursor-pointer" onClick={onToggle}>

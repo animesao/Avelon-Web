@@ -6,7 +6,7 @@ import { CustomSelect } from "@/components/admin/custom-select"
 import {
   RefreshCw, Plus, Trash2, Server, Cloud, KeyRound,
   CheckCircle2, Clock, Copy, MapPin, HardDrive, Cpu,
-  CalendarPlus, Ban, Play, RotateCcw, Archive
+  CalendarPlus, Ban, Play, RotateCcw, Archive, Pencil
 } from "lucide-react"
 
 interface StockItem {
@@ -186,6 +186,43 @@ export function AdminVdsStockTab() {
     setActionId(null)
   }
 
+  const editCpu = async (item: StockItem) => {
+    const model = prompt(`Процессор для ${item.ipAddress} (модель):`, item.cpuModel || "")
+    if (model === null) return
+    const coresRaw = prompt(`Количество vCPU для ${item.ipAddress}:`, item.cpuCores ? String(item.cpuCores) : "")
+    if (coresRaw === null) return
+
+    const coresText = coresRaw.trim().replace(",", ".")
+    const cores = coresText ? Number(coresText) : null
+    if (coresText && (!Number.isFinite(cores) || (cores as number) <= 0)) {
+      notify.error("Некорректное количество vCPU")
+      return
+    }
+    if (!model.trim() && !cores) {
+      notify.error("Укажите модель процессора или количество vCPU")
+      return
+    }
+
+    setActionId(item.id)
+    try {
+      const res = await fetch("/api/admin/vds-stock", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id, action: "update_cpu", cpuModel: model.trim(), cpuCores: cores }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        notify.error(data.error || "Не удалось обновить процессор")
+      } else {
+        notify.success("Процессор обновлён")
+        await load()
+      }
+    } catch {
+      notify.error("Ошибка сети")
+    }
+    setActionId(null)
+  }
+
   const copy = (value: string, label: string) => {
     navigator.clipboard.writeText(value)
     notify.success(`${label} скопирован`)
@@ -217,7 +254,7 @@ export function AdminVdsStockTab() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
           <div className="flex items-center gap-2 text-xs text-muted-foreground"><Server className="size-3.5" /> Всего</div>
           <p className="mt-1 text-2xl font-heading font-bold text-foreground">{stats.total}</p>
         </div>
@@ -229,13 +266,13 @@ export function AdminVdsStockTab() {
           <div className="flex items-center gap-2 text-xs text-amber-500"><Clock className="size-3.5" /> Выдано</div>
           <p className="mt-1 text-2xl font-heading font-bold text-amber-500">{stats.assigned}</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
           <div className="flex items-center gap-2 text-xs text-muted-foreground"><Archive className="size-3.5" /> Архив</div>
           <p className="mt-1 text-2xl font-heading font-bold text-muted-foreground">{stats.retired}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+      <div className="rounded-2xl border border-border/80 bg-card/80 p-5 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <Plus className="size-4 text-foreground" />
           <h2 className="font-heading font-semibold text-foreground">Добавить VDS на склад</h2>
@@ -340,7 +377,7 @@ export function AdminVdsStockTab() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="font-heading font-semibold text-foreground">Позиции склада</h2>
@@ -398,9 +435,21 @@ export function AdminVdsStockTab() {
                         {item.serverName && <p className="text-[11px] text-muted-foreground/70">{item.serverName}</p>}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5 text-xs text-foreground font-mono">
+                        <div className="flex items-center gap-1.5 text-xs font-mono">
                           <Cpu className="size-3.5 text-muted-foreground" />
-                          {item.cpuCores ? `${item.cpuCores} vCPU` : "—"}
+                          {item.cpuCores ? (
+                            <span className="text-foreground">{item.cpuCores} vCPU</span>
+                          ) : (
+                            <span className="text-amber-500">не указан</span>
+                          )}
+                          <button
+                            onClick={() => void editCpu(item)}
+                            disabled={isBusy}
+                            className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+                            title="Изменить процессор"
+                          >
+                            <Pencil className="size-3.5" />
+                          </button>
                         </div>
                         {item.cpuModel && <p className="text-[11px] text-muted-foreground mt-0.5">{item.cpuModel}</p>}
                       </td>

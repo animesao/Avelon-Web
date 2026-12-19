@@ -41,12 +41,22 @@ export async function GET(request: NextRequest) {
         pterodactylId: true,
         emailVerified: true,
         twoFactorEnabled: true,
+        isBanned: true,
+        banReason: true,
         createdAt: true,
       },
     })
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    if (user.isBanned) {
+      return NextResponse.json({
+        error: 'Аккаунт заблокирован',
+        banned: true,
+        reason: user.banReason || null,
+      }, { status: 403 })
     }
 
     return NextResponse.json({ user })

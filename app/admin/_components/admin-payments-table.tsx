@@ -82,21 +82,21 @@ export function AdminPaymentsTable({
 
       {/* Stats cards */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-muted-foreground font-medium">Всего пополнений</span>
             <CreditCard className="size-4 text-emerald-500" />
           </div>
           <p className="text-2xl font-bold text-foreground">{totalDeposits.toLocaleString()} ₽</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-muted-foreground font-medium">Всего оплат</span>
             <CreditCard className="size-4 text-blue-500" />
           </div>
           <p className="text-2xl font-bold text-foreground">{totalPayments.toLocaleString()} ₽</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-2xl border border-border/80 bg-card/80 p-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-muted-foreground font-medium">Ожидающих</span>
             <Clock className="size-4 text-amber-500" />
@@ -107,7 +107,7 @@ export function AdminPaymentsTable({
         </div>
       </div>
       
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="rounded-2xl border border-border/80 bg-card/80 overflow-hidden">
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-accent/30">

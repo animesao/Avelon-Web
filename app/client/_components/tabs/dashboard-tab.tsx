@@ -9,6 +9,7 @@ import {
   Terminal, Globe, Box, Gamepad2, Code2, Folder
 } from "lucide-react"
 import { User, ServerData, VdsServer, locationFlags } from "../types"
+import { AdventCalendar } from "../advent-calendar"
 import { useState, useEffect, useMemo } from "react"
 import { notify } from "@/lib/notify"
 
@@ -16,6 +17,7 @@ interface DashboardTabProps {
   user: User
   servers: ServerData[]
   vdsServers?: VdsServer[]
+  onBalanceChange?: () => void | Promise<void>
 }
 
 interface OtherService {
@@ -116,7 +118,7 @@ const vdsStatusConfig: Record<string, { label: string; badgeClass: string; dotCl
   },
 }
 
-export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabProps) {
+export function DashboardTab({ user, servers, vdsServers = [], onBalanceChange }: DashboardTabProps) {
   const [otherServices, setOtherServices] = useState<{
     dedicated: OtherService[]
     domains: OtherService[]
@@ -369,7 +371,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
       )}
 
       {/* 2. Command Hub Hero Card — премиальный обсидиановый блок в стиле Hero сайта */}
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-8 backdrop-blur-2xl shadow-2xl shadow-black/40">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8 backdrop-blur-xl shadow-sm shadow-black/40">
         {/* Фоновые акценты и микросетка */}
         <div className="absolute top-0 right-1/4 size-[350px] bg-muted rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-0 size-[250px] bg-emerald-500/[0.02] rounded-full blur-3xl pointer-events-none" />
@@ -418,7 +420,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* Карточка 1: Баланс счёта и финансовый запас */}
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono text-muted-foreground">Баланс счёта</span>
@@ -460,7 +462,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         </div>
 
         {/* Карточка 2: Запущенные ресурсы и вычислительная мощность */}
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono text-muted-foreground">Активные машины</span>
@@ -487,7 +489,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         </div>
 
         {/* Карточка 3: Расход и Burn Rate */}
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono text-muted-foreground">Текущий расход</span>
@@ -509,7 +511,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         </div>
 
         {/* Карточка 4: Быстрый запуск панелей управления */}
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 hover:border-border transition-all flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono text-muted-foreground">Шлюз в панели</span>
@@ -542,6 +544,9 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         </div>
 
       </div>
+
+      {/* Адвент-календарь: подарки в профиле клиента */}
+      <AdventCalendar onClaimed={onBalanceChange} />
 
       {/* 4. Навигатор категорий из БД и Хаб серверов */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -763,7 +768,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
         <div className="space-y-5">
           
           {/* Виджет быстрого пополнения баланса */}
-          <div className="rounded-3xl border border-border bg-card p-6 space-y-4 shadow-xl backdrop-blur-2xl">
+          <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xl backdrop-blur-xl">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CreditCard className="size-4 text-muted-foreground" />
@@ -802,7 +807,7 @@ export function DashboardTab({ user, servers, vdsServers = [] }: DashboardTabPro
           </div>
 
           {/* Инструменты безопасности и аккаунта */}
-          <div className="rounded-3xl border border-border bg-card p-6 space-y-4 shadow-xl backdrop-blur-2xl">
+          <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xl backdrop-blur-xl">
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-muted-foreground" />
               <h3 className="font-heading font-semibold text-sm text-card-foreground">Безопасность и утилиты</h3>

@@ -211,7 +211,7 @@ export function AdminUsersTable({
       </div>
 
       {filteredUsers.length === 0 && (
-        <div className="rounded-2xl border border-border bg-card px-5 py-12 text-center text-muted-foreground">
+        <div className="rounded-2xl border border-border/80 bg-card/80 px-5 py-12 text-center text-muted-foreground">
           <Users className="size-12 mx-auto mb-3 opacity-50" />
           <p>Пользователи не найдены</p>
         </div>
@@ -220,7 +220,7 @@ export function AdminUsersTable({
       {/* Edit User Modal */}
       {mounted && editingUser && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
-          <div className="w-full max-w-md my-auto rounded-2xl border border-border bg-card p-6 shadow-xl animate-in zoom-in-95 duration-200">
+          <div className="w-full max-w-md my-auto rounded-2xl border border-border/80 bg-card/80 p-5 sm:p-6 shadow-sm shadow-xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-semibold text-foreground">Редактировать пользователя</h2>
               <button 
